@@ -34,6 +34,7 @@ class FlickOnScreen:
     whole: bool = False
     unreadable: bool = False
     moment: FlickMoment | None = None
+    coming: Path | None = None
 
 
 def _up_at(on_screen: FlickOnScreen) -> str:
@@ -63,6 +64,7 @@ def build_status_text(
         f"robot_hand_off={'1' if hand.off else '0'}\n"
         f"locked={'1' if advance.locked else '0'}\n"
         f"flick={on_screen.path if on_screen.path is not None else ''}\n"
+        f"coming={on_screen.coming if on_screen.coming is not None else ''}\n"
         f"up_at={_up_at(on_screen)}\n"
         f"whole={'1' if on_screen.whole else '0'}\n"
         f"unreadable={'1' if on_screen.unreadable else '0'}\n"
@@ -106,6 +108,7 @@ class GenauStatus:
     up_at: float | None = None
     whole: bool = False
     unreadable: bool = False
+    coming: str = ""
     interval: int = DEFAULT_INTERVAL_S
     moment: FlickMoment | None = None
 
@@ -150,6 +153,7 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         up_at=_seconds_or_none(values, "up_at"),
         whole=_on(values, "whole"),
         unreadable=_on(values, "unreadable"),
+        coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
         moment=_moment(values),
     )

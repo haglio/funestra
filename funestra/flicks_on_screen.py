@@ -33,6 +33,10 @@ class FlicksOnScreen:
         return self.renderer.current_flick_path
 
     @property
+    def coming(self) -> Path | None:
+        return self.selection.coming_path
+
+    @property
     def unreadable(self) -> bool:
         return self.path is not None and self.loader.could_not_decode(self.path)
 

@@ -36,6 +36,12 @@ class FlickSequenceController:
     def current_path(self) -> Path:
         return self._flicks[self._index]
 
+    @property
+    def following(self) -> Path | None:
+        if len(self._flicks) <= 1:
+            return None
+        return self._flicks[(self._index + 1) % len(self._flicks)]
+
     def take_up(self, flicks: list[Path], *, holding: Path | None = None) -> Path:
         if not flicks:
             raise ValueError("Genau needs at least one video to play")
