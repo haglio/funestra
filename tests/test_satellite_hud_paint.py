@@ -1988,3 +1988,42 @@ def test_other_versions_light_the_versions_button_as_the_old_flag_did():
     facts = HudFacts(funestra="portrait", other_versions=1)
 
     assert facts.has_other_versions
+
+
+def _kinos_map(thumb: str) -> HudModel:
+    return _model(
+        funestra="main", kind=HudKind.MAIN,
+        facts=HudFacts(funestra="main", main_mode=MainMode.KINO),
+        corner=HudCell(path="clip one.mp4", thumb=thumb),
+        seeds=(HudCell(path="clip two.mp4", thumb=thumb),),
+        actions=(HudCell(path="full video.mp4", thumb=thumb),))
+
+
+def test_kinos_nav_map_writes_no_seed_or_action_words_beside_its_videos(thumb, monkeypatch):
+    written: list[str] = []
+    real_text = ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *args, **kwargs):
+        written.append(text)
+        return real_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    HudRenderer("main").render(_kinos_map(thumb))
+
+    assert not [text for text in written if text.startswith("Seed") or text == "(unknown)"]
+
+
+def test_kinos_nav_map_offers_no_more_seeds(thumb):
+    assert HudRenderer("main").render(_kinos_map(thumb)).targets.expand is None
+
+
+def test_kinos_loops_say_what_they_play(thumb):
+    rendered = HudRenderer("main").render(_kinos_map(thumb))
+    loops = {kind: rect for rect, kind in rendered.targets.loop}
+
+    def tip(kind):
+        x, y, w, h = loops[kind]
+        return button_tooltip(rendered.targets, x + w // 2, y + h // 2)
+
+    assert "compilation" in tip("seed")
+    assert "full video" in tip("action")

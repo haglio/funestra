@@ -109,6 +109,7 @@ class HudFacts:
     compilation: str = ""
     has_compilation: bool = False
     jump_to: str = ""
+    kino_nav_map: bool = False
     flipped: bool = False
     favorite: bool = False
     flick_one: str = ""
@@ -344,6 +345,8 @@ def _inclusion_buttons(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
 
 
 def _compilation(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
+    if facts.kino_nav_map:
+        return ()
     inside = bool(facts.compilation)
     return (Button(
         "main_funestra_end_compilation" if inside else "main_funestra_compilation",
@@ -356,6 +359,8 @@ def _compilation(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
 
 
 def _clip_scene(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
+    if facts.kino_nav_map:
+        return ()
     to_scene = facts.jump_to == "scene"
     return (Button(
         "main_funestra_full_vid" if to_scene else "main_funestra_clip_jump",
@@ -373,7 +378,7 @@ def _versions(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
                else f"{facts.funestra}_cycle_version")
     return (replace(versions_button(command, noun=_noun(facts, shows),
                                     has_other_versions=facts.has_other_versions),
-                    group_break=shows is not Shows.KINO),)
+                    group_break=shows is not Shows.KINO or facts.kino_nav_map),)
 
 
 _KINO, _GENAU, _SLIDES = (frozenset({shows}) for shows in Shows)

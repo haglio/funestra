@@ -1378,3 +1378,17 @@ def test_a_slideshow_on_its_own_says_the_one_shape_it_plays_in_its_title():
 
     assert slideshow_title(facts) == "Unlocked · Latest · Portrait"
     assert slideshow_title(facts) in title_choices(HudKind.SLIDESHOW)
+
+
+def test_kinos_rows_leave_compilations_and_full_videos_to_its_nav_map():
+    commands = set(_actions(_main_facts(main_mode=MainMode.KINO, compilation="Volume 6",
+                                        has_compilation=True, jump_to="scene", kino_nav_map=True)))
+
+    assert not commands & {"main_funestra_compilation", "main_funestra_end_compilation",
+                           "main_funestra_full_vid", "main_funestra_clip_jump"}
+
+
+def test_beside_kinos_nav_map_the_versions_button_is_a_group_of_its_own():
+    last = _second_row(main_mode=MainMode.KINO, kino_nav_map=True)[-1]
+
+    assert (last.command, last.group_break) == ("main_funestra_cycle_version", True)

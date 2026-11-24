@@ -16,7 +16,6 @@ from .satellite_hud import (
 )
 from .video_families import normalized_text
 
-LOOP_TOOLTIPS = {"action": "Loop this action column", "seed": "Loop this seed row"}
 FILTER_TOOLTIP = "Filter to this action"
 EXPAND_TOOLTIP = "More seeds — widen the net"
 FAVORITE_TOOLTIP = "In the favorites"
@@ -33,7 +32,7 @@ def button_tooltip(targets: HudTargets, px: int, py: int) -> str:
         return button.tooltip_on_hover
     loop = hit_test_targets(targets.loop, px, py)
     if loop:
-        return tooltip_for(LOOP_ICON, LOOP_TOOLTIPS.get(loop, ""))
+        return tooltip_for(LOOP_ICON, targets.loop_tooltips.get(loop, ""))
     beneath = (
         (_in(targets.wrong_action, px, py), tooltip_for(WRONG_ACTION_ICON, WRONG_ACTION_TOOLTIP)),
         (bool(hit_test_targets(targets.filter, px, py) or hit_test_targets(targets.words, px, py)),
