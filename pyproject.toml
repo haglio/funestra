@@ -22,6 +22,9 @@ requires-python = ">=3.14"
 # checkouts sit beside it.
 dependencies = [
     "numpy>=2.4,<3",
+    # A video's first frame for the Nav Map's pictures (funestra.first_frames); both apps
+    # already hold opencv-python 4 or 5.
+    "opencv-python>=4.8,<6",
     "pillow>=12,<13",
     # The window a Funestra program opens (funestra.program); nothing an app imports
     # into its own process reaches it.
