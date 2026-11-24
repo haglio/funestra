@@ -170,13 +170,16 @@ def test_the_nav_map_is_three_cells_a_side_whatever_shape_its_clips_are(funestra
 
 @pytest.mark.parametrize(("funestra", "shape"), _sides_and_shapes())
 def test_the_hud_stops_where_its_last_controls_do(funestra, shape, video_thumb):
-    rendered = HudRenderer(funestra).render(_crowded(funestra, video_thumb(funestra, shape)))
+    thumb = video_thumb(funestra, shape)
+    rendered = HudRenderer(funestra).render(
+        replace(_crowded(funestra, thumb), next_up=HudCell(path="next.mp4", thumb=thumb)))
     height, width = rendered.bgra.shape[:2]
 
     ex, _ey, ew, _eh = rendered.targets.expand
+    nx, _ny, nw, _nh = _rects_by_path(rendered)["next.mp4"]
     loop = {kind: rect for rect, kind in rendered.targets.loop}
     _lx, ly, _lw, lh = loop["action"]
-    assert ex + ew == width - PAD
+    assert max(ex + ew, nx + nw) == width - PAD
     assert ly + lh == height - PAD
 
 
@@ -1874,3 +1877,114 @@ class TestAHudWhoseScrubberAloneMoves:
             renderer.render(_model(), scrubber_row=row, drawn_with=self.PLAIN)
 
         assert np.array_equal(first, as_handed_back)
+
+
+def _rects_by_path(rendered) -> dict[str, Rect]:
+    return {path: rect for rect, path in rendered.targets.click}
+
+
+@pytest.mark.parametrize(("funestra", "shape"), _sides_and_shapes())
+def test_the_next_item_sits_at_the_nav_maps_lower_right_the_size_of_its_other_items(
+        funestra, shape, video_thumb):
+    thumb = video_thumb(funestra, shape)
+    rendered = HudRenderer(funestra).render(
+        replace(_crowded(funestra, thumb), next_up=HudCell(path="next.mp4", thumb=thumb)))
+
+    rects = _rects_by_path(rendered)
+    x, y, w, h = rects.pop("next.mp4")
+    assert x >= max(left + width for left, _top, width, _height in rects.values())
+    assert y == max(top for _left, top, _width, _height in rects.values())
+    assert {(w, h)} == {(width, height) for _left, _top, width, height in rects.values()}
+
+
+def _next_up_rgb(tmp_path: Path, *, waits: bool) -> np.ndarray:
+    red = tmp_path / "red.jpg"
+    Image.new("RGB", (40, 60), (220, 40, 40)).save(red)
+    cell = HudCell(path="next.mp4", thumb=str(red))
+    rendered = HudRenderer("portrait").render(
+        _model(corner=HudCell(path="c.mp4", thumb=str(red)), next_up=cell, next_up_waits=waits))
+    x, y, w, h = _rects_by_path(rendered)["next.mp4"]
+    return _rgb(rendered.bgra)[y + h // 3:y + 2 * h // 3, x + w // 3:x + 2 * w // 3].astype(int)
+
+
+def test_the_next_item_is_grayed_out_while_it_waits_for_a_loop_or_a_lock_to_end(tmp_path: Path):
+    waiting = _next_up_rgb(tmp_path, waits=True)
+    coming = _next_up_rgb(tmp_path, waits=False)
+
+    assert (coming[:, :, 0] - coming[:, :, 1]).min() > 40
+    assert (abs(waiting[:, :, 0] - waiting[:, :, 1]) <= 2).all()
+
+
+def test_pressing_the_next_item_plays_it_as_pressing_any_item_on_the_nav_map_does(thumb):
+    rendered = HudRenderer("portrait").render(
+        _model(corner=HudCell(path="c.mp4", thumb=thumb),
+               next_up=HudCell(path="next.mp4", thumb=thumb), next_up_waits=True))
+    x, y, w, h = _rects_by_path(rendered)["next.mp4"]
+
+    posted = HudClicks("portrait").press(rendered.targets, x + w // 2, y + h // 2, now=0.0)
+
+    assert posted == "portrait_play_video|next.mp4"
+
+
+def test_the_words_next_up_are_written_above_the_next_item(thumb, monkeypatch):
+    written: list[str] = []
+    real_text = ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *args, **kwargs):
+        written.append(text)
+        return real_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    HudRenderer("portrait").render(
+        _model(corner=HudCell(path="c.mp4", thumb=thumb), next_up=HudCell(path="n.mp4", thumb=thumb)))
+
+    assert "Next up" in written
+
+
+def test_a_hud_whose_nav_map_is_only_its_next_item_grows_by_that_item_alone(thumb):
+    bare = _model(funestra="main", rows=funestra_rows("portrait"))
+    without = HudRenderer("main").render(bare)
+    with_next = HudRenderer("main").render(
+        replace(bare, next_up=HudCell(path="next.mp4", thumb=thumb)))
+
+    _x, y, w, h = _rects_by_path(with_next)["next.mp4"]
+    grew_by = with_next.bgra.shape[0] - without.bgra.shape[0]
+    assert (w, h) == (place_width("main"), MAP_THUMB_H)
+    assert h + COL_LABEL_GAP + COL_LABEL_H <= grew_by < h + 3 * (COL_LABEL_GAP + COL_LABEL_H)
+    assert with_next.bgra.shape[1] == without.bgra.shape[1]
+    assert y + h <= with_next.bgra.shape[0] - PAD
+
+
+def test_the_main_funestras_nav_map_items_are_the_shape_of_its_landscape_videos():
+    assert place_width("main") == place_width("landscape")
+
+
+def _shadow_ink(tmp_path: Path, other_versions: int) -> list[int]:
+    dark = tmp_path / "dark.jpg"
+    Image.new("RGB", (40, 60), (0, 0, 0)).save(dark)
+    renderer = HudRenderer("portrait")
+    rendered = renderer.render(_model(
+        corner=HudCell(path="c.mp4", thumb=str(dark)),
+        facts=HudFacts(funestra="portrait", other_versions=other_versions),
+        kind=HudKind.SATELLITE))
+    place = _rects_by_path(rendered)["c.mp4"]
+    x, y, w, h = satellite_hud_paint.thumbnail_rect(place, (36, MAP_THUMB_H))
+    rgb = _rgb(rendered.bgra).astype(int).sum(axis=2)
+    bare = int(rgb[y + h + 4:y + h + 6, x + w // 2].mean())
+    return [int(rgb[y + h + step - 1, x + w // 2]) - bare for step in range(1, 7)]
+
+
+def test_the_playing_item_casts_one_shadow_for_one_other_version_and_two_for_more(tmp_path: Path):
+    none, one, two, many = (_shadow_ink(tmp_path, count) for count in (0, 1, 2, 5))
+
+    assert max(none) <= 0
+    assert min(one[:2]) > 0
+    assert max(one[2:4]) <= 0
+    assert min(two[:4]) > 0
+    assert many == two
+
+
+def test_other_versions_light_the_versions_button_as_the_old_flag_did():
+    facts = HudFacts(funestra="portrait", other_versions=1)
+
+    assert facts.has_other_versions

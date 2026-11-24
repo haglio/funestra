@@ -93,7 +93,6 @@ from .satellite_hud import (
     expand_button_rect,
     favorite_icon_rect,
     filter_button_rects,
-    has_a_nav_map,
     hud_layout,
     hud_width,
     label_stack_top,
@@ -102,7 +101,10 @@ from .satellite_hud import (
     looped_group_rect,
     map_block_width,
     name_line,
+    nav_map_height,
     nav_map_row_width,
+    next_up_alone_rect,
+    next_up_rect,
     place_rects,
     place_width,
     playing_rect,
@@ -122,6 +124,27 @@ from .satellite_hud_nav_map import (
 _PLACEHOLDER = BG_TERTIARY
 
 _DIM = 0.5
+NEXT_UP = "Next up"
+SHADOW_STEP = 2
+MOST_SHADOWS = 2
+_SHADOW_ALPHAS = (170, 90)
+
+
+def other_versions_of(model: HudModel) -> int:
+    return model.facts.other_versions if model.facts is not None else 0
+
+
+def draw_version_shadows(image: Image.Image, thumbnail: Rect, other_versions: int) -> None:
+    x, y, w, h = thumbnail
+    for layer in range(min(other_versions, MOST_SHADOWS), 0, -1):
+        shadow = Image.new("RGBA", (w, h), (*TEXT_MUTED, _SHADOW_ALPHAS[layer - 1]))
+        image.alpha_composite(shadow, (x + layer * SHADOW_STEP, y + layer * SHADOW_STEP))
+
+
+def grayed(picture: Image.Image) -> Image.Image:
+    gray = picture.convert("LA").convert("RGBA")
+    gray.putalpha(picture.getchannel("A"))
+    return gray
 _BORDER_W = 2
 _COUNT_LINE_H = 11
 
@@ -286,8 +309,8 @@ def _nav_map_thumbnails(model: HudModel) -> list[str]:
     if model.hud_minimized or model.corner is None:
         return []
     narrowed, _seeds, _actions = narrowed_to_window(model)
-    cells = (narrowed.corner, *narrowed.seeds, *narrowed.actions)
-    return list(dict.fromkeys(cell.thumb for cell in cells if cell.thumb))
+    cells = (narrowed.corner, *narrowed.seeds, *narrowed.actions, narrowed.next_up)
+    return list(dict.fromkeys(cell.thumb for cell in cells if cell is not None and cell.thumb))
 
 
 def _fitted_thumbnail(thumb: str, place_w: int) -> Image.Image | None:
@@ -392,8 +415,7 @@ class HudRenderer:
             if row
         ), default=0)
         foot_w, foot_h = model.foot.size() if model.foot is not None else (0, 0)
-        nav_map = has_a_nav_map(model)
-        width = hud_width(model.funestra, nav_map=nav_map,
+        width = hud_width(model,
                           content_width=max(
                                 bar_width,
                                 2 * PAD + foot_w if foot_w else 0,
@@ -408,7 +430,7 @@ class HudRenderer:
             heights=SectionHeights(
                 self._title_height(), row_h,
                 HostControlsSection.height if host_controls is not None else 0, foot_h),
-            bars=len(rows), nav_map=nav_map)
+            bars=len(rows), nav_map_h=nav_map_height(model))
         return _Sizes(rows, widths, foot_h, width, row_h, layout)
 
     def _drawn_whole(self, model: HudModel, drawn_for: tuple | None, scrubber_row: RowHud | None,
@@ -417,7 +439,8 @@ class HudRenderer:
         counts = count_lines(model)
         model, seed_win, action_win = narrowed_to_window(model)
         thumbs = NavMapThumbs(*self._nav_map_thumbnails(model))
-        self._thumbnails_drawn = {cell.thumb for cell in (model.corner, *model.seeds, *model.actions)
+        self._thumbnails_drawn = {cell.thumb for cell in (model.corner, *model.seeds, *model.actions,
+                                                          model.next_up)
                                 if cell is not None}
         self._foot_drawn = model.foot
         sizes = self._measure(model, scrubber_row, drawing)
@@ -464,7 +487,9 @@ class HudRenderer:
                                _NavMap(counts, thumbs, (seed_win, action_win)),
                                drawn_with.hover_loop)
                            if thumbs.corner is not None
-                           else HudTargets(click=[], loop=[], filter=[], expand=None))
+                           else HudTargets(click=self._draw_next_up_alone(hud, model,
+                                                                          layout.nav_map),
+                                           loop=[], filter=[], expand=None))
         targets = replace(nav_map_targets, tracks=[], row=row, foot=foot_rect, buttons=buttons,
                           favorite=favorite, host_controls=host_controls)
         if drawn_for is not None:
@@ -582,8 +607,9 @@ class HudRenderer:
                 draw_ellipses(image, rects, axis, window)
         if expand_rect is not None:
             self._icon_button(hud, expand_rect, _EXPAND_ICON)
+        next_up = self._draw_next_up(hud, model, block_x=gutter_x, nav_map_y=nav_map_y)
         return HudTargets(
-            click=build_click_targets(rects, model),
+            click=build_click_targets(rects, model) + next_up,
             names=build_name_targets(rects, model),
             loop=[(button, kind)
                   for kind, button in (("action", loop_action_rect), ("seed", loop_seed_rect))
@@ -593,6 +619,30 @@ class HudRenderer:
             wrong_action=wrong_rect,
             words=word_rects,
         )
+
+    def _draw_next_up_alone(self, hud: Hud, model: HudModel,
+                            nav_map_top: int) -> list[tuple[Rect, str]]:
+        x = self._block_x(model, hud.image.width, place_width(model.funestra))
+        return self._draw_next_up_at(
+            hud, model, next_up_alone_rect(model.funestra, x=x, nav_map_top=nav_map_top))
+
+    def _draw_next_up(self, hud: Hud, model: HudModel, *, block_x: int,
+                      nav_map_y: int) -> list[tuple[Rect, str]]:
+        return self._draw_next_up_at(
+            hud, model, next_up_rect(model.funestra, block_x=block_x, nav_map_y=nav_map_y))
+
+    def _draw_next_up_at(self, hud: Hud, model: HudModel, place: Rect) -> list[tuple[Rect, str]]:
+        if model.next_up is None:
+            return []
+        px, py, pw, _ph = place
+        shown = self._thumbnail(model.next_up).copy()
+        if model.next_up_waits:
+            shown = grayed(shown)
+        shown.putalpha(shown.getchannel("A").point(lambda a: int(a * _DIM)))
+        hud.image.alpha_composite(shown, thumbnail_rect(place, shown.size)[:2])
+        hud.draw.text((px + pw / 2, py - COL_LABEL_GAP), NEXT_UP, font=self._tiny,
+                      anchor="md", fill=(*TEXT_MUTED, 255))
+        return [(place, model.next_up.path)]
 
     def _room_for_the_widest_title(self, kind: HudKind | None, drawn_with: DrawnWith) -> int:
         if kind is None:
@@ -668,6 +718,8 @@ class HudRenderer:
         thumbnails: dict[Rect, Rect] = {}
         for place, thumb, bright in drawn:
             thumbnails[place] = thumbnail_rect(place, thumb.size)
+            if bright:
+                draw_version_shadows(image, thumbnails[place], other_versions_of(model))
             shown = thumb
             if not bright:
                 shown = thumb.copy()

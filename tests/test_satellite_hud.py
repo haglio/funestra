@@ -61,10 +61,10 @@ def _squares(x: int, y: int, buttons) -> list:
 
 
 def test_the_hud_is_as_wide_as_its_nav_map_or_its_content_whichever_asks_for_more():
-    for_nav_map = hud_width("portrait")
+    for_nav_map = hud_width(HudModel(funestra="portrait"))
 
-    assert hud_width("portrait", content_width=for_nav_map - 1) == for_nav_map
-    assert hud_width("portrait", content_width=for_nav_map + 20) == for_nav_map + 20
+    assert hud_width(HudModel(funestra="portrait"), content_width=for_nav_map - 1) == for_nav_map
+    assert hud_width(HudModel(funestra="portrait"), content_width=for_nav_map + 20) == for_nav_map + 20
 
 
 def test_a_text_naming_no_funestra_is_not_a_hud():
@@ -797,3 +797,12 @@ def test_a_label_stacked_over_a_strike_is_centered_with_it():
     top = satellite_hud.label_stack_top(row_y, row_h, label_h, room_for_the_strike)
 
     assert abs((top - row_y) - ((row_y + row_h) - (top + label_h + room_for_the_strike))) <= 1
+
+
+def test_the_next_item_and_whether_it_waits_cross_the_hud_file():
+    model = HudModel(funestra="portrait", next_up=HudCell(path="n.mp4", thumb="n.png"),
+                     next_up_waits=True)
+
+    parsed = parse_hud(hud_text(model))
+
+    assert (parsed.next_up, parsed.next_up_waits) == (HudCell(path="n.mp4", thumb="n.png"), True)
