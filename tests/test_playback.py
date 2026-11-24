@@ -1396,3 +1396,21 @@ class TestWhatRidesWithAVersion:
         assert playback.showing == video
         assert playback.name_on_screen == "v0"
 
+
+class TestWhatComesNext:
+    def test_the_video_coming_is_the_next_one_listed(self, tmp_path):
+        playback, _engine = _make_playback(tmp_path, entries=3)
+
+        assert playback.coming == tmp_path / "v1.mp4"
+
+    def test_the_video_coming_is_still_the_next_one_while_this_one_is_locked(self, tmp_path):
+        playback, _engine = _make_playback(tmp_path, entries=3)
+
+        playback.set_locked(True)
+
+        assert playback.coming == tmp_path / "v1.mp4"
+
+    def test_a_list_of_one_video_has_none_coming(self, tmp_path):
+        playback, _engine = _make_playback(tmp_path)
+
+        assert playback.coming is None
