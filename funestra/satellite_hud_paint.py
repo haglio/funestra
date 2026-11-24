@@ -13,6 +13,7 @@ from shared_ui.palette import (
     BG_BUTTON,
     BG_TERTIARY,
     BLUE,
+    BORDER_PANEL,
     GREEN,
     RED,
     TEXT_MUTED,
@@ -67,6 +68,7 @@ from .satellite_hud import (
     MINUS_INSET,
     NAV_MAP_COLUMN_H,
     NAV_MAP_GAP,
+    NEXT_UP_PAD,
     PAD,
     ROW_LABEL_GUTTER,
     SUBTITLE_GAP,
@@ -107,7 +109,9 @@ from .satellite_hud import (
     nav_map_height,
     nav_map_row_width,
     next_up_alone_rect,
-    next_up_rect,
+    next_up_box_rect,
+    next_up_box_size,
+    next_up_picture_rect,
     place_rects,
     place_width,
     playing_rect,
@@ -130,7 +134,6 @@ _DIM = 0.5
 NEXT_UP = "Next up"
 SHADOW_STEP = 2
 MOST_SHADOWS = 2
-_SHADOW_ALPHAS = (170, 90)
 
 
 def other_versions_of(model: HudModel) -> int:
@@ -139,9 +142,12 @@ def other_versions_of(model: HudModel) -> int:
 
 def draw_version_shadows(image: Image.Image, thumbnail: Rect, other_versions: int) -> None:
     x, y, w, h = thumbnail
-    for layer in range(min(other_versions, MOST_SHADOWS), 0, -1):
-        shadow = Image.new("RGBA", (w, h), (*TEXT_MUTED, _SHADOW_ALPHAS[layer - 1]))
-        image.alpha_composite(shadow, (x + layer * SHADOW_STEP, y + layer * SHADOW_STEP))
+    draw = ImageDraw.Draw(image)
+    for layer in range(1, min(other_versions, MOST_SHADOWS) + 1):
+        line = layer * SHADOW_STEP
+        right, bottom = x + w - 1 + line, y + h - 1 + line
+        draw.line([(x + line, bottom), (right, bottom)], fill=(*TEXT_MUTED, 255))
+        draw.line([(right, y + line), (right, bottom)], fill=(*TEXT_MUTED, 255))
 
 
 def grayed(picture: Image.Image) -> Image.Image:
@@ -594,7 +600,7 @@ class HudRenderer:
         labeled = maps_seeds_and_actions(model)
         wrong_rect, word_rects = (self._draw_labels(hud, model, (gutter_x, top), rects,
                                                     seed_offset=seed_win.start if seed_win else 0)
-                                  if labeled else (None, []))
+                                  if labeled else self._draw_kinos_labels(hud, model, gutter_x, rects))
         filter_rects = (filter_button_rects(rects.corner, rects.actions, gutter_x,
                                             model.current_action,
                                             [cell.label for cell in model.actions])
@@ -629,27 +635,30 @@ class HudRenderer:
 
     def _draw_next_up_alone(self, hud: Hud, model: HudModel,
                             nav_map_top: int) -> list[tuple[Rect, str]]:
-        x = self._block_x(model, hud.image.width, place_width(model.funestra))
+        x = self._block_x(model, hud.image.width, next_up_box_size(model.funestra)[0])
         return self._draw_next_up_at(
             hud, model, next_up_alone_rect(model.funestra, x=x, nav_map_top=nav_map_top))
 
     def _draw_next_up(self, hud: Hud, model: HudModel, *, block_x: int,
                       nav_map_y: int) -> list[tuple[Rect, str]]:
         return self._draw_next_up_at(
-            hud, model, next_up_rect(model.funestra, block_x=block_x, nav_map_y=nav_map_y))
+            hud, model, next_up_box_rect(model.funestra, block_x=block_x, nav_map_y=nav_map_y))
 
-    def _draw_next_up_at(self, hud: Hud, model: HudModel, place: Rect) -> list[tuple[Rect, str]]:
+    def _draw_next_up_at(self, hud: Hud, model: HudModel, box: Rect) -> list[tuple[Rect, str]]:
         if model.next_up is None:
             return []
-        px, py, pw, _ph = place
+        bx, by, bw, bh = box
+        hud.draw.rectangle([bx, by, bx + bw - 1, by + bh - 1], outline=(*BORDER_PANEL, 255), width=1)
+        place = next_up_picture_rect(box)
+        px, py, pw, ph = place
         shown = self._thumbnail(model.next_up).copy()
         if model.next_up_waits:
             shown = grayed(shown)
         shown.putalpha(shown.getchannel("A").point(lambda a: int(a * _DIM)))
         hud.image.alpha_composite(shown, thumbnail_rect(place, shown.size)[:2])
-        hud.draw.text((px + pw / 2, py - COL_LABEL_GAP), NEXT_UP, font=self._tiny,
-                      anchor="md", fill=(*TEXT_MUTED, 255))
-        return [(place, model.next_up.path)]
+        hud.draw.text((px + pw / 2, py + ph + NEXT_UP_PAD), NEXT_UP, font=self._tiny,
+                      anchor="ma", fill=(*TEXT_MUTED, 255))
+        return [(box, model.next_up.path)]
 
     def _room_for_the_widest_title(self, kind: HudKind | None, drawn_with: DrawnWith) -> int:
         if kind is None:
@@ -781,6 +790,17 @@ class HudRenderer:
         for i, (_ax, ay, _aw, ah) in enumerate(rects.actions):
             row(ay, ah, model.actions[i].label if i < len(model.actions) else "")
         return wrong, words
+
+    def _draw_kinos_labels(self, hud: Hud, model: HudModel, gutter_x: int,
+                           rects: NavMapRects) -> tuple[None, list]:
+        labels = [(rects.corner, model.current_action),
+                  *zip(rects.actions, (cell.label for cell in model.actions), strict=False)]
+        right = gutter_x + ROW_LABEL_GUTTER - NAV_MAP_GAP
+        for (_x, row_y, _w, row_h), text in labels:
+            if text:
+                hud.draw.text((right, row_y + row_h / 2), fit_text(self._tiny, text, ROW_LABEL_GUTTER),
+                              font=self._tiny, anchor="rm", fill=(*TEXT_MUTED, 255))
+        return None, []
 
     def _pointer_is_on(self, rect: Rect) -> bool:
         return self._pointer is not None and contains(rect, *self._pointer)

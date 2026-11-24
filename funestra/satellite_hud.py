@@ -186,7 +186,7 @@ ELLIPSIS_ROOM = ELLIPSIS + 2 * NAV_MAP_GAP
 NAV_MAP_COLUMN_H = NAV_MAP_CELLS * MAP_THUMB_H + (NAV_MAP_CELLS - 1) * ROW_GAP
 NAV_MAP_H = (COL_LABEL_H + COL_LABEL_GAP + ELLIPSIS_ROOM + NAV_MAP_COLUMN_H
          + ELLIPSIS_ROOM + NAV_MAP_LOWER_RESERVE)
-NEXT_UP_ALONE_H = COL_LABEL_H + COL_LABEL_GAP + MAP_THUMB_H
+NEXT_UP_ALONE_H = COL_LABEL_H + 3 * GAP_SMALL + MAP_THUMB_H
 
 
 def place_width(funestra: str) -> int:
@@ -200,7 +200,7 @@ def nav_map_row_width(funestra: str) -> int:
 
 def map_block_width(funestra: str) -> int:
     return (ROW_LABEL_GUTTER + ELLIPSIS_ROOM + nav_map_row_width(funestra) + ELLIPSIS_ROOM
-            + max(NAV_MAP_RIGHT_RESERVE, place_width(funestra)))
+            + max(NAV_MAP_RIGHT_RESERVE, next_up_box_size(funestra)[0] - ELLIPSIS_ROOM))
 
 
 def has_a_whole_nav_map(model: HudModel) -> bool:
@@ -214,20 +214,36 @@ def nav_map_height(model: HudModel) -> int:
 
 
 def next_up_alone_rect(funestra: str, *, x: int, nav_map_top: int) -> Rect:
-    return (x, nav_map_top + COL_LABEL_H + COL_LABEL_GAP, place_width(funestra), MAP_THUMB_H)
+    return (x, nav_map_top, *next_up_box_size(funestra))
 
 
-def next_up_rect(funestra: str, *, block_x: int, nav_map_y: int) -> Rect:
-    place_w = place_width(funestra)
-    lowest_row = nav_map_y + NAV_MAP_COLUMN_H - MAP_THUMB_H
-    return (block_x + map_block_width(funestra) - place_w, lowest_row, place_w, MAP_THUMB_H)
+NEXT_UP_PAD = GAP_SMALL
+NEXT_UP_LABEL_H = COL_LABEL_H
+
+
+def next_up_box_size(funestra: str) -> tuple[int, int]:
+    return (place_width(funestra) + 2 * NEXT_UP_PAD,
+            MAP_THUMB_H + NEXT_UP_LABEL_H + 3 * NEXT_UP_PAD)
+
+
+def next_up_box_rect(funestra: str, *, block_x: int, nav_map_y: int) -> Rect:
+    box_w, box_h = next_up_box_size(funestra)
+    strip_left = block_x + ROW_LABEL_GUTTER + ELLIPSIS_ROOM + nav_map_row_width(funestra)
+    strip_right = block_x + map_block_width(funestra)
+    between_rows = nav_map_y + 2 * MAP_THUMB_H + ROW_GAP + ROW_GAP // 2
+    return ((strip_left + strip_right - box_w) // 2, between_rows - box_h // 2, box_w, box_h)
+
+
+def next_up_picture_rect(box: Rect) -> Rect:
+    x, y, w, _h = box
+    return (x + NEXT_UP_PAD, y + NEXT_UP_PAD, w - 2 * NEXT_UP_PAD, MAP_THUMB_H)
 
 
 def hud_width(model: HudModel, *, content_width: int = 0) -> int:
     if has_a_whole_nav_map(model):
         return max(2 * PAD + map_block_width(model.funestra), content_width)
     if model.next_up is not None:
-        return max(2 * PAD + place_width(model.funestra), content_width)
+        return max(2 * PAD + next_up_box_size(model.funestra)[0], content_width)
     return content_width
 
 
