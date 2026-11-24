@@ -316,6 +316,10 @@ class Playback:
         self.set_locked(gone_from_the_screen or not self._locked, aimed_at=aimed_at)
 
     @property
+    def coming(self) -> Path | None:
+        return None if self._lineup.rolls_onto_itself else self._lineup.listed_after_the_roll
+
+    @property
     def _holds(self) -> bool:
         return self._locked or self._held_by_no_clip_seconds or self._held_by_the_host
 
