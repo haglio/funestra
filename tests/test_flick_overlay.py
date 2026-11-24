@@ -11,7 +11,6 @@ import funestra.flick_overlay as module
 from funestra.flick_overlay import (
     BACKDROP_OVERLAY_ID,
     FIRST_TILE_OVERLAY_ID,
-    LOADING_OVERLAY_ID,
     FlickFrame,
     FlickOverlay,
 )
@@ -277,59 +276,22 @@ def test_left_to_itself_it_scales_ahead_on_threads_of_its_own():
     wait_until(lambda: overlay.scaled_frames_kept == 3)
 
 
-def test_nothing_decoded_yet_shows_the_backdrop_and_what_is_loading():
+def test_nothing_decoded_yet_shows_the_backdrop_alone_and_no_words_over_it():
     engine = FakeEngine()
 
-    FlickOverlay(engine).show(FlickFrame(frame=None, loading="Loading alpha.mp4"), viewport=(640, 480))
+    FlickOverlay(engine).show(FlickFrame(frame=None), viewport=(640, 480))
 
-    assert sorted(engine.overlays) == [BACKDROP_OVERLAY_ID, LOADING_OVERLAY_ID]
-    x, y, message = engine.overlays[LOADING_OVERLAY_ID]
-    assert y == 8
-    assert x + message.shape[1] <= 640 - 8
-    assert message[:, :, 3].max() > 0
+    assert sorted(engine.overlays) == [BACKDROP_OVERLAY_ID]
 
-
-def test_the_loading_notice_comes_down_with_the_flick_decoded():
-    engine = FakeEngine()
-    overlay = FlickOverlay(engine)
-    overlay.show(FlickFrame(frame=None, loading="Loading alpha.mp4"), viewport=(640, 480))
-
-    overlay.show(FlickFrame(frame=_frame(16, 8)), viewport=(640, 480))
-
-    assert LOADING_OVERLAY_ID not in engine.overlays
 
 
 def test_every_id_it_draws_with_is_under_the_huds():
     huds = (Funestra.IN_FRAME_OVERLAY_ID, Funestra.OUT_FRAME_OVERLAY_ID,
             HUD_OVERLAY_ID, CORNER_PLUS_OVERLAY_ID)
 
-    assert max(BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 3, LOADING_OVERLAY_ID) < min(huds)
+    assert max(BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 3) < min(huds)
 
 
-def test_a_loading_notice_that_has_not_changed_is_not_drawn_or_put_up_again(monkeypatch):
-    drawn: list[str] = []
-    real = module.loading_message_bgra
-    monkeypatch.setattr(module, "loading_message_bgra",
-                        lambda text: drawn.append(text) or real(text))
-    engine = SpyEngine()
-    overlay = FlickOverlay(engine)
-
-    for _pass in range(3):
-        overlay.show(FlickFrame(frame=None, loading="Loading alpha.mp4"), viewport=(640, 480))
-
-    assert drawn == ["Loading alpha.mp4"]
-    assert engine.put_up == [BACKDROP_OVERLAY_ID, LOADING_OVERLAY_ID]
-
-
-def test_a_loading_notice_follows_the_window_to_its_new_right_edge():
-    engine = FakeEngine()
-    overlay = FlickOverlay(engine)
-    overlay.show(FlickFrame(frame=None, loading="Loading alpha.mp4"), viewport=(640, 480))
-    x_before = engine.overlays[LOADING_OVERLAY_ID][0]
-
-    overlay.show(FlickFrame(frame=None, loading="Loading alpha.mp4"), viewport=(800, 480))
-
-    assert engine.overlays[LOADING_OVERLAY_ID][0] == x_before + 160
 
 
 def test_the_scaled_frames_can_be_let_go_of_for_when_genau_leaves_the_screen_and_scaling_ahead_for_them_stops(scaled):

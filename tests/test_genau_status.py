@@ -4,7 +4,9 @@ from pathlib import Path
 
 from funestra import genau_status
 from funestra.flick_advance import FlickAdvanceState
-from funestra.genau_status import FlickMoment, FlickOnScreen, StatusFile, build_status_text
+from funestra.genau_status import (
+    FlickMoment, FlickOnScreen, StatusFile, build_status_text, genau_status_from,
+)
 from funestra.learned_motion import LearnedMotionState
 from funestra.robot_hand import RobotHandState, WaveformShape
 
@@ -263,3 +265,16 @@ def test_what_genau_writes_reads_back_as_the_moment_of_the_flick_it_shows_and_ho
 
 def test_a_genau_with_no_flick_up_tells_no_moment():
     assert _read_back(build_status_text(RobotHandState())).moment is None
+
+
+def test_the_flick_coming_next_crosses_the_status_file():
+    text = build_status_text(RobotHandState(), on_screen=FlickOnScreen(coming=Path("next.mp4")))
+
+    values = dict(line.split("=", 1) for line in text.splitlines())
+    assert genau_status_from(values).coming == str(Path("next.mp4"))
+
+
+def test_a_status_with_nothing_coming_says_so():
+    values = dict(line.split("=", 1) for line in build_status_text(RobotHandState()).splitlines())
+
+    assert genau_status_from(values).coming == ""

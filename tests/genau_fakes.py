@@ -53,6 +53,7 @@ class FakeSelection:
         self.prefetch_calls = 0
         self.adopt_calls = 0
         self.pending_flick_name = pending_flick_name
+        self.coming_path = None
 
     def step(self, delta: int, *, pressed_at: float | None = None) -> None:
         self.step_calls.append(delta)

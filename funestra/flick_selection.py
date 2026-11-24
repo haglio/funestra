@@ -41,6 +41,10 @@ class FlickSelectionController:
     def pending_flick_name(self) -> str | None:
         return self._pending_path.name if self._pending_path is not None else None
 
+    @property
+    def coming_path(self) -> Path | None:
+        return self._pending_path if self._pending_path is not None else self.sequence.following
+
     def set_current_flick(self, path: Path) -> None:
         self._pending_path = None
         self._show(path)

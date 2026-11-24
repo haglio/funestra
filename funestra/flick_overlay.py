@@ -7,24 +7,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
-from shared_ui.palette import BLACK, WHITE
-from shared_ui.spacing import MARGIN_STANDARD
-from shared_ui.type_scale import SIZE_HEADING
+from PIL import Image
 
 from .fill_height import cut_to_fill_height
-from .hud import load_font, text_width, to_bgra
 
 BACKDROP_OVERLAY_ID = 1
 FIRST_TILE_OVERLAY_ID = 2
-LOADING_OVERLAY_ID = 6
 
 SCALED_FRAMES_BYTES = 3 * 1024 * 1024 * 1024
 _SCALING_THREADS = 3
-
-_LOADING_PAD = MARGIN_STANDARD
-_LOADING_INSET = MARGIN_STANDARD
-_LOADING_GROUND = (*BLACK, 180)
 
 
 def _nothing(_value: float) -> None:
@@ -38,7 +29,6 @@ class FlickFrame:
     count: int = 0
     elapsed_ms: float = 0.0
     interval_ms: float = 0.0
-    loading: str | None = None
     seek_time: Callable[[float], None] = _nothing
     seek_loop: Callable[[float], None] = _nothing
     flick: Path | None = None
@@ -78,15 +68,6 @@ def kept_columns(frame: np.ndarray, cut: tuple[int, int] | None) -> np.ndarray:
 def scaled_bgra(frame: np.ndarray, size: tuple[int, int]) -> np.ndarray:
     image = Image.fromarray(frame, "RGB").resize(size, Image.Resampling.BILINEAR).convert("RGBA")
     return np.frombuffer(image.tobytes("raw", "BGRA"), dtype=np.uint8).reshape(size[1], size[0], 4)
-
-
-def loading_message_bgra(text: str) -> np.ndarray:
-    font = load_font(SIZE_HEADING)
-    ascent, descent = font.getmetrics()
-    image = Image.new("RGBA", (text_width(font, text) + 2 * _LOADING_PAD,
-                               ascent + descent + 2 * _LOADING_PAD), _LOADING_GROUND)
-    ImageDraw.Draw(image).text((_LOADING_PAD, _LOADING_PAD), text, font=font, fill=(*WHITE, 255))
-    return to_bgra(image)
 
 
 class _ScalingThreads:
@@ -179,15 +160,12 @@ class FlickOverlay:
         self._backdrop_at: tuple[int, int] | None = None
         self._tiles_of: tuple[int, tuple[int, int]] | None = None
         self._tiles_up = 0
-        self._loading: str | None = None
-        self._loading_at: tuple[int, int] | None = None
 
     def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
         if self._backdrop_at != viewport:
             self._engine.overlay(BACKDROP_OVERLAY_ID, 0, 0, black_bgra(*viewport))
             self._backdrop_at = viewport
         self._show_the_frame(frame, viewport, fills_height)
-        self._show_the_loading(frame.loading, viewport)
 
     @property
     def scaled_frames_kept(self) -> int:
@@ -217,24 +195,12 @@ class FlickOverlay:
         self._tiles_up = len(rects)
         self._tiles_of = tiles_of
 
-    def _show_the_loading(self, loading: str | None, viewport: tuple[int, int]) -> None:
-        if loading == self._loading and (not loading or viewport == self._loading_at):
-            return
-        if not loading:
-            self._engine.remove_overlay(LOADING_OVERLAY_ID)
-        else:
-            message = loading_message_bgra(loading)
-            self._engine.overlay(LOADING_OVERLAY_ID, viewport[0] - message.shape[1] - _LOADING_INSET,
-                                 _LOADING_INSET, message)
-        self._loading, self._loading_at = loading, viewport
-
     def hide(self) -> None:
-        if self._backdrop_at is None and not self._tiles_up and not self._loading:
+        if self._backdrop_at is None and not self._tiles_up:
             return
-        for ident in (BACKDROP_OVERLAY_ID, LOADING_OVERLAY_ID,
+        for ident in (BACKDROP_OVERLAY_ID,
                       *(FIRST_TILE_OVERLAY_ID + index for index in range(self._tiles_up))):
             self._engine.remove_overlay(ident)
         self._backdrop_at = None
         self._tiles_of = None
         self._tiles_up = 0
-        self._loading = None

@@ -411,3 +411,24 @@ def test_a_flick_put_next_leaves_the_one_on_screen_up_and_is_decoded_ahead():
     assert renderer.current_flick_path == Path("a.mp4")
     assert notifier.flick_notifications == []
     assert loader.prefetch_requests == [Path("new.mp4")]
+
+
+def test_the_flick_coming_is_the_one_after_this_in_order():
+    controller, *_rest = _build_controller("one.mp4", "two.mp4", "three.mp4")
+
+    assert controller.coming_path == Path("two.mp4")
+
+
+def test_the_flick_coming_is_the_one_still_loading_after_presses_ahead():
+    controller, *_rest = _build_controller("one.mp4", "two.mp4", "three.mp4", "four.mp4")
+
+    controller.step(1)
+    controller.step(1)
+
+    assert controller.coming_path == Path("three.mp4")
+
+
+def test_a_list_of_one_flick_has_no_other_flick_coming():
+    controller, *_rest = _build_controller("one.mp4")
+
+    assert controller.coming_path is None
