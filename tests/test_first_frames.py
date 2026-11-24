@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from funestra.first_frames import first_frame_of, first_frame_thumbnail
+from funestra.first_frames import first_frame_of, first_frame_thumbnail, middle_frame_of
 
 
 def _video(path: Path, color: tuple[int, int, int], *, frames: int = 3) -> Path:
@@ -55,3 +55,26 @@ def test_a_video_with_no_first_frame_gets_no_thumbnail(tmp_path: Path):
     unplayable.write_bytes(b"nothing here")
 
     assert first_frame_thumbnail(unplayable, tmp_path / "thumbs", height=18) is None
+
+
+def test_the_middle_frame_of_a_video_is_from_halfway_through(tmp_path: Path):
+    import cv2  # noqa: PLC0415
+
+    video = tmp_path / "fades in.avi"
+    writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"MJPG"), 10, (64, 36))
+    for index in range(10):
+        shade = 0 if index < 3 else 200
+        writer.write(np.full((36, 64, 3), shade, dtype=np.uint8))
+    writer.release()
+
+    assert first_frame_of(video).getpixel((32, 18))[0] < 50
+    assert middle_frame_of(video).getpixel((32, 18))[0] > 150
+
+
+def test_a_middle_frame_picture_is_kept_apart_from_a_first_frame_one(tmp_path: Path):
+    video = _video(tmp_path / "made up.avi", (30, 200, 30))
+
+    first = first_frame_thumbnail(video, tmp_path / "thumbs", height=18)
+    middle = first_frame_thumbnail(video, tmp_path / "thumbs", height=18, grab=middle_frame_of)
+
+    assert first != middle
