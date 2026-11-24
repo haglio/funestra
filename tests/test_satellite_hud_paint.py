@@ -1884,7 +1884,7 @@ def _rects_by_path(rendered) -> dict[str, Rect]:
 
 
 @pytest.mark.parametrize(("funestra", "shape"), _sides_and_shapes())
-def test_the_next_item_sits_at_the_nav_maps_lower_right_the_size_of_its_other_items(
+def test_the_next_item_sits_right_of_the_map_centered_between_its_second_and_third_rows(
         funestra, shape, video_thumb):
     thumb = video_thumb(funestra, shape)
     rendered = HudRenderer(funestra).render(
@@ -1892,9 +1892,10 @@ def test_the_next_item_sits_at_the_nav_maps_lower_right_the_size_of_its_other_it
 
     rects = _rects_by_path(rendered)
     x, y, w, h = rects.pop("next.mp4")
+    rows = sorted({top for _left, top, _width, _height in rects.values()})
     assert x >= max(left + width for left, _top, width, _height in rects.values())
-    assert y == max(top for _left, top, _width, _height in rects.values())
-    assert {(w, h)} == {(width, height) for _left, _top, width, height in rects.values()}
+    assert abs((y + h / 2) - (rows[1] + MAP_THUMB_H + rows[2]) / 2) <= 1
+    assert w - 2 * satellite_hud_paint.NEXT_UP_PAD == place_width(funestra)
 
 
 def _next_up_rgb(tmp_path: Path, *, waits: bool) -> np.ndarray:
@@ -1926,7 +1927,7 @@ def test_pressing_the_next_item_plays_it_as_pressing_any_item_on_the_nav_map_doe
     assert posted == "portrait_play_video|next.mp4"
 
 
-def test_the_words_next_up_are_written_above_the_next_item(thumb, monkeypatch):
+def test_the_words_next_up_are_written_under_the_next_item_in_a_box(thumb, monkeypatch):
     written: list[str] = []
     real_text = ImageDraw.ImageDraw.text
 
@@ -1949,8 +1950,8 @@ def test_a_hud_whose_nav_map_is_only_its_next_item_grows_by_that_item_alone(thum
 
     _x, y, w, h = _rects_by_path(with_next)["next.mp4"]
     grew_by = with_next.bgra.shape[0] - without.bgra.shape[0]
-    assert (w, h) == (place_width("main"), MAP_THUMB_H)
-    assert h + COL_LABEL_GAP + COL_LABEL_H <= grew_by < h + 3 * (COL_LABEL_GAP + COL_LABEL_H)
+    assert w == place_width("main") + 2 * satellite_hud_paint.NEXT_UP_PAD
+    assert h <= grew_by < h + 3 * (COL_LABEL_GAP + COL_LABEL_H)
     assert with_next.bgra.shape[1] == without.bgra.shape[1]
     assert y + h <= with_next.bgra.shape[0] - PAD
 
@@ -1970,7 +1971,7 @@ def _shadow_ink(tmp_path: Path, other_versions: int) -> list[int]:
     place = _rects_by_path(rendered)["c.mp4"]
     x, y, w, h = satellite_hud_paint.thumbnail_rect(place, (36, MAP_THUMB_H))
     rgb = _rgb(rendered.bgra).astype(int).sum(axis=2)
-    bare = int(rgb[y + h + 4:y + h + 6, x + w // 2].mean())
+    bare = int(rgb[y + h + 5:y + h + 7, x + w // 2].mean())
     return [int(rgb[y + h + step - 1, x + w // 2]) - bare for step in range(1, 7)]
 
 
@@ -1978,9 +1979,8 @@ def test_the_playing_item_casts_one_shadow_for_one_other_version_and_two_for_mor
     none, one, two, many = (_shadow_ink(tmp_path, count) for count in (0, 1, 2, 5))
 
     assert max(none) <= 0
-    assert min(one[:2]) > 0
-    assert max(one[2:4]) <= 0
-    assert min(two[:4]) > 0
+    assert (one[0] <= 0, one[1] > 0, one[2] <= 0, one[3] <= 0) == (True,) * 4
+    assert (two[0] <= 0, two[1] > 0, two[2] <= 0, two[3] > 0) == (True,) * 4
     assert many == two
 
 
@@ -2027,3 +2027,26 @@ def test_kinos_loops_say_what_they_play(thumb):
 
     assert "compilation" in tip("seed")
     assert "full video" in tip("action")
+
+
+def test_the_next_item_wears_a_thin_gray_box(thumb):
+    rendered = HudRenderer("portrait").render(
+        _model(corner=HudCell(path="c.mp4", thumb=thumb), next_up=HudCell(path="n.mp4", thumb=thumb)))
+    x, y, w, _h = _rects_by_path(rendered)["n.mp4"]
+
+    assert tuple(_rgb(rendered.bgra)[y, x + w // 2]) == BORDER_PANEL
+
+
+def test_kinos_row_is_labeled_with_its_compilation_and_nothing_else(thumb, monkeypatch):
+    written: list[str] = []
+    real_text = ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *args, **kwargs):
+        written.append(text)
+        return real_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    HudRenderer("main").render(replace(_kinos_map(thumb), current_action="Volume 6"))
+
+    assert "Volume 6" in written
+    assert not [text for text in written if text.startswith("Seed") or text == "(unknown)"]
