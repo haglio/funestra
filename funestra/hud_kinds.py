@@ -90,6 +90,7 @@ class HudFacts:
     longer_than_a_step: bool = False
     image: bool = False
     has_other_versions: bool = False
+    other_versions: int = 0
     has_osr2: bool = False
     has_funscript: bool = False
     nothing_to_reset: bool = False
@@ -115,6 +116,11 @@ class HudFacts:
     media: Included = BOTH
     hosted: bool = False
     clip_seconds: int | None = None
+
+    def __post_init__(self) -> None:
+        other_versions = max(self.other_versions, int(self.has_other_versions))
+        object.__setattr__(self, "other_versions", other_versions)
+        object.__setattr__(self, "has_other_versions", other_versions > 0)
 
 
 def facts_raw(facts: HudFacts) -> dict:

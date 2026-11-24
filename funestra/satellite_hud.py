@@ -66,6 +66,7 @@ NAV_MAP_LOWER_RESERVE = LOOP_BTN + NAV_MAP_GAP
 
 NAV_MAP_CELLS = 3
 WIDEST_FULL_HEIGHT_SHAPE = {"portrait": (4, 5), "landscape": (16, 9)}
+PLACE_SHAPES = {**WIDEST_FULL_HEIGHT_SHAPE, "main": WIDEST_FULL_HEIGHT_SHAPE["landscape"]}
 
 TITLE_ROW_H = 24
 TITLE_X = PAD + ACTIVE_DOT + 8
@@ -157,6 +158,8 @@ class HudModel:
     seed_count: int = 0
     action_count: int = 0
     playing: Cell = ("corner", 0)
+    next_up: HudCell | None = None
+    next_up_waits: bool = False
     playback_speed: float | None = None
     rows: tuple[tuple[Button, ...], ...] = ()
 
@@ -182,10 +185,11 @@ ELLIPSIS_ROOM = ELLIPSIS + 2 * NAV_MAP_GAP
 NAV_MAP_COLUMN_H = NAV_MAP_CELLS * MAP_THUMB_H + (NAV_MAP_CELLS - 1) * ROW_GAP
 NAV_MAP_H = (COL_LABEL_H + COL_LABEL_GAP + ELLIPSIS_ROOM + NAV_MAP_COLUMN_H
          + ELLIPSIS_ROOM + NAV_MAP_LOWER_RESERVE)
+NEXT_UP_ALONE_H = COL_LABEL_H + COL_LABEL_GAP + MAP_THUMB_H
 
 
 def place_width(funestra: str) -> int:
-    across, down = WIDEST_FULL_HEIGHT_SHAPE.get(funestra, WIDEST_FULL_HEIGHT_SHAPE["portrait"])
+    across, down = PLACE_SHAPES.get(funestra, PLACE_SHAPES["portrait"])
     return round(MAP_THUMB_H * across / down)
 
 
@@ -195,17 +199,35 @@ def nav_map_row_width(funestra: str) -> int:
 
 def map_block_width(funestra: str) -> int:
     return (ROW_LABEL_GUTTER + ELLIPSIS_ROOM + nav_map_row_width(funestra) + ELLIPSIS_ROOM
-            + NAV_MAP_RIGHT_RESERVE)
+            + max(NAV_MAP_RIGHT_RESERVE, place_width(funestra)))
 
 
-def has_a_nav_map(model: HudModel) -> bool:
+def has_a_whole_nav_map(model: HudModel) -> bool:
     return model.funestra in WIDEST_FULL_HEIGHT_SHAPE or model.corner is not None
 
 
-def hud_width(funestra: str, *, content_width: int = 0, nav_map: bool = True) -> int:
-    if not nav_map:
-        return content_width
-    return max(2 * PAD + map_block_width(funestra), content_width)
+def nav_map_height(model: HudModel) -> int:
+    if has_a_whole_nav_map(model):
+        return NAV_MAP_H
+    return NEXT_UP_ALONE_H if model.next_up is not None else 0
+
+
+def next_up_alone_rect(funestra: str, *, x: int, nav_map_top: int) -> Rect:
+    return (x, nav_map_top + COL_LABEL_H + COL_LABEL_GAP, place_width(funestra), MAP_THUMB_H)
+
+
+def next_up_rect(funestra: str, *, block_x: int, nav_map_y: int) -> Rect:
+    place_w = place_width(funestra)
+    lowest_row = nav_map_y + NAV_MAP_COLUMN_H - MAP_THUMB_H
+    return (block_x + map_block_width(funestra) - place_w, lowest_row, place_w, MAP_THUMB_H)
+
+
+def hud_width(model: HudModel, *, content_width: int = 0) -> int:
+    if has_a_whole_nav_map(model):
+        return max(2 * PAD + map_block_width(model.funestra), content_width)
+    if model.next_up is not None:
+        return max(2 * PAD + place_width(model.funestra), content_width)
+    return content_width
 
 
 @dataclass(frozen=True)
@@ -226,10 +248,9 @@ class SectionHeights(NamedTuple):
     foot: int = 0
 
 
-def hud_layout(*, heights: SectionHeights, bars: int = 0, nav_map: bool = True) -> HudLayout:
+def hud_layout(*, heights: SectionHeights, bars: int = 0, nav_map_h: int = NAV_MAP_H) -> HudLayout:
     stacked = stack(PAD, [heights.title, blocks_height([CTRL_BTN] * bars, BLOCK_GAP),
-                          heights.row, heights.host_controls,
-                          NAV_MAP_H if nav_map else 0, heights.foot])
+                          heights.row, heights.host_controls, nav_map_h, heights.foot])
     _title, bars_top, row_top, host_controls_top, nav_map_top, foot_top = stacked.tops
     return HudLayout(bars_top, row_top, host_controls_top,
                      foot_top, nav_map_top, stacked.end + PAD, stacked.dividers)
@@ -562,6 +583,10 @@ def _cell(raw: object) -> HudCell | None:
     )
 
 
+def _cell_or_none_raw(cell: HudCell | None) -> dict[str, str] | None:
+    return None if cell is None else _cell_raw(cell)
+
+
 def _cell_raw(cell: HudCell) -> dict[str, str]:
     raw = {"path": cell.path, "thumb": cell.thumb}
     if cell.label:
@@ -587,7 +612,9 @@ def hud_text(model: HudModel) -> str:
         "active_loop": model.active_loop,
         "current_action": model.current_action,
         "playing": list(model.playing),
-        "corner": None if model.corner is None else _cell_raw(model.corner),
+        "corner": _cell_or_none_raw(model.corner),
+        "next_up": _cell_or_none_raw(model.next_up),
+        "next_up_waits": model.next_up_waits,
         "seeds": [_cell_raw(cell) for cell in model.seeds],
         "actions": [_cell_raw(cell) for cell in model.actions],
         "rows": rows_raw(model.rows),
@@ -631,6 +658,8 @@ def parse_hud(text: str) -> HudModel | None:
         seed_count=int(raw.get("seed_count", 0) or 0),
         action_count=int(raw.get("action_count", 0) or 0),
         playing=(str(playing[0]), int(playing[1])),
+        next_up=_cell(raw.get("next_up")),
+        next_up_waits=bool(raw.get("next_up_waits", False)),
         rows=rows_from_raw(raw.get("rows")),
         osr2=str(raw.get("osr2", "") or ""),
         osr2_control=str(raw.get("osr2_control", "") or ""),
