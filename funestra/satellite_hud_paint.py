@@ -60,7 +60,9 @@ from .satellite_hud import (
     ELLIPSIS_ROOM,
     EXPAND_ICON,
     FAVORITE_ICON,
+    KINOS_LOOP_TOOLTIPS,
     LOOP_ICON,
+    LOOP_TOOLTIPS,
     MAP_THUMB_H,
     MINUS_INSET,
     NAV_MAP_COLUMN_H,
@@ -100,6 +102,7 @@ from .satellite_hud import (
     loop_button_rects,
     looped_group_rect,
     map_block_width,
+    maps_seeds_and_actions,
     name_line,
     nav_map_height,
     nav_map_row_width,
@@ -588,18 +591,21 @@ class HudRenderer:
             hx, hy, hw, hh = thumbnails[held]
             draw.rectangle([hx, hy, hx + hw - 1, hy + hh - 1],
                            outline=(*WHITE, 255), width=_BORDER_W)
-        wrong_rect, word_rects = self._draw_labels(hud, model, (gutter_x, top), rects,
-                                                   seed_offset=seed_win.start if seed_win else 0)
-        filter_rects = filter_button_rects(rects.corner, rects.actions, gutter_x,
-                                           model.current_action,
-                                           [cell.label for cell in model.actions])
+        labeled = maps_seeds_and_actions(model)
+        wrong_rect, word_rects = (self._draw_labels(hud, model, (gutter_x, top), rects,
+                                                    seed_offset=seed_win.start if seed_win else 0)
+                                  if labeled else (None, []))
+        filter_rects = (filter_button_rects(rects.corner, rects.actions, gutter_x,
+                                            model.current_action,
+                                            [cell.label for cell in model.actions])
+                        if labeled else [])
         self._draw_filter_buttons(hud, filter_rects, model)
 
         loop_action_rect, loop_seed_rect = loop_button_rects(
             rects.corner, row_end=nav_map_x + nav_map_row_width(model.funestra),
             column_end=nav_map_y + NAV_MAP_COLUMN_H, reserve=ELLIPSIS_ROOM,
             column_rect=rects.column)
-        expand_rect = expand_button_rect(loop_seed_rect)
+        expand_rect = expand_button_rect(loop_seed_rect) if labeled else None
         self._draw_loop_controls(hud, rects, (loop_action_rect, loop_seed_rect),
                                  model.active_loop, hover_loop)
         for axis, window in (("seed", seed_win), ("action", action_win)):
@@ -618,6 +624,7 @@ class HudRenderer:
             expand=expand_rect,
             wrong_action=wrong_rect,
             words=word_rects,
+            loop_tooltips=LOOP_TOOLTIPS if labeled else KINOS_LOOP_TOOLTIPS,
         )
 
     def _draw_next_up_alone(self, hud: Hud, model: HudModel,

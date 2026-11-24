@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import contextlib
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
+from types import MappingProxyType
 from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 from PIL import Image
@@ -460,6 +461,16 @@ def expand_button_rect(loop_seed_rect: Rect | None) -> Rect | None:
     return (sx + sw + NAV_MAP_GAP, sy, LOOP_BTN, sh)
 
 
+LOOP_TOOLTIPS = MappingProxyType({"action": "Loop this action column",
+                                  "seed": "Loop this seed row"})
+KINOS_LOOP_TOOLTIPS = MappingProxyType({"action": "Play this full video and the clips from it, in turn",
+                                        "seed": "Play this video's compilation, in order"})
+
+
+def maps_seeds_and_actions(model: HudModel) -> bool:
+    return model.kind is not HudKind.MAIN
+
+
 @dataclass
 class HudTargets:
     click: list[tuple[Rect, str]]
@@ -475,6 +486,7 @@ class HudTargets:
     row: RowLayout | None = None
     foot: Rect | None = None
     host_controls: HostControlsLayout | None = None
+    loop_tooltips: Mapping[str, str] = LOOP_TOOLTIPS
 
 
 def build_click_targets(rects: NavMapRects, model: HudModel) -> list[tuple[Rect, str]]:
