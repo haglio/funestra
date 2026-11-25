@@ -724,7 +724,7 @@ class TestLayout:
 
         assert button.icon == shared_icon("screen_arrow_down")
         assert button.icon != hud_minimize.MINIMIZE_ICON
-        assert "taskbar" in button.tooltip
+        assert "Alt+Tab" in button.tooltip
 
     def test_a_press_finds_the_button_under_it_and_names_it(self):
         placed = place_rows(main_hud_rows(_main_facts(main_mode=MainMode.KINO)), x=0, y=0)
