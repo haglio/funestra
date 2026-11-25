@@ -403,7 +403,7 @@ def _one_group_each(*groups: tuple[Button, ...]) -> tuple[Button, ...]:
 
 def minimize_funestra_button(funestra: str) -> Button:
     return Button(f"{funestra}_minimize", MINIMIZE_FUNESTRA_ICON,
-                  "Minimize this Funestra — bring it back from the taskbar", group_break=True)
+                  "Minimize this Funestra — Alt+Tab back to the app to bring it back", group_break=True)
 
 
 _CROWN_TOOLTIPS = {
