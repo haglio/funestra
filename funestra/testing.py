@@ -10,6 +10,10 @@ from .genau_engine import UDP_READER_THREAD
 from .genau_refresh import SEND_THREAD
 
 
+def the_library_is(library: Any):
+    return patch("funestra.cloud_playback.the_library", return_value=library)
+
+
 def software_outputs_are(names: frozenset[str]):
     return patch("funestra.audio_outputs.software_outputs", return_value=names)
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from funestra import audio_outputs, broker, mpv_engine, render_engine
+from funestra import audio_outputs, broker, cloud_playback, mpv_engine, render_engine
 from funestra.testing import (
     FakeEngine,
     FakeStation,
@@ -14,6 +14,7 @@ from funestra.testing import (
     render_engine_without_mpv,
     software_outputs_are,
     station_opened,
+    the_library_is,
 )
 
 ONE, TWO, THREE = Path("one.mp4"), Path("two.mp4"), Path("three.mp4")
@@ -274,3 +275,12 @@ def test_a_render_engine_is_built_with_no_mpv_behind_it():
     assert built.call_args.kwargs["muted"] is True
     set_muted.assert_called_once_with(False)
     routed.assert_called_once_with("Example")
+
+
+def test_the_library_is_the_one_the_test_names_and_the_computers_own_again_afterwards():
+    made_up = object()
+
+    with the_library_is(made_up):
+        named = cloud_playback.the_library()
+
+    assert (named, cloud_playback.the_library()) == (made_up, cloud_playback.PLAYS_FROM_DISK)
