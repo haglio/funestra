@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PIL import Image
 from shared_ui.icons_pil import paste_icon
@@ -17,6 +17,7 @@ PAD = GAP_SMALL
 
 MIN_VOLUME = 0
 MAX_VOLUME = 100
+VOLUME_STEP = 10
 
 PLACE_W = TRACK_GAP + VOLUME_CONTROL_W
 
@@ -59,6 +60,25 @@ class VolumeHud:
     muted: bool = False
 
 
+_STEPPED_BY = {"volume_down": -VOLUME_STEP, "volume_up": VOLUME_STEP}
+_MUTED_BY = {"mute": True, "unmute": False}
+SOUND_CHANGES = (*_MUTED_BY, *_STEPPED_BY)
+
+
+def level_within(volume: int) -> int:
+    return max(MIN_VOLUME, min(MAX_VOLUME, volume))
+
+
+def changed_by(hud: VolumeHud, change: str) -> VolumeHud:
+    if change in _MUTED_BY:
+        return replace(hud, muted=_MUTED_BY[change])
+    return VolumeHud(volume=level_within(hud.volume + _STEPPED_BY[change]), muted=False)
+
+
+def sound_message(hud: VolumeHud) -> str:
+    return "Muted" if hud.muted else f"Volume {hud.volume}%"
+
+
 _SPEAKER_MARK = (PAD // 2, 1, VOLUME_CONTROL_H - 2, VOLUME_CONTROL_H - 2)
 
 
@@ -71,7 +91,7 @@ class VolumeHudPainter(KeptBitmap):
     def _paint(self, hud: VolumeHud) -> Image.Image:
         image, draw = pill(VOLUME_CONTROL_W, VOLUME_CONTROL_H)
         _draw_speaker(image, hud.muted)
-        level = min(MAX_VOLUME, max(MIN_VOLUME, hud.volume))
+        level = level_within(hud.volume)
         filled = _TRACK_X0 + round((_TRACK_X1 - _TRACK_X0) * level / MAX_VOLUME)
         draw_track(draw, _TRACK_X0, _TRACK_X1, VOLUME_CONTROL_H // 2,
                    filled_to=filled if filled > _TRACK_X0 else None)
