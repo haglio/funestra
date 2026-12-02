@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 from app_support.haglio_settings import SETTINGS_ENV, THE_EXAMPLE
-from app_support.pcloud.fetching import Entry
+from app_support.pcloud.api import PCloudRefused
+from app_support.pcloud.fetching import Entry, NotInPCloud
 from app_support.pcloud.library import PLAY_FROM_PCLOUD
 
 from funestra import cloud_playback
@@ -14,6 +15,7 @@ from funestra.cloud_playback import (
     UNTIMED_OPENING_BYTES,
     WHOLE_BELOW_BYTES,
     LookAhead,
+    comes_from_pcloud,
     on_this_disk,
     open_the_sign_in_window,
     opening_spans,
@@ -128,3 +130,30 @@ def test_a_flick_genau_reads_whole_is_read_from_where_the_library_keeps_it(monke
 
     assert (on_this_disk(Path("made-up flick.mp4")), PLAYS_FROM_DISK.local_copy(Path("made-up flick.mp4"))) == (
         Path("/cache/made-up flick.mp4"), Path("made-up flick.mp4"))
+
+
+class _RefusesACopy:
+    def __init__(self, refusal: Exception) -> None:
+        self._refusal = refusal
+
+    def local_copy(self, _path: Path) -> Path:
+        raise self._refusal
+
+
+@pytest.mark.parametrize("refusal", [NotInPCloud("made-up new.png"), PCloudRefused("listfolder", 2000, "made-up"),
+                                     OSError("made-up: no network")])
+def test_a_file_pcloud_cannot_hand_over_is_read_from_where_it_is(monkeypatch: pytest.MonkeyPatch, refusal: Exception):
+    monkeypatch.setattr(cloud_playback, "the_library", lambda: _RefusesACopy(refusal))
+
+    assert on_this_disk(Path("made-up new.png")) == Path("made-up new.png")
+
+
+def test_only_a_file_the_library_plays_from_its_loopback_address_comes_from_pcloud(monkeypatch: pytest.MonkeyPatch):
+    class _Library:
+        @staticmethod
+        def playable(path: Path) -> str:
+            return "http://127.0.0.1:1/library/made-up%20one.png" if path.name == "made-up one.png" else str(path)
+
+    monkeypatch.setattr(cloud_playback, "the_library", _Library)
+
+    assert (comes_from_pcloud(Path("made-up one.png")), comes_from_pcloud(Path("made-up two.png"))) == (True, False)
