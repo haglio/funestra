@@ -3,6 +3,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes
 import io
+import math
 import msvcrt
 import os
 import subprocess
@@ -52,9 +53,18 @@ def _fill(stream, block: np.ndarray) -> int:
     return filled
 
 
+FLICK_BYTES = 3 * 1024 * 1024 * 1024
+
+
+class TooBigToHoldWhole(MemoryError):
+    pass
+
+
 def _read_frames(stream, width: int, height: int) -> list[np.ndarray]:
     frames: list[np.ndarray] = []
     while True:
+        if len(frames) * width * height * 3 > FLICK_BYTES:
+            raise TooBigToHoldWhole(f"{width}x{height} frames past {FLICK_BYTES} bytes")
         block = np.empty((FRAMES_PER_READ, height, width, 3), dtype=np.uint8)
         whole_frames = _fill(stream, block) // block[0].nbytes
         if whole_frames < FRAMES_PER_READ:
@@ -87,47 +97,62 @@ def _start_ffmpeg(cmd: list[str]):
     return proc, frames_stream
 
 
+def _seconds_long(path: Path) -> float:
+    cmd = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]
+    return float(subprocess.check_output(cmd, text=True, **hidden_subprocess_kwargs()).strip())
+
+
+def _frame_count(path: Path) -> int:
+    counted = _ffprobe_video_stream(path, "nb_frames")
+    if counted.isdigit():
+        return int(counted)
+    return math.ceil(_seconds_long(path) * read_frames_per_second(path))
+
+
+def _largest_size_that_fits(width: int, height: int, frames: int) -> tuple[int, int]:
+    shrink = math.sqrt(FLICK_BYTES / (frames * width * height * 3))
+    return max(2, int(width * shrink) // 2 * 2), max(2, int(height * shrink) // 2 * 2)
+
+
+def _decode_command(path: Path, size: tuple[int, int] | None) -> list[str]:
+    scaled = [] if size is None else ["-vf", f"scale={size[0]}:{size[1]}"]
+    return ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-an", "-sn", *scaled,
+            "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+
+
+def _end(proc, frames_stream) -> None:
+    proc.kill()
+    frames_stream.close()
+    proc.stderr.close()
+    proc.wait()
+
+
 def load_flick_frames(path: Path, _frame_cache_dir: Path | None = None) -> list[np.ndarray]:
-    cmd = [
-        "ffmpeg",
-        "-v",
-        "error",
-        "-i",
-        str(path),
-        "-map",
-        "0:v:0",
-        "-an",
-        "-sn",
-        "-vsync",
-        "0",
-        "-f",
-        "rawvideo",
-        "-pix_fmt",
-        "rgb24",
-        "pipe:1",
-    ]
-
-    proc, frames_stream = _start_ffmpeg(cmd)
-
+    proc, frames_stream = _start_ffmpeg(_decode_command(path, None))
     try:
         width, height = _ffprobe_size(path)
     except BaseException:
-        proc.kill()
-        frames_stream.close()
-        proc.stderr.close()
-        proc.wait()
+        _end(proc, frames_stream)
         raise
-
     try:
-        frames = _read_frames(frames_stream, width, height)
+        return _decoded(path, proc, frames_stream, (width, height))
+    except TooBigToHoldWhole:
+        size = _largest_size_that_fits(width, height, _frame_count(path))
+        proc, frames_stream = _start_ffmpeg(_decode_command(path, size))
+        return _decoded(path, proc, frames_stream, size)
+
+
+def _decoded(path: Path, proc, frames_stream, size: tuple[int, int]) -> list[np.ndarray]:
+    try:
+        frames = _read_frames(frames_stream, *size)
+    except TooBigToHoldWhole:
+        _end(proc, frames_stream)
+        raise
     finally:
         frames_stream.close()
-        stderr = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
-        rc = proc.wait()
-        if rc != 0:
-            raise RuntimeError(stderr.strip() or f"ffmpeg failed for {path}")
-
+    stderr = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
+    if proc.wait() != 0:
+        raise RuntimeError(stderr.strip() or f"ffmpeg failed for {path}")
     if not frames:
         raise RuntimeError(f"No frames decoded from: {path}")
-
     return frames

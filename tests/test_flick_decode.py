@@ -221,3 +221,52 @@ def test_a_flick_s_frame_rate_is_read_from_its_video_stream(monkeypatch, said, f
     assert flick_decode.read_frames_per_second(Path("scene one.mp4")) == pytest.approx(
         frames_per_second)
     assert "stream=avg_frame_rate" in asked[0]
+
+
+def _too_big_to_hold_whole(monkeypatch, frames: int, counted: str | None = None) -> list[list[str]]:
+    big, small = (8, 4), (4, 2)
+    commands: list[list[str]] = []
+    said = {"stream=width,height": "8x4", "stream=nb_frames": counted or str(frames),
+            "stream=avg_frame_rate": "2/1", "format=duration": str(frames / 2)}
+
+    def probe(cmd, **_kw):
+        return next(answer for asked, answer in said.items() if asked in cmd) + "\n"
+
+    def decode(cmd):
+        commands.append(cmd)
+        width, height = small if "scale=4:2" in cmd else big
+        process = _FakeFfmpeg(bytes([7]) * (width * height * 3 * frames))
+        return process, process.stdout
+
+    monkeypatch.setattr(flick_decode.subprocess, "check_output", probe)
+    monkeypatch.setattr(flick_decode, "_start_ffmpeg", decode)
+    monkeypatch.setattr(flick_decode, "FRAMES_PER_READ", 1)
+    monkeypatch.setattr(flick_decode, "FLICK_BYTES", 100)
+    return commands
+
+
+def test_a_flick_too_big_to_hold_whole_is_decoded_again_at_the_largest_size_that_fits(monkeypatch):
+    commands = _too_big_to_hold_whole(monkeypatch, frames=4)
+
+    frames = load_flick_frames(Path("scene one.mp4"))
+
+    assert [frame.shape for frame in frames] == [(2, 4, 3)] * 4
+    assert "scale=4:2" in commands[-1]
+
+
+def test_a_too_big_flick_whose_container_does_not_count_its_frames_is_sized_from_its_length(monkeypatch):
+    _too_big_to_hold_whole(monkeypatch, frames=4, counted="N/A")
+
+    frames = load_flick_frames(Path("scene one.mkv"))
+
+    assert [frame.shape for frame in frames] == [(2, 4, 3)] * 4
+
+
+def test_a_flick_still_too_big_at_the_size_that_should_fit_is_refused_and_its_decode_ended(monkeypatch):
+    commands = _too_big_to_hold_whole(monkeypatch, frames=4)
+    monkeypatch.setattr(flick_decode, "_largest_size_that_fits", lambda *_size: (8, 4))
+
+    with pytest.raises(flick_decode.TooBigToHoldWhole):
+        load_flick_frames(Path("scene one.mp4"))
+
+    assert len(commands) == 2
