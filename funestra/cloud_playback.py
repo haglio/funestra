@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import functools
 import itertools
+import logging
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Protocol
 
-from app_support.pcloud.fetching import Entry
+from app_support.pcloud.api import PCloudRefused
+from app_support.pcloud.fetching import Entry, NotInPCloud
 from app_support.pcloud.library import PCloudLibrary, Wish, from_settings
+
+logger = logging.getLogger(__name__)
 
 WHOLE_BELOW_BYTES = 25 * 1024 * 1024
 LOOKED_AHEAD = 12
@@ -91,4 +95,15 @@ def the_library() -> PCloudLibrary | _PlaysFromDisk:
 
 
 def on_this_disk(path: Path) -> Path:
-    return the_library().local_copy(path)
+    try:
+        return the_library().local_copy(path)
+    except NotInPCloud:
+        return path
+    except (PCloudRefused, OSError) as failed:
+        logger.warning("pCloud could not hand over a copy of a %s file (%s), so it is read from where it is",
+                       path.suffix, type(failed).__name__)
+        return path
+
+
+def comes_from_pcloud(path: Path) -> bool:
+    return the_library().playable(path) != str(path)
