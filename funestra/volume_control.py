@@ -5,7 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .dashboard import ask
-from .volume import MAX_VOLUME, MIN_VOLUME, VolumeHud
+from .volume import MAX_VOLUME, MIN_VOLUME, VolumeHud, level_within
 
 
 class VolumeControl:
@@ -31,7 +31,7 @@ class VolumeControl:
 
     def set(self, level: int, muted: bool) -> None:
         if self._live:
-            self._set(VolumeHud(volume=max(MIN_VOLUME, min(MAX_VOLUME, level)), muted=muted))
+            self._set(VolumeHud(volume=level_within(level), muted=muted))
 
     def _set(self, hud: VolumeHud) -> None:
         self._hud = hud
@@ -54,7 +54,7 @@ class AppVolume:
         return self._hud
 
     def set(self, level: int, muted: bool) -> None:
-        level = max(MIN_VOLUME, min(MAX_VOLUME, level))
+        level = level_within(level)
         self._hud = VolumeHud(volume=level, muted=muted)
         self._engine.set_volume(0 if muted else level)
 
