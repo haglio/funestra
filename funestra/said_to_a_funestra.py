@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 
+from funestra.hud_placement import HudCorner
+
 UNRECOGNIZED = "unrecognized voice command"
 
 
@@ -75,10 +77,11 @@ for _hud_verb, _verb in (("minimize", "hud_minimize"), ("collapse", "hud_minimiz
                          ("restore", "hud_restore"), ("maximize", "hud_restore"),
                          ("expand", "hud_restore")):
     _say(_verb, f"{_hud_verb} hud", f"hud {_hud_verb}")
-for _height, _corner in (("top", "upper"), ("upper", "upper"), ("lower", "lower"),
-                         ("bottom", "lower")):
-    for _edge in ("left", "right"):
-        _say(f"hud_{_corner}_{_edge}", *(f"{lead}hud {_height} {_edge}" for lead in ("", "move ")))
+_HEIGHTS_SAID = {"upper": ("top", "upper"), "lower": ("lower", "bottom")}
+for _corner in HudCorner:
+    _height, _edge = _corner.split("_")
+    _say(f"hud_{_corner}", *(f"{lead}hud {said} {_edge}" for said in _HEIGHTS_SAID[_height]
+                             for lead in ("", "move ")))
 
 SAID_TO_A_FUNESTRA: Mapping[str, str] = MappingProxyType(_SAID)
 
