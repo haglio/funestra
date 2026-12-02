@@ -55,6 +55,7 @@ _RIDDEN_OUT_BY_MPV = frozenset({
     "hardware accelerator failed to decode picture",
     "Error while decoding frame (hardware decoding)!",
     "UDTA parsing failed retrying raw",
+    "png: chunk too big",
 })
 
 _RIDDEN_OUT_BY_MPV_WHATEVER_IT_MEASURED = ("Under-run: Device delay: ",)
@@ -66,12 +67,20 @@ def _ridden_out_by_mpv(said: str) -> bool:
             or said.startswith(_RIDDEN_OUT_BY_MPV_WHATEVER_IT_MEASURED))
 
 
-def _log_mpv(level: str, prefix: str, text: str) -> None:
+def _log_mpv(level: str, prefix: str, text: str, *, news: bool = False) -> None:
     said = text.strip()
     if not said:
         return
-    at = logging.INFO if _ridden_out_by_mpv(said) else _MPV_LEVELS.get(level, logging.WARNING)
+    at = logging.INFO if news or _ridden_out_by_mpv(said) else _MPV_LEVELS.get(level, logging.WARNING)
     logger.log(at, "mpv %s: %s", prefix, said)
+
+
+def _file_mpv_could_not_open(said: str) -> str | None:
+    if said.startswith("Cannot open file '"):
+        return said[len("Cannot open file '"):].rpartition("'")[0]
+    if said.startswith("Failed to open ") and said.endswith("."):
+        return said[len("Failed to open "):-1]
+    return None
 
 
 _TRIES_AT_THE_ENGINE = 5
@@ -166,6 +175,27 @@ def _said_if_refused(error, _result) -> None:
     if error:
         logger.warning("mpv refused a command it was asked to run when free: %s", error)
 
+
+class _AnswersOwed:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._owed = 0
+
+    @property
+    def any(self) -> bool:
+        with self._lock:
+            return self._owed > 0
+
+    def asked(self) -> None:
+        with self._lock:
+            self._owed += 1
+
+    def answered(self, error, result) -> None:
+        with self._lock:
+            self._owed -= 1
+        _said_if_refused(error, result)
+
+
 _Corners = ctypes.wintypes.LONG * 4
 
 
@@ -219,6 +249,7 @@ class _MpvControl:
         self._ken_burns = KenBurns(moves, looping=looping, fit=self._fit)
         self._viewport = (0, 0)
         self._placed = (0.0, 0.0, 0.0)
+        self._placing = _AnswersOwed()
         self._path: str | None = None
         self._on_the_clock: str | None = None
         self._image_time = (0.0, 0.0)
@@ -446,6 +477,10 @@ class _MpvControl:
         self._clear_the_playlist()
         self._begin_the_new_clip(rolled_onto)
 
+    def hear_mpv(self, level: str, prefix: str, text: str) -> None:
+        unopened = _file_mpv_could_not_open(text.strip())
+        _log_mpv(level, prefix, text, news=unopened is not None and unopened != self._on_the_clock)
+
     def _begin_the_new_clip(self, path: str | None) -> None:
         self._on_the_clock = path
         if path != self._zoomed_on:
@@ -490,16 +525,20 @@ class _MpvControl:
         view = self._under_the_wheel(now)
         if self._zoomed is not None:
             view = self._zoomed.over(view, self._fit())
-        placed = view.placement()
-        for name, value, was in zip(_PLACING, placed, self._placed, strict=True):
-            if value != was:
-                self._ask("set", name, repr(value))
-        self._placed = placed
+        if not self._placing.any:
+            self._place(view.placement())
         holds_for_ms = self._ken_burns.holds_for_s * 1000.0
         self._image_time = (min(self._ken_burns.progress(now) * self._ken_burns.pace_s * 1000.0,
                                 holds_for_ms), holds_for_ms)
         if self._image_track and self._path == self._on_the_clock and self._ken_burns.ran_out(now):
             self._move_on_from_the_image()
+
+    def _place(self, placed: tuple[float, float, float]) -> None:
+        for name, value, was in zip(_PLACING, placed, self._placed, strict=True):
+            if value != was:
+                self._placing.asked()
+                self._mpv.command_async("set", name, repr(value), callback=self._placing.answered)
+        self._placed = placed
 
     @property
     def image_time(self) -> tuple[float, float] | None:
@@ -678,7 +717,7 @@ class MpvEngine(_MpvControl):
         OutputColors().watch(self._mpv)
 
     def _hear(self, level: str, prefix: str, text: str) -> None:
-        _log_mpv(level, prefix, text)
+        self.hear_mpv(level, prefix, text)
         self._lost_gpu.heard(text)
 
     @mpv_call(False)

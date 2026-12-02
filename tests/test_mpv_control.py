@@ -42,6 +42,7 @@ class FakeMpv:
         self.places: list[tuple[str, str]] = []
         self._asked_without_waiting = False
         self.overlays_to_answer: list = []
+        self.sets_to_answer: list | None = None
         self.__dict__.update(dict.fromkeys(PLACING, 0.0))
 
     @property
@@ -98,6 +99,10 @@ class FakeMpv:
                 self.loadfile(named["url"], named["flags"])
             elif name == "set":
                 setattr(self, args[0].replace("-", "_"), _as_mpv_reads(*args))
+                if self.sets_to_answer is not None:
+                    self.sets_to_answer.append(callback)
+                elif callback is not None:
+                    callback(None, None)
             else:
                 self.command(name, *args)
         finally:
@@ -107,6 +112,11 @@ class FakeMpv:
         answers, self.overlays_to_answer = self.overlays_to_answer, []
         for answered in answers:
             answered(error, None)
+
+    def answer_the_sets(self) -> None:
+        answers, self.sets_to_answer = self.sets_to_answer or [], []
+        for answered in answers:
+            answered(None, None)
 
     def _waits(self, what: str) -> None:
         if not self._asked_without_waiting:
@@ -668,6 +678,38 @@ def test_an_image_s_move_is_drawn_without_waiting_on_mpv():
     assert mpv.video_zoom == pytest.approx(math.log2(CREEP.at(0.5).zoom))
 
 
+def test_an_image_s_move_waits_while_mpv_has_not_answered_the_last_one():
+    mpv = FakeMpv()
+    mpv.sets_to_answer = []
+    control = Control(mpv, now=100.0)
+    control.set_pace(4.0)
+    show_an_image(control, mpv)
+    control.now = 101.0
+    control.push_still()
+
+    control.now = 102.0
+    control.push_still()
+
+    assert mpv.video_zoom == pytest.approx(math.log2(CREEP.at(0.25).zoom))
+
+
+def test_an_image_s_move_catches_up_once_mpv_has_answered():
+    mpv = FakeMpv()
+    mpv.sets_to_answer = []
+    control = Control(mpv, now=100.0)
+    control.set_pace(4.0)
+    show_an_image(control, mpv)
+    control.now = 101.0
+    control.push_still()
+    control.now = 102.0
+    control.push_still()
+
+    mpv.answer_the_sets()
+    control.push_still()
+
+    assert mpv.video_zoom == pytest.approx(math.log2(CREEP.at(0.5).zoom))
+
+
 def test_a_clip_after_an_image_is_drawn_as_it_comes():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(DRIFT))
@@ -777,6 +819,14 @@ def test_a_video_s_unreadable_tags_are_news_since_the_demuxer_reads_them_again_r
         mpv_engine._log_mpv("warn", "ffmpeg/demuxer", "mov,mp4,m4a,3gp,3g2,mj2: UDTA parsing failed retrying raw\n")
 
     assert [r.levelno for r in caplog.records] == [logging.INFO]
+
+
+def test_a_picture_cut_off_by_the_next_one_is_news_since_a_broken_picture_says_so_besides(caplog):
+    with caplog.at_level(1, logger=mpv_engine.logger.name):
+        mpv_engine._log_mpv("error", "ffmpeg/video", "png: chunk too big\n")
+        mpv_engine._log_mpv("warn", "vd", "Error while decoding frame!\n")
+
+    assert [r.levelno for r in caplog.records] == [logging.INFO, logging.WARNING]
 
 
 def test_the_card_refusing_a_frame_for_any_other_reason_stays_an_error(caplog):
@@ -1824,3 +1874,33 @@ def test_what_mpv_says_names_a_property_it_could_not_read():
     control = Control(_AnMpvSayingWhatHoldsIt({}))
 
     assert control.what_mpv_says.split()[0] == "pause=unreadable"
+
+
+def _what_mpv_said_was_logged_at(caplog, control: Control, prefix: str, text: str) -> list[int]:
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="funestra.mpv_engine"):
+        control.hear_mpv("error", prefix, text)
+    return [record.levelno for record in caplog.records]
+
+
+def test_a_file_waiting_next_that_is_gone_before_mpv_opens_it_is_news(caplog):
+    control = Control(FakeMpv())
+    control.load(Path("made-up-scene.png"))
+    control.stage_next(Path("made-up-gone.png"))
+
+    assert _what_mpv_said_was_logged_at(
+        caplog, control, "file", "Cannot open file 'made-up-gone.png': No such file or directory",
+    ) + _what_mpv_said_was_logged_at(
+        caplog, control, "stream", "Failed to open made-up-gone.png.",
+    ) == [logging.INFO, logging.INFO]
+
+
+def test_the_file_asked_for_on_screen_being_gone_is_an_error(caplog):
+    control = Control(FakeMpv())
+    control.load(Path("made-up-gone.png"))
+
+    assert _what_mpv_said_was_logged_at(
+        caplog, control, "file", "Cannot open file 'made-up-gone.png': No such file or directory",
+    ) + _what_mpv_said_was_logged_at(
+        caplog, control, "stream", "Failed to open made-up-gone.png.",
+    ) == [logging.ERROR, logging.ERROR]
