@@ -3,21 +3,28 @@ from __future__ import annotations
 from typing import ClassVar
 
 import numpy as np
+import pytest
 from shared_ui.palette import TEXT_MUTED, TEXT_PRIMARY
 
 from funestra import volume
+from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA
 from funestra.scrubber_bar import SCRUBBER_HEIGHT
 from funestra.volume import (
+    MAX_VOLUME,
+    MIN_VOLUME,
     PAD,
     PLACE_W,
     ROW_H,
+    SOUND_CHANGES,
     SPEAKER_W,
     TRACK_GAP,
     VOLUME_CONTROL_H,
     VOLUME_CONTROL_W,
     VolumeHud,
     VolumeHudPainter,
+    changed_by,
     hit_part,
+    sound_message,
     volume_at,
     volume_control_local,
     volume_control_xy,
@@ -165,3 +172,30 @@ class TestPainter:
 
         assert painter.rgba(VolumeHud(volume=50)) == painter.rgba(VolumeHud(volume=50))
         assert painter.rgba(VolumeHud(volume=50))[0] != painter.rgba(VolumeHud(volume=90))[0]
+
+
+@pytest.mark.parametrize(("change", "before", "after"), [
+    ("mute", VolumeHud(volume=40), VolumeHud(volume=40, muted=True)),
+    ("unmute", VolumeHud(volume=40, muted=True), VolumeHud(volume=40)),
+    ("volume_up", VolumeHud(volume=40, muted=True), VolumeHud(volume=50)),
+    ("volume_down", VolumeHud(volume=40), VolumeHud(volume=30)),
+    ("volume_up", VolumeHud(volume=95), VolumeHud(volume=MAX_VOLUME)),
+    ("volume_down", VolumeHud(volume=5), VolumeHud(volume=MIN_VOLUME)),
+])
+def test_a_sound_change_moves_the_level_a_step_or_mutes_it(change, before, after):
+    assert changed_by(before, change) == after
+
+
+@pytest.mark.parametrize(("hud", "notice"), [
+    (VolumeHud(volume=60), "Volume 60%"),
+    (VolumeHud(volume=60, muted=True), "Muted"),
+])
+def test_a_sound_change_is_told_as_the_level_or_muted(hud, notice):
+    assert sound_message(hud) == notice
+
+
+def test_every_sound_change_the_shared_words_name_is_one_the_volume_answers():
+    named = {verb for verb in SAID_TO_A_FUNESTRA.values() if verb in SOUND_CHANGES}
+    assert named == set(SOUND_CHANGES)
+    for change in SOUND_CHANGES:
+        assert isinstance(changed_by(VolumeHud(), change), VolumeHud)

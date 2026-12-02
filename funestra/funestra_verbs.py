@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from pathlib import Path
+from types import MappingProxyType
 
 from .playlist import PlaylistItem, item_from_line, item_line
 
@@ -63,6 +64,33 @@ def play_next(item: PlaylistItem) -> str:
 
 def set_speed(rate: float) -> str:
     return f"{SET_SPEED} {rate:g}"
+
+
+PLAYBACK_RATE_STEPS = MappingProxyType({
+    "speed_down": SPEED_DOWN,
+    "speed_up": SPEED_UP,
+    "speed_min": f"{SET_SPEED} min",
+    "speed_max": f"{SET_SPEED} max",
+})
+_AT_PERCENT = "speed_"
+
+
+def rate_at_percent(value: str) -> str | None:
+    try:
+        percent = int(value)
+    except ValueError:
+        return None
+    return set_speed(percent / 100)
+
+
+def playback_rate(action: str) -> str | None:
+    if action in PLAYBACK_RATE_STEPS:
+        return PLAYBACK_RATE_STEPS[action]
+    return rate_at_percent(action[len(_AT_PERCENT):]) if action.startswith(_AT_PERCENT) else None
+
+
+def set_volume(volume: int, *, muted: bool) -> str:
+    return f"{SET_VOLUME} {volume} {int(muted)}"
 
 
 def pace_seconds(value: str) -> float | None:
