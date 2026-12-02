@@ -32,6 +32,7 @@ NEXT_FUNSCRIPTED = "NEXT_FUNSCRIPTED"
 SET_VOLUME = "SET_VOLUME"
 SET_TCODE_ENABLED = "SET_TCODE_ENABLED"
 SET_MAX_INTENSITY = "SET_MAX_INTENSITY"
+SET_FILL_HEIGHT = "SET_FILL_HEIGHT"
 
 
 SET_PACE = "SET_PACE"
@@ -60,6 +61,10 @@ def play_file(item: PlaylistItem) -> str:
 
 def play_next(item: PlaylistItem) -> str:
     return f"{PLAY_NEXT} {item_line(item)}"
+
+
+def set_fill_height(on: bool) -> str:
+    return f"{SET_FILL_HEIGHT} {int(on)}"
 
 
 def set_speed(rate: float) -> str:

@@ -95,6 +95,8 @@ class HudFacts:
     nothing_to_reset: bool = False
     in_vr: bool = False
     crowned: bool = False
+    fills_height: bool = False
+    on_a_portrait_video: bool = False
     snippet: str = ""
     plays_vr: bool | None = None
     plays_flat: bool | None = None
@@ -420,13 +422,31 @@ def crown_command(funestra: str) -> str:
     return f"{funestra}_crown"
 
 
+FILL_HEIGHT_COMMAND = "main_fill_height"
+_FILL_HEIGHT_ICON = shared_icon("portrait_cut_from_landscape")
+_FILLING_THE_HEIGHT = ("Filling the height — a landscape video here takes most of the secondary "
+                       "monitor, its sides cut off equally",
+                       "Fill the height — a landscape video here takes most of the secondary "
+                       "monitor, its sides cut off equally")
+_A_PORTRAIT_FILLS_IT = "(a portrait video already fills it)"
+
+
+def _fill_height_button(facts: HudFacts) -> Button:
+    tooltip = _FILLING_THE_HEIGHT[0] if facts.fills_height else _FILLING_THE_HEIGHT[1]
+    if facts.on_a_portrait_video:
+        tooltip = f"{tooltip} {_A_PORTRAIT_FILLS_IT}"
+    return Button(FILL_HEIGHT_COMMAND, _FILL_HEIGHT_ICON, tooltip, lit=facts.fills_height,
+                  dim=facts.on_a_portrait_video)
+
+
 def window_buttons(facts: HudFacts) -> tuple[Button, ...]:
     if facts.in_vr:
         return ()
     crown = _CROWN_TOOLTIPS.get(facts.funestra)
     return (minimize_funestra_button(facts.funestra), *(() if crown is None else (
         Button(crown_command(facts.funestra), CROWN_ICON, crown[0] if facts.crowned else crown[1],
-               lit=facts.crowned),)))
+               lit=facts.crowned),)),
+            *((_fill_height_button(facts),) if facts.funestra == "main" else ()))
 
 
 def _snippet_controls(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:

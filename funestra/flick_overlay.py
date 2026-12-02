@@ -12,6 +12,7 @@ from shared_ui.palette import BLACK, WHITE
 from shared_ui.spacing import MARGIN_STANDARD
 from shared_ui.type_scale import SIZE_HEADING
 
+from .fill_height import cut_to_fill_height
 from .hud import load_font, text_width, to_bgra
 
 BACKDROP_OVERLAY_ID = 1
@@ -67,6 +68,13 @@ def tile_rects(frame_size: tuple[int, int], viewport: tuple[int, int]) -> list[t
     return [(margin + i * tile_w, y, tile_w, tile_h) for i in range(tiles)]
 
 
+def kept_columns(frame: np.ndarray, cut: tuple[int, int] | None) -> np.ndarray:
+    if cut is None:
+        return frame
+    left, kept = cut
+    return np.ascontiguousarray(frame[:, left:left + kept])
+
+
 def scaled_bgra(frame: np.ndarray, size: tuple[int, int]) -> np.ndarray:
     image = Image.fromarray(frame, "RGB").resize(size, Image.Resampling.BILINEAR).convert("RGBA")
     return np.frombuffer(image.tobytes("raw", "BGRA"), dtype=np.uint8).reshape(size[1], size[0], 4)
@@ -96,6 +104,7 @@ class _Showing:
     flick: Path | None
     count: int
     size: tuple[int, int]
+    cut: tuple[int, int] | None = None
 
 
 class _ScaledFrames:
@@ -119,9 +128,10 @@ class _ScaledFrames:
         with self._lock:
             self._showing, self._kept, self._asked_ahead = None, {}, False
 
-    def get(self, flick_frame: FlickFrame, size: tuple[int, int]) -> np.ndarray:
+    def get(self, flick_frame: FlickFrame, size: tuple[int, int],
+            cut: tuple[int, int] | None = None) -> np.ndarray:
         frame = flick_frame.frame
-        showing = _Showing(flick_frame.flick, flick_frame.count, size)
+        showing = _Showing(flick_frame.flick, flick_frame.count, size, cut)
         with self._lock:
             if showing != self._showing:
                 self._showing, self._kept, self._asked_ahead = showing, {}, False
@@ -133,7 +143,7 @@ class _ScaledFrames:
         return scaled
 
     def _scale_and_keep(self, frame: np.ndarray, showing: _Showing) -> np.ndarray:
-        scaled = scaled_bgra(frame, showing.size)
+        scaled = scaled_bgra(kept_columns(frame, showing.cut), showing.size)
         with self._lock:
             if showing == self._showing and self._has_room_for(scaled.nbytes, showing.count):
                 self._kept.setdefault(id(frame), (frame, scaled))
@@ -172,11 +182,11 @@ class FlickOverlay:
         self._loading: str | None = None
         self._loading_at: tuple[int, int] | None = None
 
-    def show(self, frame: FlickFrame, viewport: tuple[int, int]) -> None:
+    def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
         if self._backdrop_at != viewport:
             self._engine.overlay(BACKDROP_OVERLAY_ID, 0, 0, black_bgra(*viewport))
             self._backdrop_at = viewport
-        self._show_the_frame(frame, viewport)
+        self._show_the_frame(frame, viewport, fills_height)
         self._show_the_loading(frame.loading, viewport)
 
     @property
@@ -189,14 +199,19 @@ class FlickOverlay:
     def let_go_of_the_scaled_frames(self) -> None:
         self._scaled.let_go()
 
-    def _show_the_frame(self, flick_frame: FlickFrame, viewport: tuple[int, int]) -> None:
+    def _show_the_frame(self, flick_frame: FlickFrame, viewport: tuple[int, int],
+                        fills_height: bool) -> None:
         frame = flick_frame.frame
-        tiles_of = None if frame is None else (id(frame), viewport)
+        tiles_of = None if frame is None else (id(frame), viewport, fills_height)
         if tiles_of == self._tiles_of and frame is not None:
             return
-        rects = [] if frame is None else tile_rects((frame.shape[1], frame.shape[0]), viewport)
+        size = None if frame is None else (frame.shape[1], frame.shape[0])
+        cut = None if size is None or not fills_height else cut_to_fill_height(size, viewport)
+        rects = ([] if size is None else [(0, 0, *viewport)] if cut is not None
+                 else tile_rects(size, viewport))
         for index, (x, y, w, h) in enumerate(rects):
-            self._engine.overlay(FIRST_TILE_OVERLAY_ID + index, x, y, self._scaled.get(flick_frame, (w, h)))
+            self._engine.overlay(FIRST_TILE_OVERLAY_ID + index, x, y,
+                                 self._scaled.get(flick_frame, (w, h), cut))
         for index in range(len(rects), self._tiles_up):
             self._engine.remove_overlay(FIRST_TILE_OVERLAY_ID + index)
         self._tiles_up = len(rects)

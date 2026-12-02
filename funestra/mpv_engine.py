@@ -17,6 +17,7 @@ import numpy as np
 from app_support.black_margins import Picture
 
 from .audio_outputs import Output, pick_output
+from .fill_height import cut_to_fill_height
 from .frame_record import MpvCounts
 from .ken_burns import Fit, KenBurns, Moves, View
 from .libmpv_loader import add_libmpv_to_path, libmpv_dirs
@@ -266,6 +267,7 @@ class _MpvControl:
         self._source_dims = (0, 0)
         self._source_dims_of: str | None = None
         self._tiling = (1, "no")
+        self._panscan = 0.0
         self._decoder: str | None = None
         self._decoder_said_for: str | None = None
         self._zoomed: WheelZoom | None = None
@@ -397,6 +399,14 @@ class _MpvControl:
             self._ask("change-list", "glsl-shaders", "clr", "")
         self._ask("set", "video-aspect-override", tiling[1])
         self._tiling = tiling
+
+    @mpv_call()
+    def fill_height(self, viewport_width: int, viewport_height: int, *, on: bool) -> None:
+        cut = cut_to_fill_height(self._source_dims, (viewport_width, viewport_height))
+        panscan = 1.0 if on and cut is not None else 0.0
+        if panscan != self._panscan:
+            self._ask("set", "panscan", repr(panscan))
+            self._panscan = panscan
 
     def _tiled_aspect(self, tiles: int) -> str:
         if tiles == 1:

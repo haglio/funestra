@@ -157,6 +157,7 @@ class Funestra:
         self._name_flash = NameFlash(setup.clock)
         self._flash = ""
         self._users_frames = setup.users_frames or FlickOverlay(engine)
+        self._fills_height = False
         self._corners = None if self._hud is None or setup.hud_surface is not None else HudCorners(
             self._hud, engine, post=self._where_the_hud_asks(channels))
         self._pointer = Pointer(hud=self._hud, corners=self._corners,
@@ -169,7 +170,7 @@ class Funestra:
         self._controls = FunestraControls(
             self.playback, stop_event=self._stop,
             reload_playlist=None if self._follower is None else self._follower.read_now,
-            volume=self._volume, show=self._runs_here.show,
+            volume=self._volume, show=self._runs_here.show, fill_height=self._fill_height,
             funscript_jumps=FunscriptJumps(self.playback, MessageWriter(channels.notice)))
         self._item_said: tuple | None = None
         self._status = (
@@ -184,6 +185,9 @@ class Funestra:
     @property
     def playback(self) -> Playback:
         return self._playback
+
+    def _fill_height(self, on: bool) -> None:
+        self._fills_height = on
 
     def _write_the_status(self) -> None:
         if self._status is None or self.playback.has_nothing_to_play:
@@ -411,6 +415,7 @@ class Funestra:
         record.lap("the status file")
         if self._setup.tiles:
             self._engine.tile_to_fill(*viewport)
+        self._engine.fill_height(*viewport, on=self._fills_height)
         self._engine.push_still()
         record.lap("the still's pan")
         self._tune_the_radio()
@@ -536,7 +541,7 @@ class Funestra:
                     self.playback, self.strip,
                     None if self._hud is None else self._hud.row_track, viewport[0])
         else:
-            self._users_frames.show(frame, viewport)
+            self._users_frames.show(frame, viewport, fills_height=self._fills_height)
             lap("Genau's frame over the item")
             self._paint_hud(viewport, frame_row(frame, self._volume.hud), None, 1.0)
             self._loop_frames.take_down()
