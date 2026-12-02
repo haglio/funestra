@@ -29,6 +29,7 @@ class MpvRenderEngine(_MpvControl):
         options = _shared_options(muted=muted, loop_file=loop_file, prefetch=prefetch, audio=audio)
         # No window to own: libmpv renders on demand into the caller's FBO.
         options["vo"] = "libmpv"
+        options["log_handler"] = self.hear_mpv
         self._adopt(mpv.MPV(**options))
         self._drawn_file = DrawnFile()
         self._file_heard = {
