@@ -41,6 +41,28 @@ def test_a_frame_is_put_up_over_a_black_backdrop_scaled_to_the_window():
     assert tile[0, 0].tolist() == [30, 20, 10, 255]
 
 
+def test_filling_the_height_of_a_tall_window_cuts_equal_sides_off_a_landscape_frame():
+    engine = FakeEngine()
+    frame = _frame(40, 10)
+    frame[:, :17] = (255, 0, 0)
+    frame[:, 22:] = (0, 0, 255)
+
+    FlickOverlay(engine).show(FlickFrame(frame=frame), viewport=(20, 40), fills_height=True)
+
+    x, y, tile = engine.overlays[FIRST_TILE_OVERLAY_ID]
+    assert (x, y, tile.shape) == (0, 0, (40, 20, 4))
+    assert {tuple(pixel) for pixel in tile[20].tolist()} == {(30, 20, 10, 255)}
+
+
+def test_filling_the_height_of_a_wide_window_fits_the_frame_as_before():
+    filled, fitted = FakeEngine(), FakeEngine()
+
+    FlickOverlay(filled).show(FlickFrame(frame=_frame(16, 8)), viewport=(64, 32), fills_height=True)
+    FlickOverlay(fitted).show(FlickFrame(frame=_frame(16, 8)), viewport=(64, 32))
+
+    assert filled.overlays[FIRST_TILE_OVERLAY_ID][:2] == fitted.overlays[FIRST_TILE_OVERLAY_ID][:2]
+
+
 def test_a_portrait_frame_is_tiled_across_the_window_as_a_portrait_video_is():
     engine = FakeEngine()
 

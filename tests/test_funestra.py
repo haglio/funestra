@@ -28,7 +28,7 @@ from funestra.flick_overlay import (
 )
 from funestra.funestra import Channels, Funestra, User, osr2_line
 from funestra.funestra_setup import FunestraSetup
-from funestra.funestra_verbs import LOCK_PRESSED
+from funestra.funestra_verbs import LOCK_PRESSED, set_fill_height
 from funestra.hud_button import Button
 from funestra.hud_corners import CORNER_PLUS_OVERLAY_ID
 from funestra.hud_kinds import HudFacts, HudKind
@@ -876,6 +876,17 @@ def test_a_tiling_funestra_lays_its_item_out_across_its_window(tmp_path):
     funestra.tick(viewport=WINDOW)
 
     assert engine.tiled_to == [WINDOW]
+
+
+def test_a_funestra_told_to_fill_its_height_asks_its_engine_to_each_frame(tmp_path):
+    funestra, engine = _funestra(tmp_path, [str(video) for video in _videos(tmp_path, "v0")])
+
+    funestra.apply(set_fill_height(True))
+    funestra.tick(viewport=WINDOW)
+    funestra.apply(set_fill_height(False))
+    funestra.tick(viewport=WINDOW)
+
+    assert engine.filled == [(WINDOW, True), (WINDOW, False)]
 
 
 def test_a_funestra_that_does_not_tile_is_never_asked_to(tmp_path):
@@ -1880,10 +1891,12 @@ class TestAHudBesideTheItem:
 class _AFramesSurface:
     def __init__(self) -> None:
         self.shown: list[tuple[FlickFrame, tuple[int, int]]] = []
+        self.filled: list[bool] = []
         self.hidden = 0
 
-    def show(self, frame: FlickFrame, viewport: tuple[int, int]) -> None:
+    def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
         self.shown.append((frame, viewport))
+        self.filled.append(fills_height)
 
     def hide(self) -> None:
         self.hidden += 1
@@ -1902,6 +1915,16 @@ class TestAUsersOwnFrameElsewhere:
         assert (frame.frame, frame.played, frame.count, frame.flick, viewport) == (
             genau.frame, genau.played, genau.count, genau.flick, WINDOW)
         assert engine.overlays == {}
+
+    def test_it_is_told_to_fill_the_height_when_the_funestra_is(self, tmp_path):
+        surface = _AFramesSurface()
+        funestra, _engine = TestAHudBesideTheItem()._main_beside(
+            tmp_path, _ASurface(), genau=True, commands="SHOW genau\n", users_frames=surface)
+
+        funestra.apply(set_fill_height(True))
+        funestra.tick(viewport=WINDOW)
+
+        assert surface.filled[-1] is True
 
     def test_it_is_told_when_no_frame_is_up(self, tmp_path):
         surface = _AFramesSurface()

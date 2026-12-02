@@ -99,6 +99,7 @@ class FakeEngine(RefusesSeeks):
         self.ab_loop: tuple[float, float] | None = None
         self.pushes = 0
         self.tiled_to: list[tuple[int, int]] = []
+        self.filled: list[tuple[tuple[int, int], bool]] = []
         self.swapped: list[Path] = []
         self.screenshot = None
         self.screenshots = 0
@@ -116,6 +117,9 @@ class FakeEngine(RefusesSeeks):
 
     def tile_to_fill(self, window_width: int, window_height: int) -> None:
         self.tiled_to.append((window_width, window_height))
+
+    def fill_height(self, window_width: int, window_height: int, *, on: bool) -> None:
+        self.filled.append(((window_width, window_height), on))
 
     def set_points_of_interest(self, points: tuple) -> None:
         self.points_told.append(points)

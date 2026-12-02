@@ -23,6 +23,7 @@ from funestra.hud_icons import (
 )
 from funestra.hud_kinds import (
     EVERY_SHOW,
+    FILL_HEIGHT_COMMAND,
     TRANSPORT_CONTROLS,
     HudControl,
     HudFacts,
@@ -675,12 +676,12 @@ class TestLayout:
     def test_the_save_is_named_for_the_snippet_it_saves(self):
         assert _button(_main_facts(main_mode=MainMode.KINO), "genaumacher_save").tooltip == "Save snippet"
 
-    def test_the_snippet_buttons_stand_apart_from_the_crown_and_beside_each_other(self):
+    def test_the_snippet_buttons_stand_apart_from_the_window_buttons_and_beside_each_other(self):
         by_action = _placed(_main_facts(main_mode=MainMode.KINO))
-        crown = by_action["main_crown"]
+        fill = by_action[FILL_HEIGHT_COMMAND]
         record, save = by_action["main_funestra_record_tap"], by_action["genaumacher_save"]
 
-        assert record[0] - (crown[0] + crown[2]) == GROUP_GAP
+        assert record[0] - (fill[0] + fill[2]) == GROUP_GAP
         assert save[0] - (record[0] + record[2]) == GAP
 
     def test_the_crown_is_lit_while_the_main_funestra_holds_it(self):
@@ -695,6 +696,30 @@ class TestLayout:
         minimize, crown = by_action["main_minimize"], by_action["main_crown"]
 
         assert crown[0] - (minimize[0] + minimize[2]) == GAP
+
+    def test_filling_the_height_sits_beside_the_crown_and_wears_a_portrait_cut_from_a_landscape(self):
+        by_action = _placed(_main_facts(main_mode=MainMode.KINO))
+        crown, fill = by_action["main_crown"], by_action[FILL_HEIGHT_COMMAND]
+
+        assert fill[0] - (crown[0] + crown[2]) == GAP
+        assert _button(_main_facts(), FILL_HEIGHT_COMMAND).icon == shared_icon("portrait_cut_from_landscape")
+
+    def test_filling_the_height_is_lit_while_it_is_on(self):
+        on = _button(_main_facts(fills_height=True), FILL_HEIGHT_COMMAND)
+        off = _button(_main_facts(fills_height=False), FILL_HEIGHT_COMMAND)
+
+        assert (on.lit, off.lit) == (True, False)
+        assert on.tooltip != off.tooltip
+
+    def test_filling_the_height_is_grayed_while_a_portrait_video_plays(self):
+        portrait = _button(_main_facts(fills_height=True, on_a_portrait_video=True), FILL_HEIGHT_COMMAND)
+        landscape = _button(_main_facts(fills_height=True), FILL_HEIGHT_COMMAND)
+
+        assert (portrait.dim, landscape.dim) == (True, False)
+        assert portrait.tooltip.endswith("(a portrait video already fills it)")
+
+    def test_filling_the_height_is_there_in_genau_too(self):
+        assert FILL_HEIGHT_COMMAND in _placed(_main_facts(main_mode=MainMode.GENAU))
 
     def test_minimize_rides_the_row_that_never_changes(self):
         video, genau = _placed(_main_facts(main_mode=MainMode.KINO)), _placed(_main_facts(main_mode=MainMode.GENAU))
@@ -826,6 +851,11 @@ def test_the_portrait_funestras_crown_is_lit_while_it_holds_the_crown():
 
     assert (held.command, held.lit, given_away.lit) == ("portrait_crown", True, False)
     assert held.tooltip.startswith("Crowned")
+
+
+def test_no_satellite_fills_its_height():
+    assert not {FILL_HEIGHT_COMMAND} & {button.command for funestra in ("portrait", "landscape")
+                                         for button in _window_buttons(funestra, in_vr=False, crowned=True)}
 
 
 def test_only_the_portrait_funestra_wears_a_crown():
@@ -1004,7 +1034,7 @@ def test_a_slideshow_on_its_own_leads_with_kino_and_genau_as_the_main_hud_does_k
 _GENAU_FACTS = {"main_mode": MainMode.GENAU, "flick_one": "pip", "flick_many": "pips",
                 "latest": False, "locked": True, "pace_s": 8, "plays_vr": False,
                 "plays_flat": True, "favorite": True}
-_NEVER_ON_ITS_OWN = frozenset({"main_take_osr2", "main_crown", "browse_library"})
+_NEVER_ON_ITS_OWN = frozenset({"main_take_osr2", "main_crown", FILL_HEIGHT_COMMAND, "browse_library"})
 
 
 def _as_its_own(command: str, shape: str) -> str:
@@ -1107,6 +1137,7 @@ def test_the_main_funestras_top_row_holds_the_modes_the_osr2_button_and_the_tran
         "main_kino_activate", "genau_activate", "main_take_osr2",
         "main_prev", "main_nudge_prev", "main_nudge_next", "main_next",
         "main_trash", "main_lock", "main_funestra_funscript_jump", "main_minimize", "main_crown",
+        FILL_HEIGHT_COMMAND,
         "main_funestra_record_tap", "genaumacher_save"]
 
 

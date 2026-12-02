@@ -1377,6 +1377,34 @@ def test_a_frame_that_changes_nothing_asks_mpv_for_nothing():
 TALL_WINDOW = (1080, 1396)
 
 
+LANDSCAPE_SOURCE = {"w": 1920, "h": 1080, "dw": 1920, "dh": 1080}
+
+
+def _filled(source: dict, window: tuple[int, int], *turned: bool) -> float:
+    mpv = FakeMpv()
+    control = Control(mpv)
+    mpv.report("video-dec-params", source)
+    for on in turned:
+        control.fill_height(*window, on=on)
+    return getattr(mpv, "panscan", 0.0)
+
+
+def test_filling_the_height_of_a_tall_window_cuts_the_sides_off_a_landscape_video():
+    assert _filled(LANDSCAPE_SOURCE, TALL_WINDOW, True) == 1.0
+
+
+def test_filling_the_height_leaves_a_portrait_video_whole():
+    assert _filled(PORTRAIT_SOURCE, TALL_WINDOW, True) == 0.0
+
+
+def test_filling_the_height_leaves_a_video_in_a_wide_window_whole():
+    assert _filled(LANDSCAPE_SOURCE, WIDE_WINDOW, True) == 0.0
+
+
+def test_no_longer_filling_the_height_shows_the_whole_video_again():
+    assert _filled(LANDSCAPE_SOURCE, TALL_WINDOW, True, False) == 0.0
+
+
 def test_a_window_turned_tall_takes_the_tiles_away():
     mpv = FakeMpv()
     control = Control(mpv)
