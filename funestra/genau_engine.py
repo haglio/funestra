@@ -16,7 +16,6 @@ from .flick_advance import FlickAdvanceState
 from .flick_cache import DecodeRequestState, FlickCacheStore
 from .flick_decode import load_flick_frames, read_frames_per_second
 from .flick_flip import FlickFlip, FlipsKeptElsewhere
-from .flick_folder import move_to_trash
 from .flick_frame_rates import FlickFrameRates
 from .flick_loader import FlickLoadController, FlickLoadParts
 from .flick_renderer import FlickRenderController
@@ -104,7 +103,7 @@ class FlickLibrary:
 
 
 class FlickTrash(Protocol):
-    def folder_for(self, flick: Path) -> Path: ...
+    def take(self, flick: Path) -> Path | None: ...
 
     def went(self, flick: Path, landed: Path) -> None: ...
 
@@ -284,17 +283,16 @@ def _condemn_once_let_go(condemning: _Condemning) -> None:
 
 def _still_open_after_trying(condemning: _Condemning) -> bool:
     flick, log = condemning.flick, condemning.log
-    trash_dir = condemning.trash.folder_for(flick)
     try:
-        landed = move_to_trash(flick, trash_dir)
+        landed = condemning.trash.take(flick)
     except PermissionError:
         return True
     except OSError:
-        log.error("Could not move %s to %s", flick.name, trash_dir, exc_info=True)
+        log.error("Could not move %s to Trash", flick.name, exc_info=True)
         return False
     if landed is None:
         log.info("%s was already gone; nothing to condemn", flick.name)
     else:
-        log.info("Condemned %s to %s", flick.name, trash_dir)
+        log.info("Condemned %s to %s", flick.name, landed.parent)
         condemning.trash.went(flick, landed)
     return False

@@ -9,6 +9,13 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-03 — Genau's trash takes the flick itself
+
+`genau_engine.FlickTrash` offers `take(flick)`, which moves the flick to the
+trash and answers where it landed (`None` when it was already gone), in place
+of `folder_for`: the engine no longer moves the file, so a trash that also
+moves what is kept for the flick can do it in the one step.
+
 ## 2026-11-24 — A fix stepped to stays on screen
 
 Once `KenBurns.step_fix` has stepped a locked image to a fix, or to the whole
