@@ -11,7 +11,6 @@ import pygame
 from app_support.haglio_settings import the_computers_library
 from app_support.logging_utils import install_exception_logging
 from app_support.processes import is_running
-from app_support.vr_videos import is_vr_video
 from app_support.win32 import set_app_user_model_id
 
 from ..channel_manifest import EVERY_CHANNEL, channel_flag, channels_from_args
@@ -20,7 +19,7 @@ from ..funestra_priority import ahead_on_the_processor
 from ..funestra_setup import FunestraSetup
 from ..funestra_verbs import QUIT
 from ..playlist import PlaylistItem, read_playlist
-from ..zoom_to_fit import ZoomsNothing, ZoomToFit, zoom_for_the_library
+from ..zoom_to_fit import ZoomsNothing, ZoomToFit, zoom_leaving_vr_alone
 from .asks import tell_the_app_a_key, tell_the_app_it_came_forward
 from .cli import build_parser, resolve_playlist
 from .genau_launch import GenauLaunch, genau_from_args
@@ -138,7 +137,7 @@ def _run(args, playlist: list[PlaylistItem], *, channels: Sequence[str] = EVERY_
         pygame.quit()
         return 0
     logger.info("Funestra playing %d item(s)", len(playlist))
-    zoom = zoom_for_the_library(library(), leaves_alone=partial(is_vr_video, vr_dirs=args.vr_folder))
+    zoom = zoom_leaving_vr_alone(library(), args.vr_folder)
     funestra = Funestra.on_window(window, FunestraSetup(
         channels=files, playlist=playlist,
         audible=not (silent or args.no_audio), tiles=placement.tiles,

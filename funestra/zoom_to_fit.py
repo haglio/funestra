@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 
 from app_support.black_margins import Picture, picture_of
 from app_support.json_store import locked_update, read_json_or_empty
 from app_support.threading_utils import start_daemon_thread
 from app_support.video_ids import VIDEO_SUFFIXES
+from app_support.vr_videos import is_vr_video
 
 RECORD_NAME = "black_margins.json"
 
@@ -116,3 +118,7 @@ def zoom_for_the_library(library: Path | None, **how) -> ZoomToFit | ZoomsNothin
     if library is None:
         return ZOOMS_NOTHING
     return ZoomToFit(library / "app_data" / "funestra" / RECORD_NAME, **how)
+
+
+def zoom_leaving_vr_alone(library: Path | None, vr_folders: Sequence[Path | str]) -> ZoomToFit | ZoomsNothing:
+    return zoom_for_the_library(library, leaves_alone=partial(is_vr_video, vr_dirs=vr_folders))
