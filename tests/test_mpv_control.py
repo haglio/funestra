@@ -2066,3 +2066,16 @@ def test_an_engine_told_nothing_of_black_margins_zooms_nothing():
     Control(mpv).load(Path("made-up-one.mp4"))
 
     assert mpv.places == []
+
+
+def test_how_long_an_item_took_to_show_after_it_was_asked_for_is_written_down_once(caplog):
+    mpv = FakeMpv()
+    control = Control(mpv, now=100.0)
+    with caplog.at_level(logging.INFO, logger=mpv_engine.logger.name):
+        control.load(Path("made-up-scene.png"))
+        control.now = 100.25
+        mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
+        mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
+
+    assert [record.getMessage() for record in caplog.records] == [
+        "A .png file showed 250 ms after it was asked for"]
