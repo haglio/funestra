@@ -10,32 +10,22 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
+from app_support import video_probe
+from app_support.black_margins import Picture
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
 
-def _ffprobe_video_stream(path: Path, entries: str) -> str:
-    cmd = [
-        "ffprobe",
-        "-v",
-        "error",
-        "-select_streams",
-        "v:0",
-        "-show_entries",
-        f"stream={entries}",
-        "-of",
-        "csv=p=0:s=x",
-        str(path),
-    ]
-    return subprocess.check_output(cmd, text=True, **hidden_subprocess_kwargs()).strip()
-
-
-def _ffprobe_size(path: Path) -> tuple[int, int]:
-    width, height = _ffprobe_video_stream(path, "width,height").split("x", 1)
-    return int(width), int(height)
+def _frame_size(path: Path, picture: Picture | None) -> tuple[int, int]:
+    if picture is not None:
+        return picture.width, picture.height
+    shape = video_probe.geometry(path)
+    if shape is None:
+        raise RuntimeError(f"Could not read the size of: {path}")
+    return shape.width, shape.height
 
 
 def read_frames_per_second(path: Path) -> float:
-    frames, _, seconds = _ffprobe_video_stream(path, "avg_frame_rate").partition("/")
+    frames, _, seconds = video_probe.stream_entries(path, "stream=avg_frame_rate").partition("/")
     return float(frames) / float(seconds or 1)
 
 
@@ -97,16 +87,11 @@ def _start_ffmpeg(cmd: list[str]):
     return proc, frames_stream
 
 
-def _seconds_long(path: Path) -> float:
-    cmd = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]
-    return float(subprocess.check_output(cmd, text=True, **hidden_subprocess_kwargs()).strip())
-
-
 def _frame_count(path: Path) -> int:
-    counted = _ffprobe_video_stream(path, "nb_frames")
+    counted = video_probe.stream_entries(path, "stream=nb_frames")
     if counted.isdigit():
         return int(counted)
-    return math.ceil(_seconds_long(path) * read_frames_per_second(path))
+    return max(1, math.ceil((video_probe.duration_seconds(path) or 0.0) * read_frames_per_second(path)))
 
 
 def _largest_size_that_fits(width: int, height: int, frames: int) -> tuple[int, int]:
@@ -114,9 +99,11 @@ def _largest_size_that_fits(width: int, height: int, frames: int) -> tuple[int, 
     return max(2, int(width * shrink) // 2 * 2), max(2, int(height * shrink) // 2 * 2)
 
 
-def _decode_command(path: Path, size: tuple[int, int] | None) -> list[str]:
-    scaled = [] if size is None else ["-vf", f"scale={size[0]}:{size[1]}"]
-    return ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-an", "-sn", *scaled,
+def _decode_command(path: Path, picture: Picture | None, size: tuple[int, int] | None) -> list[str]:
+    filters = [*([picture.as_ffmpeg_crop] if picture is not None else []),
+               *([f"scale={size[0]}:{size[1]}"] if size is not None else [])]
+    shaped = ["-vf", ",".join(filters)] if filters else []
+    return ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-an", "-sn", *shaped,
             "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
 
 
@@ -127,10 +114,10 @@ def _end(proc, frames_stream) -> None:
     proc.wait()
 
 
-def load_flick_frames(path: Path, _frame_cache_dir: Path | None = None) -> list[np.ndarray]:
-    proc, frames_stream = _start_ffmpeg(_decode_command(path, None))
+def load_flick_frames(path: Path, picture: Picture | None = None) -> list[np.ndarray]:
+    proc, frames_stream = _start_ffmpeg(_decode_command(path, picture, None))
     try:
-        width, height = _ffprobe_size(path)
+        width, height = _frame_size(path, picture)
     except BaseException:
         _end(proc, frames_stream)
         raise
@@ -138,7 +125,7 @@ def load_flick_frames(path: Path, _frame_cache_dir: Path | None = None) -> list[
         return _decoded(path, proc, frames_stream, (width, height))
     except TooBigToHoldWhole:
         size = _largest_size_that_fits(width, height, _frame_count(path))
-        proc, frames_stream = _start_ffmpeg(_decode_command(path, size))
+        proc, frames_stream = _start_ffmpeg(_decode_command(path, picture, size))
         return _decoded(path, proc, frames_stream, size)
 
 
