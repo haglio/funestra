@@ -46,6 +46,7 @@ from funestra.hud_title import (
     OLDEST_LABEL,
     SHUFFLE_LABEL,
     compilation_label,
+    compilation_name,
 )
 from funestra.inclusion_pair import LENGTH, ORIENTATION, PROJECTION
 from funestra.main_hud import GAP, GROUP_GAP, ModeHud, hit_test, place_rows, tooltip_at
@@ -1234,6 +1235,13 @@ class TestTheMainFunestrasTitle:
 def test_a_compilations_title_keeps_only_its_volume():
     assert compilation_label("various - Example Studio Alpha Collection - Volume 6 (v1)") == "Volume 6"
     assert compilation_label("Scene Five 3") == "Scene Five 3"
+
+
+def test_a_compilations_name_is_its_series_and_volume_without_who_is_in_it():
+    assert (compilation_name("various - Example Studio Alpha Collection - Volume 6 (v1)")
+            == "Example Studio Alpha Collection - Volume 6")
+    assert compilation_name("Example Series - Volume 2") == "Example Series - Volume 2"
+    assert compilation_name("Scene Five 3") == "Scene Five 3"
 
 
 def test_a_slideshows_title_says_its_loop_its_hold_its_order_and_what_it_narrows_to():

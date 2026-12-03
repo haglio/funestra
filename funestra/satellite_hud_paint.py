@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from shared_ui.lettering import fit_text
+from shared_ui.lettering import fit_text, line_height, wrap_text
 from shared_ui.palette import (
     BG_BUTTON,
     BG_TERTIARY,
@@ -796,9 +796,13 @@ class HudRenderer:
         labels = [(rects.corner, model.current_action),
                   *zip(rects.actions, (cell.label for cell in model.actions), strict=False)]
         right = gutter_x + ROW_LABEL_GUTTER - NAV_MAP_GAP
+        line_h = line_height(self._tiny)
         for (_x, row_y, _w, row_h), text in labels:
-            if text:
-                hud.draw.text((right, row_y + row_h / 2), fit_text(self._tiny, text, ROW_LABEL_GUTTER),
+            lines = wrap_text(self._tiny, text, ROW_LABEL_GUTTER, max_lines=max(1, row_h // line_h))
+            top = row_y + (row_h - line_h * len(lines)) / 2
+            for line_no, line in enumerate(lines):
+                hud.draw.text((right, top + line_h * (line_no + 0.5)),
+                              fit_text(self._tiny, line, ROW_LABEL_GUTTER),
                               font=self._tiny, anchor="rm", fill=(*TEXT_MUTED, 255))
         return None, []
 

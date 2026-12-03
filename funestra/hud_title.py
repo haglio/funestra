@@ -60,3 +60,9 @@ _REVISION = re.compile(r"\s*\(v\d+\)$")
 def compilation_label(title: str) -> str:
     volume = title.rsplit(" - ", 1)[-1]
     return _REVISION.sub("", volume).strip()
+
+
+def compilation_name(title: str) -> str:
+    parts = title.split(" - ")
+    series_and_volume = parts[1:] if len(parts) > 2 else parts
+    return _REVISION.sub("", " - ".join(series_and_volume)).strip()
