@@ -22,6 +22,8 @@ PLAY_NEXT = "PLAY_NEXT"
 
 SEEK_FWD = "SEEK_FWD"
 SEEK_BACK = "SEEK_BACK"
+SCRUB_TO = "SCRUB_TO"
+SCRUB_DONE = "SCRUB_DONE"
 SPEED_UP = "SPEED_UP"
 SPEED_DOWN = "SPEED_DOWN"
 SET_SPEED = "SET_SPEED"
@@ -96,6 +98,19 @@ def playback_rate(action: str) -> str | None:
 
 def set_volume(volume: int, *, muted: bool) -> str:
     return f"{SET_VOLUME} {volume} {int(muted)}"
+
+
+def scrub_to(ms: float, video: str | Path) -> str:
+    return f"{SCRUB_TO} {round(ms)} {video}"
+
+
+def scrub_aimed(value: str) -> tuple[float, Path] | None:
+    moment, _, video = value.strip().partition(" ")
+    try:
+        ms = float(moment)
+    except ValueError:
+        return None
+    return (ms, Path(video)) if math.isfinite(ms) and video else None
 
 
 def pace_seconds(value: str) -> float | None:
