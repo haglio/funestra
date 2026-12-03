@@ -39,3 +39,8 @@ def test_a_phrase_starting_with_hud_names_the_funestra_only_first_or_last():
 
 def test_words_no_command_answers_are_shown_after_the_line_both_apps_show_for_a_miss():
     assert missed("put the kettle on") == "unrecognized voice command: put the kettle on"
+
+
+@pytest.mark.parametrize("phrase", ["min speed", "max speed"])
+def test_the_ends_of_the_osr2s_speed_are_no_words_for_a_funestras_playback_speed(phrase):
+    assert phrase not in SAID_TO_A_FUNESTRA

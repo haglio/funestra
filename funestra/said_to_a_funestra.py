@@ -57,8 +57,6 @@ for _collection in ("favorites", "enhanced"):
 
 _say("speed_up", "playback speed up")
 _say("speed_down", "playback speed down", "playback slow down")
-_say("speed_min", "min speed")
-_say("speed_max", "max speed")
 _say("speed_25", "quarter speed")
 _say("speed_50", "half speed")
 _say("speed_75", "three quarter speed")
