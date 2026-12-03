@@ -78,8 +78,6 @@ def set_speed(rate: float) -> str:
 PLAYBACK_RATE_STEPS = MappingProxyType({
     "speed_down": SPEED_DOWN,
     "speed_up": SPEED_UP,
-    "speed_min": f"{SET_SPEED} min",
-    "speed_max": f"{SET_SPEED} max",
 })
 _AT_PERCENT = "speed_"
 
