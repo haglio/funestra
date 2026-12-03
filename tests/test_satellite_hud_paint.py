@@ -2050,3 +2050,21 @@ def test_kinos_row_is_labeled_with_its_compilation_and_nothing_else(thumb, monke
 
     assert "Volume 6" in written
     assert not [text for text in written if text.startswith("Seed") or text == "(unknown)"]
+
+
+def test_kinos_row_label_wraps_a_long_compilation_name_over_lines_rather_than_cutting_it(
+        thumb, monkeypatch):
+    written: list[str] = []
+    real_text = ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *args, **kwargs):
+        written.append(text)
+        return real_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    name = "Example Studio Alpha Collection - Volume 6"
+    HudRenderer("main").render(replace(_kinos_map(thumb), current_action=name))
+
+    lines = [text for text in written if text and text in name]
+    assert len(lines) > 1
+    assert " ".join(lines) == name
