@@ -68,3 +68,11 @@ def test_a_command_built_without_genau_carries_none():
     args = build_parser().parse_args(launch_command(_PYTHON, _CHANNELS, _PLACEMENT)[3:])
 
     assert genau_from_args(args) is None
+
+
+def test_an_app_that_wants_the_programs_log_kept_names_the_file_on_the_command():
+    asked = Asked(log_file=Path("state/funestra.log"))
+
+    args = build_parser().parse_args(launch_command(_PYTHON, _CHANNELS, _PLACEMENT, asked)[3:])
+
+    assert args.log_file == Path("state/funestra.log")

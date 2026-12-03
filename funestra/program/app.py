@@ -5,6 +5,7 @@ import os
 import time
 from collections.abc import Callable, Sequence
 from functools import partial
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import pygame
@@ -39,18 +40,24 @@ logger = logging.getLogger(__name__)
 
 _LOOK_FOR_A_LIST_EVERY_S = 0.1
 _ASK_AFTER_THE_APP_EVERY_S = 1.0
+_A_LOG_FILE_HOLDS_BYTES = 1_000_000
 
 
-def set_up_logging() -> logging.Logger:
+def set_up_logging(log_file: Path | None = None) -> logging.Logger:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    if log_file is not None:
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        kept = RotatingFileHandler(log_file, maxBytes=_A_LOG_FILE_HOLDS_BYTES, backupCount=1, encoding="utf-8")
+        kept.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        logging.getLogger().addHandler(kept)
     install_exception_logging(logger)
     return logger
 
 
 def main(argv: list[str] | None = None, *, channels: Sequence[str] = EVERY_CHANNEL,
          silent: bool = False) -> int:
-    set_up_logging()
     args = build_parser(channels).parse_args(argv)
+    set_up_logging(args.log_file)
     if args.playlist is None:
         logger.error("No videos to play (need %s)", channel_flag("playlist"))
         return 1
