@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -287,7 +288,7 @@ def test_the_window_takes_the_size_fun_time_gives_it_from_outside(tmp_path):
 @pytest.fixture
 def plays(monkeypatch):
     played = []
-    monkeypatch.setattr(program_app, "set_up_logging", lambda: None)
+    monkeypatch.setattr(program_app, "set_up_logging", lambda _log_file: None)
     monkeypatch.setattr(program_app, "_run", lambda _args, _playlist, **_how: played.append("plays") or 0)
     return played
 
@@ -527,3 +528,32 @@ def test_the_focusing_click_is_asked_for_before_the_window_exists(tmp_path):
               before_the_window=lambda: order.append("asked for the click"))
 
     assert order == ["asked for the click", "window"]
+
+
+def test_asked_to_keep_a_log_the_program_writes_what_it_logs_to_a_file_that_stops_growing(tmp_path):
+    log_file = tmp_path / "kept" / "funestra.log"
+    root = logging.getLogger()
+    before = list(root.handlers)
+    try:
+        program_app.set_up_logging(log_file)
+        logging.getLogger("funestra.made_up").warning("a made-up line")
+        [kept] = [handler for handler in root.handlers if handler not in before]
+        kept.flush()
+
+        assert "a made-up line" in log_file.read_text(encoding="utf-8")
+        assert (0 < kept.maxBytes <= 1_000_000, kept.backupCount) == (True, 1)
+    finally:
+        for handler in [handler for handler in root.handlers if handler not in before]:
+            root.removeHandler(handler)
+            handler.close()
+
+
+def test_the_program_keeps_its_log_in_the_file_named_on_its_command(tmp_path, monkeypatch, plays):
+    kept_in = []
+    monkeypatch.setattr(program_app, "set_up_logging", kept_in.append)
+    playlist = tmp_path / "playlist.tsv"
+    playlist.write_text(f"{_videos(tmp_path, 'v0')[0]}\n", encoding="utf-8")
+
+    program_app.main([channel_flag("playlist"), str(playlist), "--log-file", str(tmp_path / "funestra.log")])
+
+    assert kept_in == [tmp_path / "funestra.log"]

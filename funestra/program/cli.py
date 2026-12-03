@@ -32,6 +32,8 @@ def build_parser(channels: Sequence[str] = EVERY_CHANNEL) -> argparse.ArgumentPa
     parser.add_argument("--ends-with", type=int, default=None,
                         help="The process id of the app this was started for; "
                              "the Funestra ends once that process has gone")
+    parser.add_argument("--log-file", type=Path, default=None,
+                        help="A file this Funestra also writes its log to, which stops growing at a megabyte")
     return parser
 
 

@@ -18,6 +18,7 @@ class Asked:
     ends_with: int | None = None
     no_audio: bool = False
     vr_folders: tuple[Path, ...] = ()
+    log_file: Path | None = None
 
     def to_argv(self) -> list[str]:
         words = [flag for flag, on in (("--hidden", self.hidden), ("--keys", self.keys),
@@ -26,6 +27,8 @@ class Asked:
             words += ["--ends-with", str(self.ends_with)]
         for folder in self.vr_folders:
             words += ["--vr-folder", str(folder)]
+        if self.log_file is not None:
+            words += ["--log-file", str(self.log_file)]
         return words
 
 
