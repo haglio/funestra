@@ -43,6 +43,14 @@ def test_what_else_the_app_asks_of_the_program_rides_on_the_command():
     assert (args.hidden, args.keys, args.ends_with, args.no_audio) == (True, True, 4321, True)
 
 
+def test_the_folders_of_vr_videos_ride_on_the_command_and_are_read_back():
+    asked = Asked(vr_folders=(Path("C:/made_up/vr"), Path("C:/made_up/vr_clips")))
+
+    args = build_parser().parse_args(launch_command(_PYTHON, _CHANNELS, _PLACEMENT, asked)[3:])
+
+    assert [Path(folder) for folder in args.vr_folder] == list(asked.vr_folders)
+
+
 _GENAU = GenauLaunch(command=Path("state/genau_cmd.txt"), paused=Path("state/genau_paused.txt"),
                      status=Path("state/genau_status.txt"), drive=Path("state/genau_drive.txt"),
                      flicks=Path("state/genau_flicks.tsv"), beat_port=50601)

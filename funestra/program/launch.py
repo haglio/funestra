@@ -17,12 +17,15 @@ class Asked:
     keys: bool = False
     ends_with: int | None = None
     no_audio: bool = False
+    vr_folders: tuple[Path, ...] = ()
 
     def to_argv(self) -> list[str]:
         words = [flag for flag, on in (("--hidden", self.hidden), ("--keys", self.keys),
                                        ("--no-audio", self.no_audio)) if on]
         if self.ends_with is not None:
             words += ["--ends-with", str(self.ends_with)]
+        for folder in self.vr_folders:
+            words += ["--vr-folder", str(folder)]
         return words
 
 
