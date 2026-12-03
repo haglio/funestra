@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
 from ..flick_list import FlickList, GenauOnAList
 from ..funestra import Users
-from ..genau import STANDARD_SEAMS, Genau, GenauOutputs
+from ..genau import STANDARD_SEAMS, Genau, GenauOutputs, seams_that_zoom
 from ..genau_engine import EngineSeams, GenauChannels
 from ..genau_notifier import TellsNobody
 from ..genau_settings import GenauSettings
@@ -21,14 +20,9 @@ from .genau_launch import GenauLaunch
 def kino_and_genau(launch: GenauLaunch, *, notice: Path | None,
                    seams: EngineSeams = STANDARD_SEAMS,
                    zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING) -> Users:
-    start = partial(_genau, launch, MessageWriter(notice),
-                    replace(seams, decode=partial(_inside_its_margins, seams.decode, zoom)))
+    start = partial(_genau, launch, MessageWriter(notice), seams_that_zoom(zoom, seams))
     return {MainMode.KINO: lambda _playback: AddsNothing(),
             MainMode.GENAU: lambda _playback: GenauOnAList(FlickList(launch.flicks), start)}
-
-
-def _inside_its_margins(decode, zoom: ZoomToFit | ZoomsNothing, flick: Path) -> list:
-    return decode(flick, zoom.picture_now(flick))
 
 
 def _genau(launch: GenauLaunch, messages: MessageWriter, seams: EngineSeams,

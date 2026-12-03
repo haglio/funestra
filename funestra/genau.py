@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -24,6 +25,7 @@ from .main_hud import ModeHud
 from .messages import MessageWriter
 from .modes import MessageLevel
 from .off_the_loop import BehindTheLoop
+from .zoom_to_fit import ZoomsNothing, ZoomToFit
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +68,14 @@ class GenauOutputs:
 
 
 STANDARD_SEAMS = EngineSeams(log=logger, off_the_loop=BehindTheLoop)
+
+
+def seams_that_zoom(zoom: ZoomToFit | ZoomsNothing, seams: EngineSeams = STANDARD_SEAMS) -> EngineSeams:
+    return replace(seams, decode=partial(_inside_its_margins, seams.decode, zoom))
+
+
+def _inside_its_margins(decode, zoom: ZoomToFit | ZoomsNothing, flick: Path) -> list:
+    return decode(flick, zoom.picture_now(flick))
 
 
 def a_step_shown_genau_takes(command: str, *, showing: bool) -> bool:
