@@ -96,6 +96,7 @@ class HudFacts:
     in_vr: bool = False
     crowned: bool = False
     fills_height: bool = False
+    fill_height_name: str = "fill height"
     on_a_portrait_video: bool = False
     snippet: str = ""
     plays_vr: bool | None = None
@@ -424,15 +425,14 @@ def crown_command(funestra: str) -> str:
 
 FILL_HEIGHT_COMMAND = "main_fill_height"
 _FILL_HEIGHT_ICON = shared_icon("portrait_cut_from_landscape")
-_FILLING_THE_HEIGHT = ("Filling the height — a landscape video here takes most of the secondary "
-                       "monitor, its sides cut off equally",
-                       "Fill the height — a landscape video here takes most of the secondary "
-                       "monitor, its sides cut off equally")
+_WHAT_FILLING_THE_HEIGHT_DOES = ("a landscape video here takes most of the secondary monitor in a "
+                                 "portrait shape, its sides cut off equally")
 _A_PORTRAIT_FILLS_IT = "(a portrait video already fills it)"
 
 
 def _fill_height_button(facts: HudFacts) -> Button:
-    tooltip = _FILLING_THE_HEIGHT[0] if facts.fills_height else _FILLING_THE_HEIGHT[1]
+    name = facts.fill_height_name[:1].upper() + facts.fill_height_name[1:]
+    tooltip = f"{name}{' is on' if facts.fills_height else ''} — {_WHAT_FILLING_THE_HEIGHT_DOES}"
     if facts.on_a_portrait_video:
         tooltip = f"{tooltip} {_A_PORTRAIT_FILLS_IT}"
     return Button(FILL_HEIGHT_COMMAND, _FILL_HEIGHT_ICON, tooltip, lit=facts.fills_height,
