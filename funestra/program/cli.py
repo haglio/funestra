@@ -26,6 +26,9 @@ def build_parser(channels: Sequence[str] = EVERY_CHANNEL) -> argparse.ArgumentPa
                         help="Tell the app, in the dashboard command file, each key pressed on "
                              "this window (key|name|held), when the window takes the keyboard "
                              "(focused) and when a press on the item is made again (pressed_again)")
+    parser.add_argument("--vr-folder", action="append", default=[],
+                        help="A folder of VR videos, which are never zoomed past black margins; "
+                             "give it once for each folder")
     parser.add_argument("--ends-with", type=int, default=None,
                         help="The process id of the app this was started for; "
                              "the Funestra ends once that process has gone")

@@ -10,6 +10,7 @@ from .play_points import PlayPoints
 from .playback import funscripts_of, points_of_interest_of
 from .playback_setup import Lap, PlaybackSetup
 from .volume_control import AppVolume, VolumeControl
+from .zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 
 if TYPE_CHECKING:
     from .funestra import Channels, HudSurface, Users, UsersFrames
@@ -47,6 +48,7 @@ class FunestraSetup(NamedTuple):
     file_clock_ns: Callable[[], int] = time.time_ns
     off_the_loop: OffTheLoop = AtOnce()
     window: int | None = None
+    zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING
 
     def playback_setup(self, start_paused: bool, lap: Lap) -> PlaybackSetup:
         return PlaybackSetup(

@@ -7,6 +7,7 @@ from pathlib import Path
 from .drawn_file import DrawnFile
 from .mpv_engine import _import_mpv, _MpvControl, _shared_options
 from .mpv_gate import mpv_call
+from .zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 
 _FRAME_PRESENT = 1
 _FRAME_REDRAW = 2
@@ -23,8 +24,9 @@ class MpvRenderEngine(_MpvControl):
         loop_file: bool = True,
         prefetch: bool = False,
         audio: bool = True,
+        zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING,
     ) -> None:
-        super().__init__(looping=loop_file)
+        super().__init__(looping=loop_file, zoom=zoom)
         mpv = _import_mpv()
         options = _shared_options(muted=muted, loop_file=loop_file, prefetch=prefetch, audio=audio)
         # No window to own: libmpv renders on demand into the caller's FBO.

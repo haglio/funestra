@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+from app_support.black_margins import Picture
 
 from .audio_outputs import Output, pick_output
 from .frame_record import MpvCounts
@@ -24,6 +25,7 @@ from .mpv_gate import CallGate, mpv_call
 from .output_colors import OutputColors
 from .overlay_hand_over import Answered, Handed, OverlayHandOver
 from .wheel_zoom import WheelZoom
+from .zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 
 logger = logging.getLogger(__name__)
 
@@ -167,8 +169,10 @@ _MPV_EVENT_FILE_LOADED = 8
 _APTTYPEQUALIFIER_IMPLICIT_MTA = 1
 
 
-def _opening_at(start_ms: float | None) -> dict[str, str]:
-    return {} if not start_ms else {"options": f"start={start_ms / 1000.0!r}"}
+def _opening(start_ms: float | None, picture: Picture | None) -> dict[str, str]:
+    options = [*([f"start={start_ms / 1000.0!r}"] if start_ms else []),
+               *([f"video-crop={picture.as_mpv_crop}"] if picture is not None else [])]
+    return {"options": ",".join(options)} if options else {}
 
 
 def _said_if_refused(error, _result) -> None:
@@ -239,8 +243,10 @@ def _terminate_outside_the_callers_apartment(handle) -> None:
 class _MpvControl:
     _mpv: object
 
-    def __init__(self, moves: Moves | None = None, *, looping: bool = False) -> None:
+    def __init__(self, moves: Moves | None = None, *, looping: bool = False,
+                 zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING) -> None:
         self._gate = CallGate()
+        self._zoom = zoom
         self._frame_rate = 0.0
         self._image_track: bool | None = None
         self._hand_over = OverlayHandOver(add=self._ask_mpv_to_put_up,
@@ -432,7 +438,7 @@ class _MpvControl:
     def load(self, path: Path, start_ms: float | None = None) -> None:
         self._staged = None
         self._begin_the_new_clip(str(path))
-        self._ask("loadfile", url=str(path), **_opening_at(start_ms))
+        self._ask("loadfile", url=str(path), **self._opening(path, start_ms))
         self._clear_the_playlist()
         self._between_files()
 
@@ -442,7 +448,8 @@ class _MpvControl:
         self._ask("loadfile", url=str(path))
         self._clear_the_playlist()
         if self._staged is not None:
-            self._ask("loadfile", url=self._staged, flags="append", **_opening_at(self._staged_at))
+            self._ask("loadfile", url=self._staged, flags="append",
+                      **self._opening(Path(self._staged), self._staged_at))
 
     # mpv's playlist-clear resolves "current" itself; removing by an index read earlier
     # can take the playing entry out from under it.
@@ -457,7 +464,7 @@ class _MpvControl:
         if (str(path), start_ms) == (self._staged, self._staged_at):
             return
         self._clear_the_playlist()
-        self._ask("loadfile", url=str(path), flags="append", **_opening_at(start_ms))
+        self._ask("loadfile", url=str(path), flags="append", **self._opening(path, start_ms))
         self._staged, self._staged_at = str(path), start_ms
 
     @mpv_call()
@@ -476,6 +483,15 @@ class _MpvControl:
         rolled_onto, self._staged = self._staged, None
         self._clear_the_playlist()
         self._begin_the_new_clip(rolled_onto)
+        picture = None if rolled_onto is None else self._zoom.picture(Path(rolled_onto))
+        if picture is not None:
+            self._ask("set", "file-local-options/video-crop", picture.as_mpv_crop)
+
+    def _opening(self, path: Path, start_ms: float | None) -> dict[str, str]:
+        picture = self._zoom.picture(path)
+        if picture is None:
+            self._zoom.measure_later(path)
+        return _opening(start_ms, picture)
 
     def hear_mpv(self, level: str, prefix: str, text: str) -> None:
         unopened = _file_mpv_could_not_open(text.strip())
@@ -698,9 +714,9 @@ class _MpvControl:
 class MpvEngine(_MpvControl):
     def __init__(
         self, wid: int, *, muted: bool = False, loop_file: bool = True, prefetch: bool = False,
-        audio: bool = True,
+        audio: bool = True, zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING,
     ) -> None:
-        super().__init__(looping=loop_file)
+        super().__init__(looping=loop_file, zoom=zoom)
         mpv = _import_mpv()
         self._lost_gpu = LostGpu(self._build_a_new_video_output)
         options = _shared_options(muted=muted, loop_file=loop_file, prefetch=prefetch, audio=audio)

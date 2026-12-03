@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from app_support.black_margins import Picture
 from dealt_moves import DRIFT, Deals
 
 from funestra import audio_outputs, mpv_engine
@@ -1904,3 +1905,75 @@ def test_the_file_asked_for_on_screen_being_gone_is_an_error(caplog):
     ) + _what_mpv_said_was_logged_at(
         caplog, control, "stream", "Failed to open made-up-gone.png.",
     ) == [logging.ERROR, logging.ERROR]
+
+
+class _KnownPictures:
+    def __init__(self, pictures: dict[str, Picture] | None = None) -> None:
+        self.pictures = pictures or {}
+        self.asked_to_measure: list[Path] = []
+
+    def picture(self, video: Path) -> Picture | None:
+        return self.pictures.get(str(video))
+
+    def measure_later(self, video: Path, then=None) -> None:
+        self.asked_to_measure.append(video)
+
+
+PILLARBOXED = Picture(1440, 1080, 240, 0)
+
+
+class ZoomingControl(Control):
+    def __init__(self, mpv, zoom: _KnownPictures) -> None:
+        _MpvControl.__init__(self, Deals(CREEP), zoom=zoom)
+        self.now = 0.0
+        self._adopt(mpv)
+
+
+def test_a_clip_whose_black_margins_are_known_opens_zoomed_past_them():
+    mpv = FakeMpv(pos=0, count=1)
+    control = ZoomingControl(mpv, _KnownPictures({"made-up-one.mp4": PILLARBOXED}))
+
+    control.load(Path("made-up-one.mp4"), start_ms=2_500)
+
+    assert mpv.places == [("made-up-one.mp4", "start=2.5,video-crop=1440x1080+240+0")]
+
+
+def test_a_staged_clip_whose_black_margins_are_known_is_staged_zoomed_past_them():
+    mpv = FakeMpv(pos=0, count=1)
+    control = ZoomingControl(mpv, _KnownPictures({"made-up-two.mp4": PILLARBOXED}))
+
+    control.stage_next(Path("made-up-two.mp4"))
+
+    assert mpv.places == [("made-up-two.mp4", "video-crop=1440x1080+240+0")]
+
+
+def test_a_clip_never_measured_opens_as_it_is_and_is_measured_for_next_time():
+    mpv = FakeMpv(pos=0, count=1)
+    zoom = _KnownPictures()
+    control = ZoomingControl(mpv, zoom)
+
+    control.load(Path("made-up-one.mp4"))
+    control.stage_next(Path("made-up-two.mp4"))
+
+    assert mpv.places == []
+    assert zoom.asked_to_measure == [Path("made-up-one.mp4"), Path("made-up-two.mp4")]
+
+
+def test_a_staged_clip_measured_while_it_waited_is_zoomed_as_it_starts():
+    mpv = FakeMpv(pos=1, count=2)
+    zoom = _KnownPictures()
+    control = ZoomingControl(mpv, zoom)
+    control.stage_next(Path("made-up-two.mp4"))
+    zoom.pictures["made-up-two.mp4"] = PILLARBOXED
+
+    control.settle_on_the_next()
+
+    assert getattr(mpv, "file_local_options/video_crop") == "1440x1080+240+0"
+
+
+def test_an_engine_told_nothing_of_black_margins_zooms_nothing():
+    mpv = FakeMpv(pos=0, count=1)
+
+    Control(mpv).load(Path("made-up-one.mp4"))
+
+    assert mpv.places == []
