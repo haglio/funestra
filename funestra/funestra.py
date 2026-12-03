@@ -312,7 +312,8 @@ class Funestra:
     @classmethod
     def on_window(cls, wid: int, setup: FunestraSetup) -> Funestra:
         return cls(
-            MpvEngine(wid, muted=setup.muted, loop_file=False, prefetch=True, audio=setup.audible),
+            MpvEngine(wid, muted=setup.muted, loop_file=False, prefetch=True, audio=setup.audible,
+                      zoom=setup.zoom),
             setup._replace(tcode=osr2_line(setup.channels), off_the_loop=BehindTheLoop(),
                            window=int(wid)))
 

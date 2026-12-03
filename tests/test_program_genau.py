@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from app_support.black_margins import Picture
 
 from funestra.flick_list import RELOAD_FLICKS
 from funestra.flick_overlay import BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID
@@ -18,12 +19,23 @@ from funestra.program.genau_here import kino_and_genau
 from funestra.program.genau_launch import GenauLaunch
 from funestra.satellite_hud import HudModel, hud_text
 from funestra.testing import FakeEngine, every_thread_now_but_the_ones_that_run_for_good
+from funestra.zoom_to_fit import ZOOMS_NOTHING
 
 VIEWPORT = (320, 240)
+PILLARBOXED = Picture(1440, 1080, 240, 0)
+
+
+class _KnownMargins:
+    def __init__(self, pictures: dict[Path, Picture]) -> None:
+        self.pictures = pictures
+
+    def picture_now(self, video: Path) -> Picture | None:
+        return self.pictures.get(video)
 
 
 class Standalone:
-    def __init__(self, tmp_path: Path, *, hud: bool = False, playing: int = 3) -> None:
+    def __init__(self, tmp_path: Path, *, hud: bool = False, playing: int = 3, zoom=ZOOMS_NOTHING) -> None:
+        self.decoded: list[tuple[Path, Picture | None]] = []
         self.command = tmp_path / "cmd.txt"
         self.playlist = tmp_path / "playlist.tsv"
         self.status = tmp_path / "status.txt"
@@ -39,11 +51,15 @@ class Standalone:
             channels=Channels(command=self.command, playlist=self.playlist, status=self.status,
                               **self._huds(tmp_path) if hud else {}),
             playlist=read_playlist(self.playlist),
-            users=kino_and_genau(launch, notice=None, seams=EngineSeams(
-                decode=lambda _path: [np.zeros((8, 16, 3), dtype=np.uint8)] * 4,
+            users=kino_and_genau(launch, notice=None, zoom=zoom, seams=EngineSeams(
+                decode=self._decode,
                 frame_rate=lambda _flick: 30.0,
                 start_thread=every_thread_now_but_the_ones_that_run_for_good,
                 off_the_loop=AtOnce))))
+
+    def _decode(self, path: Path, picture: Picture | None = None) -> list[np.ndarray]:
+        self.decoded.append((path, picture))
+        return [np.zeros((8, 16, 3), dtype=np.uint8)] * 4
 
     @staticmethod
     def _huds(tmp_path: Path) -> dict[str, Path]:
@@ -86,6 +102,16 @@ def test_show_genau_puts_genaus_frame_over_the_window(tmp_path):
 
     assert standalone.funestra.showing == MainMode.GENAU
     assert standalone.genaus_frame_is_up
+
+
+def test_genau_decodes_each_flick_as_the_picture_inside_the_black_margins_drawn_into_it(tmp_path):
+    alpha = Path("C:/example/flicks/alpha.mp4")
+    standalone = Standalone(tmp_path, zoom=_KnownMargins({alpha: PILLARBOXED}))
+    standalone.write_flicks("alpha")
+
+    standalone.send(RELOAD_FLICKS, "SHOW genau")
+
+    assert (alpha, PILLARBOXED) in standalone.decoded
 
 
 def test_show_kino_takes_genaus_frame_down_and_finds_the_list_where_it_was_left(tmp_path):

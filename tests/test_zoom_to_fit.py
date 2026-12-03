@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from app_support.black_margins import Picture
+
+from funestra.zoom_to_fit import RECORD_NAME, ZOOMS_NOTHING, ZoomToFit, zoom_for_the_library
+
+PILLARBOXED = Picture(1440, 1080, 240, 0)
+
+
+class _Measures:
+    def __init__(self, picture: Picture | None = PILLARBOXED) -> None:
+        self.picture = picture
+        self.measured: list[Path] = []
+
+    def __call__(self, video: Path) -> Picture | None:
+        self.measured.append(video)
+        return self.picture
+
+
+def _at_once(*, target, args=(), name=None):
+    target(*args)
+
+
+def _video(tmp_path: Path, name: str = "scene.mp4", size: int = 10) -> Path:
+    video = tmp_path / name
+    video.write_bytes(b"x" * size)
+    return video
+
+
+def _zoom(tmp_path: Path, measure=None, **kwargs) -> ZoomToFit:
+    return ZoomToFit(tmp_path / "app_data" / RECORD_NAME, measure=measure or _Measures(),
+                     start_thread=kwargs.pop("start_thread", _at_once), **kwargs)
+
+
+class TestWhatIsKnown:
+    def test_a_video_never_measured_has_no_picture_yet(self, tmp_path):
+        assert _zoom(tmp_path).picture(_video(tmp_path)) is None
+
+    def test_a_measured_video_is_known_to_every_funestra_after(self, tmp_path):
+        video = _video(tmp_path)
+        _zoom(tmp_path).measure_later(video)
+
+        assert _zoom(tmp_path).picture(video) == PILLARBOXED, "the record is shared through the library"
+
+    def test_a_video_changed_since_it_was_measured_is_measured_again(self, tmp_path):
+        measures = _Measures()
+        video = _video(tmp_path)
+        zoom = _zoom(tmp_path, measures)
+        zoom.measure_later(video)
+
+        _video(tmp_path, size=20)
+        assert zoom.picture(video) is None
+        zoom.measure_later(video)
+        assert measures.measured == [video, video]
+
+    def test_a_video_with_no_margins_is_measured_once(self, tmp_path):
+        measures = _Measures(None)
+        video = _video(tmp_path)
+        zoom = _zoom(tmp_path, measures)
+
+        zoom.measure_later(video)
+        zoom.measure_later(video)
+
+        assert zoom.picture(video) is None
+        assert measures.measured == [video]
+
+    def test_a_video_gone_from_disk_is_not_measured(self, tmp_path):
+        measures = _Measures()
+
+        _zoom(tmp_path, measures).measure_later(tmp_path / "gone.mp4")
+
+        assert measures.measured == []
+
+    def test_an_image_is_never_measured(self, tmp_path):
+        measures = _Measures()
+
+        _zoom(tmp_path, measures).measure_later(_video(tmp_path, "still.png"))
+
+        assert measures.measured == []
+
+    def test_a_video_the_host_leaves_alone_is_never_measured_or_zoomed(self, tmp_path):
+        measures = _Measures()
+        video = _video(tmp_path, "scene_180.mp4")
+        _zoom(tmp_path, measures).measure_later(video)
+
+        left_alone = _zoom(tmp_path, measures, leaves_alone=lambda path: "_180" in path.name)
+        left_alone.measure_later(video)
+
+        assert left_alone.picture(video) is None
+        assert left_alone.picture_now(video) is None
+        assert measures.measured == [video]
+
+    def test_a_record_that_cannot_be_read_counts_as_nothing_measured(self, tmp_path):
+        zoom = _zoom(tmp_path)
+        (tmp_path / "app_data").mkdir()
+        (tmp_path / "app_data" / RECORD_NAME).write_text("not json", encoding="utf-8")
+
+        assert zoom.picture(_video(tmp_path)) is None
+
+
+class TestMeasuring:
+    def test_measuring_runs_off_the_callers_thread(self, tmp_path):
+        started = []
+        zoom = _zoom(tmp_path, start_thread=lambda **kwargs: started.append(kwargs))
+
+        zoom.measure_later(_video(tmp_path))
+
+        assert len(started) == 1
+
+    def test_a_video_already_waiting_to_be_measured_is_not_asked_for_twice(self, tmp_path):
+        started = []
+        zoom = _zoom(tmp_path, start_thread=lambda **kwargs: started.append(kwargs))
+        video = _video(tmp_path)
+
+        zoom.measure_later(video)
+        zoom.measure_later(video)
+
+        assert len(started) == 1
+
+    def test_the_caller_hears_the_picture_once_it_is_measured(self, tmp_path):
+        heard = []
+        video = _video(tmp_path)
+
+        _zoom(tmp_path).measure_later(video, then=lambda path, picture: heard.append((path, picture)))
+
+        assert heard == [(video, PILLARBOXED)]
+
+    def test_picture_now_measures_on_the_callers_thread_and_keeps_it(self, tmp_path):
+        measures = _Measures()
+        video = _video(tmp_path)
+        zoom = _zoom(tmp_path, measures, start_thread=lambda **kwargs: None)
+
+        assert zoom.picture_now(video) == PILLARBOXED
+        assert zoom.picture_now(video) == PILLARBOXED
+        assert measures.measured == [video]
+
+
+def test_the_record_lives_in_the_librarys_app_data_for_funestra(tmp_path):
+    zoom = zoom_for_the_library(tmp_path, measure=_Measures(), start_thread=_at_once)
+
+    zoom.picture_now(_video(tmp_path))
+
+    assert (tmp_path / "app_data" / "funestra" / RECORD_NAME).is_file()
+
+
+def test_a_computer_with_no_library_zooms_nothing():
+    assert zoom_for_the_library(None) is ZOOMS_NOTHING
+
+
+def test_a_record_written_keeps_what_another_funestra_wrote_meanwhile(tmp_path):
+    first, second = _video(tmp_path, "one.mp4"), _video(tmp_path, "two.mp4")
+    one_funestra, another = _zoom(tmp_path), _zoom(tmp_path)
+    one_funestra.picture(first)
+
+    another.measure_later(first)
+    one_funestra.measure_later(second)
+
+    assert _zoom(tmp_path).picture(first) == PILLARBOXED
+    assert _zoom(tmp_path).picture(second) == PILLARBOXED
+
+
+def test_a_video_redated_since_it_was_measured_is_measured_again(tmp_path):
+    video = _video(tmp_path)
+    _zoom(tmp_path).measure_later(video)
+
+    os.utime(video, ns=(1, 1))
+
+    assert _zoom(tmp_path).picture(video) is None

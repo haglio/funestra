@@ -8,8 +8,10 @@ from functools import partial
 from pathlib import Path
 
 import pygame
+from app_support.haglio_settings import the_computers_library
 from app_support.logging_utils import install_exception_logging
 from app_support.processes import is_running
+from app_support.vr_videos import is_vr_video
 from app_support.win32 import set_app_user_model_id
 
 from ..channel_manifest import EVERY_CHANNEL, channel_flag, channels_from_args
@@ -18,6 +20,7 @@ from ..funestra_priority import ahead_on_the_processor
 from ..funestra_setup import FunestraSetup
 from ..funestra_verbs import QUIT
 from ..playlist import PlaylistItem, read_playlist
+from ..zoom_to_fit import ZoomsNothing, ZoomToFit, zoom_for_the_library
 from .asks import tell_the_app_a_key, tell_the_app_it_came_forward
 from .cli import build_parser, resolve_playlist
 from .genau_launch import GenauLaunch, genau_from_args
@@ -111,17 +114,19 @@ class _EndsWithItsApp:
             self._funestra.apply(QUIT)
 
 
-def _kino_and_genau(launch: GenauLaunch | None, notice: Path | None) -> Users | None:
+def _kino_and_genau(launch: GenauLaunch | None, notice: Path | None,
+                    zoom: ZoomToFit | ZoomsNothing) -> Users | None:
     if launch is None:
         return None
     from .genau_here import kino_and_genau  # noqa: PLC0415
 
-    return kino_and_genau(launch, notice=notice)
+    return kino_and_genau(launch, notice=notice, zoom=zoom)
 
 
 def _run(args, playlist: list[PlaylistItem], *, channels: Sequence[str] = EVERY_CHANNEL,
          silent: bool = False, claim_identity=set_app_user_model_id,
-         host_is_running: Callable[[int], bool] = is_running) -> int:
+         host_is_running: Callable[[int], bool] = is_running,
+         library: Callable[[], Path | None] = the_computers_library) -> int:
     placement = WindowPlacement.from_args(args)
     files = Channels(**channels_from_args(args, channels))
     genau = genau_from_args(args)
@@ -133,11 +138,13 @@ def _run(args, playlist: list[PlaylistItem], *, channels: Sequence[str] = EVERY_
         pygame.quit()
         return 0
     logger.info("Funestra playing %d item(s)", len(playlist))
+    zoom = zoom_for_the_library(library(), leaves_alone=partial(is_vr_video, vr_dirs=args.vr_folder))
     funestra = Funestra.on_window(window, FunestraSetup(
         channels=files, playlist=playlist,
         audible=not (silent or args.no_audio), tiles=placement.tiles,
         window_verbs=WindowVerbs(pygame),
-        users=_kino_and_genau(genau, files.notice),
+        users=_kino_and_genau(genau, files.notice, zoom),
+        zoom=zoom,
     ))
     window_input = Input(
         funestra,

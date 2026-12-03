@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pygame
 import pytest
+from app_support.black_margins import Picture
 from PIL import Image
 
 import funestra.program.app as program_app
@@ -20,6 +21,7 @@ from funestra.playlist import PlaylistItem, write_playlist
 from funestra.program.app import _run
 from funestra.program.cli import build_parser, resolve_playlist
 from funestra.program.window_verbs import WindowVerbs
+from funestra.zoom_to_fit import ZOOMS_NOTHING, zoom_for_the_library
 
 WINDOW = (640, 480)
 
@@ -127,6 +129,9 @@ def _loop_args(tmp_path: Path, playlist: list[Path], *, no_audio: bool = False,
     return build_parser().parse_args(argv)
 
 
+PILLARBOXED = Picture(1440, 1080, 240, 0)
+
+
 def _videos(tmp_path: Path, *names: str) -> list[Path]:
     out = []
     for name in names:
@@ -139,6 +144,7 @@ def _videos(tmp_path: Path, *names: str) -> list[Path]:
 def _run_loop(tmp_path: Path, args, *, fake=None, passes: int = 1, claim_identity=None,
               wear_button=lambda *_worn: None, before_the_window=lambda: None, **how):
     fake = fake or _FakePygame()
+    how.setdefault("library", lambda: None)
     opens = _OpensAFunestra(_FakeFunestra(passes=passes))
     with patch("funestra.program.app.pygame", fake), \
          patch("funestra.program.app.before_the_window_exists", before_the_window), \
@@ -176,6 +182,29 @@ def test_the_funestra_is_opened_on_the_window_with_what_the_launch_hands_it(tmp_
         tiles=False,
         window_verbs=None,
     )
+
+
+def test_it_zooms_past_black_margins_recorded_in_the_computers_library(tmp_path):
+    flat, vr = _videos(tmp_path, "scene", "room")[0], tmp_path / "vr" / "room.mp4"
+    vr.parent.mkdir()
+    vr.write_bytes(b"")
+    args = _loop_args(tmp_path, [flat], vr_folder=str(vr.parent))
+    for video in (flat, vr):
+        zoom_for_the_library(tmp_path, measure=lambda _video: PILLARBOXED).picture_now(video)
+
+    _code, opens, _fake = _run_loop(tmp_path, args, library=lambda: tmp_path)
+
+    zoom = opens.asked[1].zoom
+    assert zoom.picture(flat) == PILLARBOXED
+    assert zoom.picture(vr) is None, "a VR video fills the headset's view as it was made"
+
+
+def test_on_a_computer_with_no_library_it_zooms_nothing(tmp_path):
+    args = _loop_args(tmp_path, _videos(tmp_path, "v0"))
+
+    _code, opens, _fake = _run_loop(tmp_path, args, library=lambda: None)
+
+    assert opens.asked[1].zoom is ZOOMS_NOTHING
 
 
 def test_launched_with_genaus_files_it_opens_with_kino_first_and_genau_beside_it(tmp_path):

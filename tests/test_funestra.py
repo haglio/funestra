@@ -57,6 +57,7 @@ from funestra.volume import (
     VolumeHud,
     volume_control_xy,
 )
+from funestra.zoom_to_fit import ZOOMS_NOTHING
 
 WINDOW = (640, 480)
 
@@ -990,9 +991,22 @@ def test_on_a_window_the_way_of_playing_is_mpv_opened_on_that_window(tmp_path):
                 channels=channels,
                 playlist=read_playlist(channels.playlist)))
 
-    mpv.assert_called_once_with(4242, muted=True, loop_file=False, prefetch=True, audio=True)
+    mpv.assert_called_once_with(4242, muted=True, loop_file=False, prefetch=True, audio=True,
+                                zoom=ZOOMS_NOTHING)
     funestra.close()
     assert funestra.playback.current_video == videos[0]
+
+
+def test_on_a_window_mpv_zooms_past_black_margins_the_way_the_app_says(tmp_path):
+    channels = _channels(tmp_path, [str(video) for video in _videos(tmp_path, "v0")])
+    zoom = object()
+
+    with patch("funestra.funestra.MpvEngine", return_value=FakeEngine()) as mpv:
+        funestra = Funestra.on_window(4242, FunestraSetup(
+            channels=channels, playlist=read_playlist(channels.playlist), zoom=zoom))
+    funestra.close()
+
+    assert mpv.call_args.kwargs["zoom"] is zoom
 
 
 def test_on_a_window_its_status_names_that_window_so_an_app_can_stack_beside_it(tmp_path):
@@ -1652,7 +1666,8 @@ def test_on_a_window_the_way_of_playing_can_be_heard(tmp_path):
                 muted=False))
     funestra.close()
 
-    mpv.assert_called_once_with(4242, muted=False, loop_file=False, prefetch=True, audio=True)
+    mpv.assert_called_once_with(4242, muted=False, loop_file=False, prefetch=True, audio=True,
+                                zoom=ZOOMS_NOTHING)
 
 
 def test_on_a_window_that_can_never_be_heard_the_way_of_playing_takes_no_sound(tmp_path):
@@ -1667,7 +1682,8 @@ def test_on_a_window_that_can_never_be_heard_the_way_of_playing_takes_no_sound(t
                 audible=False))
     funestra.close()
 
-    mpv.assert_called_once_with(4242, muted=True, loop_file=False, prefetch=True, audio=False)
+    mpv.assert_called_once_with(4242, muted=True, loop_file=False, prefetch=True, audio=False,
+                                zoom=ZOOMS_NOTHING)
 
 
 def test_a_window_told_to_fall_silent_mutes_its_engine_and_its_volume_control(tmp_path):
