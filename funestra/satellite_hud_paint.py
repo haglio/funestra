@@ -136,7 +136,7 @@ SHADOW_STEP = 2
 MOST_SHADOWS = 2
 
 
-def other_versions_of(model: HudModel) -> int:
+def _versions_beside_the_one_playing(model: HudModel) -> int:
     return model.facts.other_versions if model.facts is not None else 0
 
 
@@ -154,6 +154,8 @@ def grayed(picture: Image.Image) -> Image.Image:
     gray = picture.convert("LA").convert("RGBA")
     gray.putalpha(picture.getchannel("A"))
     return gray
+
+
 _BORDER_W = 2
 _COUNT_LINE_H = 11
 
@@ -735,7 +737,7 @@ class HudRenderer:
         for place, thumb, bright in drawn:
             thumbnails[place] = thumbnail_rect(place, thumb.size)
             if bright:
-                draw_version_shadows(image, thumbnails[place], other_versions_of(model))
+                draw_version_shadows(image, thumbnails[place], _versions_beside_the_one_playing(model))
             shown = thumb
             if not bright:
                 shown = thumb.copy()
