@@ -13,7 +13,7 @@ import pytest
 from app_support import haglio_settings
 
 from funestra import genau_engine
-from funestra.flick_folder import scan_flicks
+from funestra.flick_folder import move_to_trash, scan_flicks
 from funestra.genau import Genau, GenauOutputs, NarrowSaying, Opening
 from funestra.genau_engine import EngineSeams, GenauChannels
 from funestra.genau_refresh import SEND_THREAD
@@ -38,8 +38,8 @@ class FolderTrash:
         self.folder = folder
         self.went_to: list[tuple[Path, Path]] = []
 
-    def folder_for(self, _flick: Path) -> Path:
-        return self.folder
+    def take(self, flick: Path) -> Path | None:
+        return move_to_trash(flick, self.folder)
 
     def went(self, flick: Path, landed: Path) -> None:
         self.went_to.append((flick, landed))
