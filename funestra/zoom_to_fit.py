@@ -6,26 +6,16 @@ from functools import partial
 from pathlib import Path
 
 from app_support.black_margins import Picture, picture_of
-from app_support.json_store import locked_update, read_json_or_empty
+from app_support.measured_margins import RECORD_NAME, MeasuredMargins
 from app_support.threading_utils import start_daemon_thread
 from app_support.video_ids import VIDEO_SUFFIXES
 from app_support.vr_videos import is_vr_video
-
-RECORD_NAME = "black_margins.json"
 
 Heard = Callable[[Path, Picture | None], None]
 
 
 def _leaves_nothing_alone(_video: Path) -> bool:
     return False
-
-
-def _stamp(video: Path) -> list[int] | None:
-    try:
-        stat = video.stat()
-    except OSError:
-        return None
-    return [stat.st_size, stat.st_mtime_ns]
 
 
 class ZoomsNothing:
@@ -46,8 +36,7 @@ class ZoomToFit:
     def __init__(self, record: Path, *, measure: Callable[[Path], Picture | None] = picture_of,
                  leaves_alone: Callable[[Path], bool] = _leaves_nothing_alone,
                  start_thread: Callable = start_daemon_thread) -> None:
-        self._record = record
-        self._measure = measure
+        self._margins = MeasuredMargins(record, measure=measure)
         self._leaves_alone = leaves_alone
         self._start_thread = start_thread
         self._lock = threading.Lock()
@@ -61,7 +50,7 @@ class ZoomToFit:
         known, picture = self._recorded(video)
         if known or not self._worth_measuring(video):
             return picture
-        return self._measure_and_record(video)
+        return self._margins.measure(video)
 
     def measure_later(self, video: Path, then: Heard | None = None) -> None:
         if not self._worth_measuring(video) or self._recorded(video)[0]:
@@ -77,16 +66,12 @@ class ZoomToFit:
 
     def _worth_measuring(self, video: Path) -> bool:
         return (Path(video).suffix.lower() in VIDEO_SUFFIXES and not self._leaves_alone(Path(video))
-                and _stamp(video) is not None)
+                and self._margins.on_disk(Path(video)))
 
     def _recorded(self, video: Path) -> tuple[bool, Picture | None]:
         if self._leaves_alone(Path(video)):
             return False, None
-        entry = read_json_or_empty(self._record).get(str(video))
-        if not isinstance(entry, dict) or entry.get("stamp") != _stamp(video):
-            return False, None
-        picture = entry.get("picture")
-        return True, None if picture is None else Picture(*picture)
+        return self._margins.known(video)
 
     def _measure_what_waits(self) -> None:
         while True:
@@ -95,23 +80,12 @@ class ZoomToFit:
                     self._measuring = False
                     return
                 video = next(iter(self._waiting))
-            picture = self._measure_and_record(video)
+            picture = self._margins.measure(video)
             with self._lock:
                 heard = self._waiting.pop(video)
             for then in heard:
                 if then is not None:
                     then(video, picture)
-
-    def _measure_and_record(self, video: Path) -> Picture | None:
-        stamp = _stamp(video)
-        picture = self._measure(video)
-
-        def add(record: dict) -> dict:
-            record[str(video)] = {"stamp": stamp, "picture": None if picture is None else list(picture)}
-            return record
-
-        locked_update(self._record, add)
-        return picture
 
 
 def zoom_for_the_library(library: Path | None, **how) -> ZoomToFit | ZoomsNothing:
