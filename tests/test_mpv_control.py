@@ -1999,6 +1999,18 @@ def test_a_staged_clip_measured_while_it_waited_is_zoomed_as_it_starts():
     assert getattr(mpv, "file_local_options/video_crop") == "1440x1080+240+0"
 
 
+def test_a_clip_coming_back_from_a_frame_put_over_it_comes_back_zoomed_past_its_black_margins():
+    mpv = FakeMpv(pos=0, count=1)
+    control = ZoomingControl(mpv, _KnownPictures({"made-up-one.mp4": PILLARBOXED}))
+    control.load(Path("made-up-one.mp4"))
+    control.swap_image(Path("made-up-frame.png"))
+    mpv.places.clear()
+
+    control.swap_image(Path("made-up-one.mp4"))
+
+    assert mpv.places == [("made-up-one.mp4", "video-crop=1440x1080+240+0")]
+
+
 def test_an_engine_told_nothing_of_black_margins_zooms_nothing():
     mpv = FakeMpv(pos=0, count=1)
 

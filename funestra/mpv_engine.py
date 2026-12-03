@@ -455,7 +455,7 @@ class _MpvControl:
     @mpv_call()
     def swap_image(self, path: Path) -> None:
         self._on_the_clock = str(path)
-        self._ask("loadfile", url=str(path))
+        self._ask("loadfile", url=str(path), **self._opening(path, None))
         self._clear_the_playlist()
         if self._staged is not None:
             self._ask("loadfile", url=self._staged, flags="append",
