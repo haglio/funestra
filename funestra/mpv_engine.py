@@ -166,6 +166,7 @@ _WHAT_HOLDS_A_VIDEO_STILL = ("pause", "core-idle", "paused-for-cache", "seeking"
 # mpv_event_id in mpv's client.h.
 _MPV_EVENT_START_FILE = 6
 _MPV_EVENT_FILE_LOADED = 8
+_MPV_EVENT_PLAYBACK_RESTART = 21
 
 
 _APTTYPEQUALIFIER_IMPLICIT_MTA = 1
@@ -267,6 +268,7 @@ class _MpvControl:
         self._staged: str | None = None
         self._staged_at: float | None = None
         self._staged_file: Path | None = None
+        self._asked_to_show: tuple[str, float] | None = None
         self._video_dims = (0, 0)
         self._source_dims = (0, 0)
         self._source_dims_of: str | None = None
@@ -336,6 +338,14 @@ class _MpvControl:
             self._between_files()
         elif kind == _MPV_EVENT_FILE_LOADED:
             self._read_the_length_of_the_file_just_loaded()
+        elif kind == _MPV_EVENT_PLAYBACK_RESTART:
+            self._say_how_long_the_item_took_to_show()
+
+    def _say_how_long_the_item_took_to_show(self) -> None:
+        asked, self._asked_to_show = self._asked_to_show, None
+        if asked is not None:
+            kind, at = asked
+            logger.info("A %s file showed %d ms after it was asked for", kind, round((self._now() - at) * 1000))
 
     def _between_files(self) -> None:
         self._position_s = self._duration_s = 0.0
@@ -451,6 +461,7 @@ class _MpvControl:
     @mpv_call()
     def load(self, path: Path, start_ms: float | None = None) -> None:
         self._staged = None
+        self._asked_to_show = (Path(path).suffix, self._now())
         handed = self._playable(path)
         self._begin_the_new_clip(handed)
         self._ask("loadfile", url=handed, **self._opening(path, start_ms))
