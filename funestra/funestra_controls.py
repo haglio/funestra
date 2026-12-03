@@ -27,6 +27,8 @@ from .funestra_verbs import (
     PREV_VERSION,
     QUIT,
     RELOAD_PLAYLIST,
+    SCRUB_DONE,
+    SCRUB_TO,
     SEEK_BACK,
     SEEK_FWD,
     SET_FILL_HEIGHT,
@@ -42,6 +44,7 @@ from .funestra_verbs import (
     TOGGLE_LOCK,
     TRASH,
     pace_seconds,
+    scrub_aimed,
     version_items,
 )
 from .playback import Playback
@@ -62,6 +65,7 @@ class FunestraControls:
     show: Callable[[str], bool] | None = None
     funscript_jumps: Any = None
     fill_height: Callable[[bool], None] | None = None
+    scrub: Any = None
 
 
 Act = Callable[[FunestraControls, str], bool]
@@ -79,6 +83,21 @@ def _seeker(delta_ms: int) -> Act:
         controls.playback.seek_by(delta_ms)
         return True
     return act
+
+
+def _scrub_to(controls: FunestraControls, value: str) -> bool:
+    aimed = scrub_aimed(value)
+    if aimed is None:
+        return False
+    ms, video = aimed
+    if video == controls.playback.showing:
+        controls.scrub.to(ms)
+    return True
+
+
+def _scrub_done(controls: FunestraControls, _value: str) -> bool:
+    controls.scrub.let_go()
+    return True
 
 
 def _aimed_at(value: str) -> PlaylistItem | None:
@@ -246,6 +265,11 @@ CONTROLS: tuple[Control, ...] = (
     Control(
         name="playhead",
         verbs=(Verb(SEEK_FWD, _seeker(SEEK_STEP_MS)), Verb(SEEK_BACK, _seeker(-SEEK_STEP_MS))),
+    ),
+    Control(
+        name="scrub",
+        needs=("scrub",),
+        verbs=(Verb(SCRUB_TO, _scrub_to, takes_a_value=True), Verb(SCRUB_DONE, _scrub_done)),
     ),
     Control(
         name="lock",

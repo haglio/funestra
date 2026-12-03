@@ -52,6 +52,7 @@ from .pointer import OMNIPAUSE_TOGGLE, PRESSED_AGAIN, Pointer
 from .radio import Radio, RadioFile, radio_file_for
 from .runs_here import RunsHere, User
 from .satellite_hud import HudModel
+from .scrub_hold import ScrubHold
 from .scrubber import Heatmap
 from .session_quit import quit_gesture
 from .status import StatusWriter
@@ -127,9 +128,6 @@ class Funestra:
         self._hud_surface = setup.hud_surface
         self._off_the_loop = setup.off_the_loop
         self._stop = threading.Event()
-        self._paused_before_the_scrub: bool | None = None
-        self._sought_this_pass = False
-        self._seek_owed: float | None = None
         paused_flag = (None if channels.paused is None
                        else PausedFlag(channels.paused, now_ns=setup.file_clock_ns))
         self._paused_told = None if paused_flag is None else paused_flag.read()
@@ -151,6 +149,7 @@ class Funestra:
             paused_at_the_start=self._paused_told).read)
         self._drive_gate = DriveGate(self.playback)
         self._row = ItemsRow(self.playback, engine)
+        self._scrub = ScrubHold(self.playback)
         self._volume = setup.volume_on(engine)
         self._radio = setup.radio if setup.radio is not None else self._radio_beside(channels)
         self._hud = self._hud_for(channels, setup.hud_surface or engine, setup.hud)
@@ -171,6 +170,7 @@ class Funestra:
             self.playback, stop_event=self._stop,
             reload_playlist=None if self._follower is None else self._follower.read_now,
             volume=self._volume, show=self._runs_here.show, fill_height=self._fill_height,
+            scrub=self._scrub,
             funscript_jumps=FunscriptJumps(self.playback, MessageWriter(channels.notice)))
         self._item_said: tuple | None = None
         self._status = (
@@ -282,31 +282,13 @@ class Funestra:
         if frame is not None:
             frame.seek_time(ms)
             return
-        if self._sought_this_pass:
-            self._seek_owed = ms
-            return
-        self._sought_this_pass = True
-        self._row.seek_along_the_track(ms)
-
-    def _seek_where_the_scrubber_was_last_dragged(self) -> None:
-        self._sought_this_pass = False
-        owed, self._seek_owed = self._seek_owed, None
-        if owed is not None:
-            self._seek_along_the_track(owed)
-
-    def _seek_what_is_owed_before_the_video_plays_on(self) -> None:
-        owed, self._seek_owed = self._seek_owed, None
-        if owed is not None:
-            self._row.seek_along_the_track(owed)
+        self._scrub.seek(partial(self._row.seek_along_the_track, ms))
 
     def _hold_for_a_scrub(self, held: bool) -> None:
         if held:
-            self._paused_before_the_scrub = self.playback.is_paused
-            self.playback.set_paused(True)
-            return
-        self._seek_what_is_owed_before_the_video_plays_on()
-        paused, self._paused_before_the_scrub = self._paused_before_the_scrub, None
-        self.playback.set_paused(bool(paused))
+            self._scrub.hold()
+        else:
+            self._scrub.let_go()
 
     def _seek_round_the_dial(self, turn: float) -> None:
         frame = self._front.own_frame()
@@ -404,7 +386,7 @@ class Funestra:
         record.lap("the pointer and keys")
         self._off_the_loop.deliver()
         record.lap("what came back from behind the loop")
-        self._seek_where_the_scrubber_was_last_dragged()
+        self._scrub.next_pass()
         record.lap("the scrubber's owed seek")
         self._hear_what_it_is_told(record.lap)
         self._runs_here.tick()
@@ -456,17 +438,13 @@ class Funestra:
                 and self._front.own_frame() is None)
 
     def _what_holds_it(self) -> str:
-        if self._paused_before_the_scrub is not None:
+        if self._scrub.held:
             return "the scrubber is held, which keeps it paused"
         return f"mpv says {self._engine.what_mpv_says}"
 
     def _hold_to_the_paused_flag(self) -> None:
-        if self._paused_told is None:
-            return
-        if self._paused_before_the_scrub is None:
-            self.playback.set_paused(self._paused_told)
-        else:
-            self._paused_before_the_scrub = self._paused_told
+        if self._paused_told is not None:
+            self._scrub.told_to_pause(self._paused_told)
 
     def close(self) -> None:
         self._runs_here.close()
