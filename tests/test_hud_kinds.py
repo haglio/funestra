@@ -718,6 +718,16 @@ class TestLayout:
         assert (portrait.dim, landscape.dim) == (True, False)
         assert portrait.tooltip.endswith("(a portrait video already fills it)")
 
+    def test_filling_the_height_is_named_by_the_app_and_says_its_picture_is_portrait_shaped(self):
+        on = _button(_main_facts(fills_height=True, fill_height_name="zeta zoom"), FILL_HEIGHT_COMMAND)
+        off = _button(_main_facts(fill_height_name="zeta zoom"), FILL_HEIGHT_COMMAND)
+
+        assert (on.tooltip, off.tooltip) == (
+            "Zeta zoom is on — a landscape video here takes most of the secondary monitor in a "
+            "portrait shape, its sides cut off equally",
+            "Zeta zoom — a landscape video here takes most of the secondary monitor in a "
+            "portrait shape, its sides cut off equally")
+
     def test_filling_the_height_is_there_in_genau_too(self):
         assert FILL_HEIGHT_COMMAND in _placed(_main_facts(main_mode=MainMode.GENAU))
 
