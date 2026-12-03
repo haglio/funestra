@@ -83,7 +83,8 @@ _MINUS, _PLUS = shared_icon("minus"), shared_icon("plus")
 
 def _main_facts(**over) -> HudFacts:
     return HudFacts(**{"funestra": "main", "flick_one": "pip", "flick_many": "pips",
-                       "locked": True, "crowned": True, "has_osr2": True, **over})
+                       "locked": True, "crowned": True, "has_osr2": True,
+                       "fill_height_name": "fill height", **over})
 
 
 def main_hud_rows(facts: HudFacts, *, in_vr: bool = False) -> tuple[tuple[Button, ...], ...]:
@@ -727,6 +728,9 @@ class TestLayout:
             "portrait shape, its sides cut off equally",
             "Zeta zoom — a landscape video here takes most of the secondary monitor in a "
             "portrait shape, its sides cut off equally")
+
+    def test_a_main_funestra_whose_app_names_no_fill_shows_no_fill_button(self):
+        assert FILL_HEIGHT_COMMAND not in _placed(_main_facts(fill_height_name=None))
 
     def test_filling_the_height_is_there_in_genau_too(self):
         assert FILL_HEIGHT_COMMAND in _placed(_main_facts(main_mode=MainMode.GENAU))

@@ -96,7 +96,7 @@ class HudFacts:
     in_vr: bool = False
     crowned: bool = False
     fills_height: bool = False
-    fill_height_name: str = "fill height"
+    fill_height_name: str | None = None
     on_a_portrait_video: bool = False
     snippet: str = ""
     plays_vr: bool | None = None
@@ -446,7 +446,7 @@ def window_buttons(facts: HudFacts) -> tuple[Button, ...]:
     return (minimize_funestra_button(facts.funestra), *(() if crown is None else (
         Button(crown_command(facts.funestra), CROWN_ICON, crown[0] if facts.crowned else crown[1],
                lit=facts.crowned),)),
-            *((_fill_height_button(facts),) if facts.funestra == "main" else ()))
+            *((_fill_height_button(facts),) if facts.funestra == "main" and facts.fill_height_name else ()))
 
 
 def _snippet_controls(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
