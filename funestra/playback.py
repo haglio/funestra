@@ -439,7 +439,7 @@ class Playback:
         lap("playback telling the item's places")
 
     def _stage_next(self) -> None:
-        if self._holds:
+        if self._holds or self.has_nothing_to_play:
             return
         listed = self._lineup.listed_after_the_roll
         self._engine.stage_next(
