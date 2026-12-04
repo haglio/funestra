@@ -88,6 +88,8 @@ class TestAStepToAnotherVersionOfTheItemOnScreen:
 @pytest.mark.parametrize(("action", "verb"), [
     ("speed_up", SPEED_UP),
     ("speed_down", SPEED_DOWN),
+    ("speed_min", f"{SET_SPEED} min"),
+    ("speed_max", f"{SET_SPEED} max"),
     ("speed_50", f"{SET_SPEED} 0.5"),
     ("speed_175", f"{SET_SPEED} 1.75"),
 ])

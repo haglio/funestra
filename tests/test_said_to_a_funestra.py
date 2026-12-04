@@ -41,6 +41,15 @@ def test_words_no_command_answers_are_shown_after_the_line_both_apps_show_for_a_
     assert missed("put the kettle on") == "unrecognized voice command: put the kettle on"
 
 
-@pytest.mark.parametrize("phrase", ["min speed", "max speed"])
-def test_the_ends_of_the_osr2s_speed_are_no_words_for_a_funestras_playback_speed(phrase):
-    assert phrase not in SAID_TO_A_FUNESTRA
+@pytest.mark.parametrize(("said", "verb"), [
+    ("speed up", "speed_up"),
+    ("slow down", "speed_down"),
+    ("speed down", "speed_down"),
+    ("min speed", "speed_min"),
+    ("max speed", "speed_max"),
+    ("speed zero", "speed_0"),
+    ("speed fifty", "speed_50"),
+    ("speed one hundred", "speed_100"),
+])
+def test_a_speed_said_without_naming_the_osr2_is_a_funestras_playback_speed(said, verb):
+    assert SAID_TO_A_FUNESTRA[said] == verb

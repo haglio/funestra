@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from funestra.hud_placement import HudCorner
+from funestra.spoken_tens import SPOKEN_TENS
 
 UNRECOGNIZED = "unrecognized voice command"
 
@@ -55,8 +56,12 @@ for _collection in ("favorites", "enhanced"):
     _say(f"{_collection}_on", _collection, f"{_collection} on")
     _say(f"{_collection}_off", f"{_collection} off")
 
-_say("speed_up", "playback speed up")
-_say("speed_down", "playback speed down", "playback slow down")
+_say("speed_up", "speed up", "playback speed up")
+_say("speed_down", "speed down", "slow down", "playback speed down", "playback slow down")
+_say("speed_min", "min speed")
+_say("speed_max", "max speed")
+for _tens_word, _percent in SPOKEN_TENS.items():
+    _say(f"speed_{_percent}", f"speed {_tens_word}")
 _say("speed_25", "quarter speed")
 _say("speed_50", "half speed")
 _say("speed_75", "three quarter speed")
