@@ -55,6 +55,7 @@ from funestra.satellite_hud import (
     NAV_MAP_GAP,
     NAV_MAP_RIGHT_RESERVE,
     PAD,
+    PICTURE_GAP,
     ROW_LABEL_GUTTER,
     TITLE_ROW_H,
     TITLE_X,
@@ -1971,17 +1972,22 @@ def _shadow_ink(tmp_path: Path, other_versions: int) -> list[int]:
     place = _rects_by_path(rendered)["c.mp4"]
     x, y, w, h = satellite_hud_paint.thumbnail_rect(place, (36, MAP_THUMB_H))
     rgb = _rgb(rendered.bgra).astype(int).sum(axis=2)
-    bare = int(rgb[y + h + 5:y + h + 7, x + w // 2].mean())
-    return [int(rgb[y + h + step - 1, x + w // 2]) - bare for step in range(1, 7)]
+    bare = int(rgb[y + h + 10:y + h + 12, x + w // 2].mean())
+    return [int(rgb[y + h + row, x + w // 2]) > bare for row in range(8)]
 
 
-def test_the_playing_item_casts_one_shadow_for_one_other_version_and_two_for_more(tmp_path: Path):
+def test_each_shadow_is_a_two_pixel_gap_then_a_two_pixel_line_one_for_one_other_version_two_for_more(
+        tmp_path: Path):
     none, one, two, many = (_shadow_ink(tmp_path, count) for count in (0, 1, 2, 5))
 
-    assert max(none) <= 0
-    assert (one[0] <= 0, one[1] > 0, one[2] <= 0, one[3] <= 0) == (True,) * 4
-    assert (two[0] <= 0, two[1] > 0, two[2] <= 0, two[3] > 0) == (True,) * 4
+    assert none == [False] * 8
+    assert one == [False, False, True, True, False, False, False, False]
+    assert two == [False, False, True, True, False, False, True, True]
     assert many == two
+
+
+def test_two_shadows_fit_in_the_gap_between_pictures():
+    assert satellite_hud_paint.MOST_SHADOWS * satellite_hud_paint.SHADOW_STEP == PICTURE_GAP
 
 
 def test_other_versions_light_the_versions_button_as_the_old_flag_did():

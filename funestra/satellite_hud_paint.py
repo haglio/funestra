@@ -70,6 +70,7 @@ from .satellite_hud import (
     NAV_MAP_GAP,
     NEXT_UP_PAD,
     PAD,
+    PICTURE_GAP,
     ROW_LABEL_GUTTER,
     SUBTITLE_GAP,
     TITLE_INDENT,
@@ -132,8 +133,9 @@ _PLACEHOLDER = BG_TERTIARY
 
 _DIM = 0.5
 NEXT_UP = "Next up"
-SHADOW_STEP = 2
 MOST_SHADOWS = 2
+SHADOW_STEP = PICTURE_GAP // MOST_SHADOWS
+SHADOW_LINE = SHADOW_STEP // 2
 
 
 def _versions_beside_the_one_playing(model: HudModel) -> int:
@@ -144,10 +146,11 @@ def draw_version_shadows(image: Image.Image, thumbnail: Rect, other_versions: in
     x, y, w, h = thumbnail
     draw = ImageDraw.Draw(image)
     for layer in range(1, min(other_versions, MOST_SHADOWS) + 1):
-        line = layer * SHADOW_STEP
-        right, bottom = x + w - 1 + line, y + h - 1 + line
-        draw.line([(x + line, bottom), (right, bottom)], fill=(*TEXT_MUTED, 255))
-        draw.line([(right, y + line), (right, bottom)], fill=(*TEXT_MUTED, 255))
+        outer = layer * SHADOW_STEP
+        right, bottom = x + w - 1 + outer, y + h - 1 + outer
+        inner = outer - SHADOW_LINE + 1
+        draw.rectangle([x + outer, y + h - 1 + inner, right, bottom], fill=(*TEXT_MUTED, 255))
+        draw.rectangle([x + w - 1 + inner, y + outer, right, bottom], fill=(*TEXT_MUTED, 255))
 
 
 def grayed(picture: Image.Image) -> Image.Image:

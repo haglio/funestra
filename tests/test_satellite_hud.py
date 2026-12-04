@@ -24,6 +24,7 @@ from funestra.satellite_hud import (
     LOOP_BTN,
     NAV_MAP_CELLS,
     NAV_MAP_GAP,
+    PICTURE_GAP,
     ROW_GAP,
     HudCell,
     HudModel,
@@ -222,7 +223,7 @@ def test_slot_rects_lays_the_row_and_the_column_out_in_fixed_slots_three_to_a_si
     corner, seeds, actions, _column = place_rects(origin=(100, 50), place_w=30, seeds=5, actions=5)
 
     assert corner == (100, 50, 30, 54)
-    assert seeds == [(100 + 30 + NAV_MAP_GAP, 50, 30, 54), (100 + 2 * (30 + NAV_MAP_GAP), 50, 30, 54)]
+    assert seeds == [(100 + 30 + PICTURE_GAP, 50, 30, 54), (100 + 2 * (30 + PICTURE_GAP), 50, 30, 54)]
     assert actions == [(100, 50 + 54 + ROW_GAP, 30, 54), (100, 50 + 2 * (54 + ROW_GAP), 30, 54)]
 
 
