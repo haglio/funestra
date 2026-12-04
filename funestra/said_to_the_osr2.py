@@ -1,33 +1,34 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from types import MappingProxyType
 
 from funestra.spoken_tens import SPOKEN_TENS
 
 OSR2_SAID = ("osr two", "o s r two", "oh es are two")
+SPEED_UP, SPEED_DOWN = "speed_up", "speed_down"
+_AT = "speed_"
 
 
-@dataclass(frozen=True)
-class Osr2Speed:
-    step: int = 0
-    percent: int | None = None
+def speed_at(percent: int) -> str:
+    return f"{_AT}{percent}"
 
 
-FASTER = Osr2Speed(step=1)
-SLOWER = Osr2Speed(step=-1)
+def speed_percent(verb: str) -> int | None:
+    number = verb.removeprefix(_AT)
+    return int(number) if number.isdigit() else None
+
 
 _SPEEDS = {
-    "speed up": FASTER,
-    "speed down": SLOWER,
-    "slow down": SLOWER,
-    "min speed": Osr2Speed(percent=0),
-    "max speed": Osr2Speed(percent=100),
-    **{f"speed {word}": Osr2Speed(percent=percent) for word, percent in SPOKEN_TENS.items()},
+    "speed up": SPEED_UP,
+    "speed down": SPEED_DOWN,
+    "slow down": SPEED_DOWN,
+    "min speed": speed_at(0),
+    "max speed": speed_at(100),
+    **{f"speed {word}": speed_at(percent) for word, percent in SPOKEN_TENS.items()},
 }
 
-SAID_TO_THE_OSR2: Mapping[str, Osr2Speed] = MappingProxyType({
-    f"{name} {said}": speed
-    for name in (*OSR2_SAID, "robot hand") for said, speed in _SPEEDS.items()
+SAID_TO_THE_OSR2: Mapping[str, str] = MappingProxyType({
+    f"{name} {said}": verb
+    for name in (*OSR2_SAID, "robot hand") for said, verb in _SPEEDS.items()
 })
