@@ -815,6 +815,23 @@ def test_a_frame_the_busy_card_could_not_decode_in_time_is_news_since_mpv_drops_
     assert {r.levelno for r in caplog.records} == {logging.INFO}
 
 
+def test_the_pictures_that_leaned_on_a_dropped_frame_are_news_since_the_next_keyframe_puts_them_right(caplog):
+    with caplog.at_level(1, logger=mpv_engine.logger.name):
+        mpv_engine._log_mpv("error", "ffmpeg/video", "h264: Missing reference picture, default is 0\n")
+        mpv_engine._log_mpv("error", "ffmpeg/video", "h264: Missing reference picture, default is 65610\n")
+        mpv_engine._log_mpv("error", "ffmpeg/video", "h264: reference picture missing during reorder\n")
+        mpv_engine._log_mpv("error", "ffmpeg/video", "h264: mmco: unref short failure\n")
+
+    assert {r.levelno for r in caplog.records} == {logging.INFO}
+
+
+def test_mpv_giving_up_on_the_card_stays_a_warning(caplog):
+    with caplog.at_level(1, logger=mpv_engine.logger.name):
+        mpv_engine._log_mpv("warn", "vd", "Attempting next decoding method after failure of h264-d3d11va.\n")
+
+    assert [r.levelno for r in caplog.records] == [logging.WARNING]
+
+
 def test_a_video_s_unreadable_tags_are_news_since_the_demuxer_reads_them_again_raw_and_plays_on(caplog):
     with caplog.at_level(1, logger=mpv_engine.logger.name):
         mpv_engine._log_mpv("warn", "ffmpeg/demuxer", "mov,mp4,m4a,3gp,3g2,mj2: UDTA parsing failed retrying raw\n")
