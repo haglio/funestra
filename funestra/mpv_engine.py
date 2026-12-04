@@ -59,15 +59,16 @@ _RIDDEN_OUT_BY_MPV = frozenset({
     "Error while decoding frame (hardware decoding)!",
     "UDTA parsing failed retrying raw",
     "png: chunk too big",
+    "reference picture missing during reorder",
+    "mmco: unref short failure",
 })
 
-_RIDDEN_OUT_BY_MPV_WHATEVER_IT_MEASURED = ("Under-run: Device delay: ",)
+_RIDDEN_OUT_BY_MPV_WHATEVER_NUMBER_IT_GIVES = ("Under-run: Device delay: ", "Missing reference picture, default is ")
 
 
 def _ridden_out_by_mpv(said: str) -> bool:
-    return (said in _RIDDEN_OUT_BY_MPV
-            or said.partition(": ")[2] in _RIDDEN_OUT_BY_MPV
-            or said.startswith(_RIDDEN_OUT_BY_MPV_WHATEVER_IT_MEASURED))
+    return any(line in _RIDDEN_OUT_BY_MPV or line.startswith(_RIDDEN_OUT_BY_MPV_WHATEVER_NUMBER_IT_GIVES)
+               for line in (said, said.partition(": ")[2]))
 
 
 def _log_mpv(level: str, prefix: str, text: str, *, news: bool = False) -> None:
