@@ -12,6 +12,8 @@ from funestra.funestra_controls import VERBS, FunestraControls, apply_command
 from funestra.funestra_verbs import (
     CLEAR_FRAME,
     FORGET_VERSIONS,
+    HOLD_OFF,
+    HOLD_ON,
     HOLD_PICTURE,
     JUMP_TO_FUNSCRIPT,
     LET_GO,
@@ -139,6 +141,15 @@ class TestApplyCommand:
         for _twice in range(2):
             assert apply_command(LOCK_OFF, controls) is True
             assert controls.playback.is_locked is False
+
+    def test_hold_on_and_hold_off_keep_the_clip_with_the_lock_left_alone(self, tmp_path):
+        playback, engine = make_playback(tmp_path)
+        controls = FunestraControls(playback, reload_playlist=_never_reloads)
+        assert apply_command(HOLD_ON, controls) is True
+        held = engine.loop_file
+        assert apply_command(HOLD_OFF, controls) is True
+
+        assert (held, engine.loop_file, playback.is_locked) == (True, False, False)
 
     def test_trash_discards_the_current_clip(self, tmp_path):
         controls = _controls(tmp_path)
@@ -487,7 +498,7 @@ class TestWhoHasTheWindow:
 
 def test_every_verb_a_funestra_answers_is_spelled_in_the_familys_vocabulary():
     assert set(VERBS) == {
-        NEXT, PREV, LOCK_ON, LOCK_OFF, TOGGLE_LOCK, TRASH, LET_GO, NEXT_VERSION, PREV_VERSION, FORGET_VERSIONS,
+        NEXT, PREV, LOCK_ON, LOCK_OFF, TOGGLE_LOCK, HOLD_ON, HOLD_OFF, TRASH, LET_GO, NEXT_VERSION, PREV_VERSION, FORGET_VERSIONS,
         SEEK_FWD, SEEK_BACK, SCRUB_TO, SCRUB_DONE, SPEED_UP, SPEED_DOWN, SET_SPEED, PLAY_FILE, PLAY_NEXT,
         RELOAD_PLAYLIST, SET_PACE, HOLD_PICTURE, NEXT_FIX, PREV_FIX, SHOW_FRAME, CLEAR_FRAME, QUIT,
         SET_TCODE_ENABLED, SET_FILL_HEIGHT,

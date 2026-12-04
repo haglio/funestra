@@ -11,6 +11,8 @@ from .control_registry import Control, Verb, bind, look_up, pressed_at
 from .funestra_verbs import (
     CLEAR_FRAME,
     FORGET_VERSIONS,
+    HOLD_OFF,
+    HOLD_ON,
     HOLD_PICTURE,
     JUMP_TO_FUNSCRIPT,
     LET_GO,
@@ -107,6 +109,13 @@ def _aimed_at(value: str) -> PlaylistItem | None:
 def _lock_set(locked: bool) -> Act:
     def act(controls: FunestraControls, value: str) -> bool:
         controls.playback.set_locked(locked, aimed_at=_aimed_at(value))
+        return True
+    return act
+
+
+def _hold_set(held: bool) -> Act:
+    def act(controls: FunestraControls, _value: str) -> bool:
+        controls.playback.set_held(held)
         return True
     return act
 
@@ -277,6 +286,7 @@ CONTROLS: tuple[Control, ...] = (
                Verb(LOCK_ON, _lock_set(True), may_name_its_item=True),
                Verb(LOCK_OFF, _lock_set(False), may_name_its_item=True)),
     ),
+    Control(name="hold", verbs=(Verb(HOLD_ON, _hold_set(True)), Verb(HOLD_OFF, _hold_set(False)))),
     Control(name="clip", verbs=(Verb(TRASH, _discard, may_name_its_item=True),
                                 Verb(LET_GO, _let_go))),
     Control(
