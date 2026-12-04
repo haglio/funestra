@@ -15,7 +15,7 @@ class JobStarter:
         self.calls.append((target, args, name))
 
 
-def _make_loader(*, current_flick_path: Path | None = None):
+def _make_loader(*, current_flick_path: Path | None = None, decode_flick=lambda _path: ["f0", "f1"]):
     flick_store = FlickCacheStore(limit=2)
     load_state = DecodeRequestState()
     prefetch_state = DecodeRequestState()
@@ -28,7 +28,7 @@ def _make_loader(*, current_flick_path: Path | None = None):
         load_state=load_state,
         prefetch_state=prefetch_state,
         current_flick_path_getter=lambda: current_flick_path,
-        decode_flick=lambda _path: ["f0", "f1"],
+        decode_flick=decode_flick,
         start_thread=starter,
         logger=logger,
         on_active_flick_loaded=lambda: active_loaded.append("ready"),
@@ -234,3 +234,32 @@ def test_a_flick_whose_decode_failed_when_it_was_put_up_is_known_as_one_that_cou
     controller.adopt_loaded_flick_if_ready()
 
     assert controller.could_not_decode(path)
+
+
+def _cannot_decode(_path: Path) -> list:
+    raise RuntimeError("Error submitting a packet to the muxer: Invalid argument")
+
+
+def test_a_read_ahead_that_fails_is_news_since_the_flick_is_decoded_again_when_it_is_put_up():
+    path = Path("demo.mp4")
+    controller, _flick_store, _load_state, _prefetch_state, starter, logger, _active_loaded = _make_loader(
+        decode_flick=_cannot_decode)
+    controller.request_prefetch(path)
+    target, args, _name = starter.calls[0]
+
+    target(*args)
+
+    logger.warning.assert_not_called()
+    assert any("demo.mp4" in str(call) for call in logger.info.call_args_list[1:])
+
+
+def test_a_flick_that_fails_to_decode_when_it_is_put_up_is_an_error():
+    path = Path("demo.mp4")
+    controller, _flick_store, _load_state, _prefetch_state, starter, logger, _active_loaded = _make_loader(
+        decode_flick=_cannot_decode)
+    controller.request_flick_load(path)
+    target, args, _name = starter.calls[0]
+
+    target(*args)
+
+    logger.exception.assert_called_once()

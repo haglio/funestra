@@ -142,5 +142,6 @@ class FlickLoadController:
     def _prefetch_thread_fn(self, path: Path, request_id: int) -> None:
         self._decode_thread_fn(
             path, request_id, self.prefetch_state,
-            lambda p, e: self.logger.warning("Prefetch decode failed for %s: %s", p, e),
+            lambda p, e: self.logger.info(
+                "Could not read %s ahead, so it is decoded again when it is put up: %s", p, e),
         )
