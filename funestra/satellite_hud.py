@@ -54,6 +54,7 @@ PAD = MARGIN_STANDARD
 BLOCK_GAP = GAP_MEDIUM
 MAP_THUMB_H = 54
 NAV_MAP_GAP = GAP_SMALL
+PICTURE_GAP = GAP_MEDIUM
 ROW_GAP = GAP_DIALOG
 ACT_GAP = GAP_MEDIUM
 COL_LABEL_H = 13
@@ -195,7 +196,7 @@ def place_width(funestra: str) -> int:
 
 
 def nav_map_row_width(funestra: str) -> int:
-    return NAV_MAP_CELLS * place_width(funestra) + (NAV_MAP_CELLS - 1) * NAV_MAP_GAP
+    return NAV_MAP_CELLS * place_width(funestra) + (NAV_MAP_CELLS - 1) * PICTURE_GAP
 
 
 def map_block_width(funestra: str) -> int:
@@ -322,7 +323,7 @@ def place_rects(
 ) -> NavMapRects:
     nav_map_x, nav_map_y = origin
     corner = (nav_map_x, nav_map_y, place_w, MAP_THUMB_H)
-    seed_rects = [(nav_map_x + step * (place_w + NAV_MAP_GAP), nav_map_y, place_w, MAP_THUMB_H)
+    seed_rects = [(nav_map_x + step * (place_w + PICTURE_GAP), nav_map_y, place_w, MAP_THUMB_H)
                   for step in range(1, min(seeds + 1, NAV_MAP_CELLS))]
     column = column_anchor_rect(playing, corner, seed_rects)
     column_x = column[0]
