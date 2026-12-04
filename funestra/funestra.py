@@ -199,7 +199,7 @@ class Funestra:
     def _what_the_status_says_at_once(self) -> tuple:
         playback = self.playback
         return (playback.loads, playback.current_video, playback.portrait,
-                playback.has_funscript, playback.funscript_resting)
+                playback.has_funscript, playback.funscript_resting, playback.is_locked)
 
     def status_fields(self) -> dict[str, str]:
         return {

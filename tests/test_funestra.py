@@ -406,11 +406,28 @@ def test_a_status_with_no_new_video_still_waits_out_its_interval(tmp_path):
         channels=channels, playlist=read_playlist(channels.playlist), clock=lambda: 100.0))
     funestra.tick(viewport=WINDOW)
     written = (tmp_path / "status.txt").stat().st_mtime_ns
-    (tmp_path / "cmd.txt").write_text("TOGGLE_LOCK\n", encoding="utf-8")
+    (tmp_path / "cmd.txt").write_text("SPEED_UP\n", encoding="utf-8")
 
     funestra.tick(viewport=WINDOW)
 
     assert (tmp_path / "status.txt").stat().st_mtime_ns == written
+
+
+def test_a_lock_taken_or_let_go_is_in_the_status_file_on_the_pass_it_changes(tmp_path):
+    videos = _videos(tmp_path, "v0", "v1")
+    channels = _channels(tmp_path, [str(video) for video in videos], commands="")
+    funestra = Funestra(FakeEngine(), FunestraSetup(
+        channels=channels, playlist=read_playlist(channels.playlist), clock=lambda: 100.0))
+    funestra.tick(viewport=WINDOW)
+    said = []
+    for verb in ("LOCK_ON", "LOCK_OFF"):
+        (tmp_path / "cmd.txt").write_text(f"{verb}\n", encoding="utf-8")
+        funestra.tick(viewport=WINDOW)
+        said.append("locked=1" in _status(tmp_path))
+
+    assert said == [True, False], (
+        "a host draws its padlock from the status alone, so a lock waiting out the interval "
+        "would leave the padlock a fifth of a second behind the press")
 
 
 def test_a_list_written_under_the_window_is_taken_with_no_verb_sent(tmp_path):

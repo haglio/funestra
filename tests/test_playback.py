@@ -196,6 +196,29 @@ class TestLock:
         assert playback.current_video == tmp_path / "v1.mp4"
 
 
+class TestAHostsHold:
+    def test_a_hosts_hold_repeats_the_clip_with_its_lock_left_as_he_set_it(self, tmp_path):
+        playback, engine = _make_playback(tmp_path, entries=2)
+        playback.set_held(True)
+
+        engine.run_out()
+        playback.advance()
+
+        assert (playback.current_video, playback.is_locked, engine.loop_file) == (
+            tmp_path / "v0.mp4", False, True)
+
+    def test_letting_go_of_a_hold_rolls_on_under_no_lock_but_stays_under_his(self, tmp_path):
+        playback, engine = _make_playback(tmp_path, entries=2)
+        playback.set_held(True)
+        playback.set_held(False)
+        rolled_on = (engine.loop_file, engine.staged_next)
+        playback.set_locked(True)
+        playback.set_held(True)
+        playback.set_held(False)
+
+        assert (rolled_on, engine.loop_file) == ((False, tmp_path / "v1.mp4"), True)
+
+
 class TestAPaceOfNought:
     def test_a_pace_of_nought_holds_a_clip_that_finishes_on_screen_without_locking_it(
             self, tmp_path):

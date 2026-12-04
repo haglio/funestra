@@ -37,7 +37,7 @@ class Playback:
         self._engine = engine
         self._points_told: tuple = ()
         self._paused, self._locked = setup.start_paused, setup.locked
-        self._held_by_the_pace = False
+        self._held_by_the_pace = self._held_by_the_host = False
         self._speed = NORMAL_RATE
         self._loads = 0
         self._clock = setup.clock
@@ -305,13 +305,17 @@ class Playback:
         self._locked = locked
         self._hold_or_roll()
 
+    def set_held(self, held: bool) -> None:
+        self._held_by_the_host = held
+        self._hold_or_roll()
+
     def toggle_lock(self, *, aimed_at: PlaylistItem | None = None) -> None:
         gone_from_the_screen = aimed_at is not None and aimed_at.path != self.current_video
         self.set_locked(gone_from_the_screen or not self._locked, aimed_at=aimed_at)
 
     @property
     def _holds(self) -> bool:
-        return self._locked or self._held_by_the_pace
+        return self._locked or self._held_by_the_pace or self._held_by_the_host
 
     def _hold_or_roll(self) -> None:
         self._engine.set_loop_file(self._holds)
