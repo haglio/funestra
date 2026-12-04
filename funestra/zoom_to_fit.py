@@ -11,8 +11,6 @@ from app_support.threading_utils import start_daemon_thread
 from app_support.video_ids import VIDEO_SUFFIXES
 from app_support.vr_videos import is_vr_video
 
-Heard = Callable[[Path, Picture | None], None]
-
 
 def _leaves_nothing_alone(_video: Path) -> bool:
     return False
@@ -25,7 +23,7 @@ class ZoomsNothing:
     def picture_now(self, _video: Path) -> Picture | None:
         return None
 
-    def measure_later(self, video: Path, then: Heard | None = None) -> None:
+    def measure_later(self, video: Path) -> None:
         pass
 
 
@@ -40,7 +38,7 @@ class ZoomToFit:
         self._leaves_alone = leaves_alone
         self._start_thread = start_thread
         self._lock = threading.Lock()
-        self._waiting: dict[Path, list[Heard]] = {}
+        self._waiting: dict[Path, None] = {}
         self._measuring = False
 
     def picture(self, video: Path) -> Picture | None:
@@ -52,14 +50,13 @@ class ZoomToFit:
             return picture
         return self._margins.measure(video)
 
-    def measure_later(self, video: Path, then: Heard | None = None) -> None:
+    def measure_later(self, video: Path) -> None:
         if not self._worth_measuring(video) or self._recorded(video)[0]:
             return
         with self._lock:
             if video in self._waiting:
-                self._waiting[video].append(then)
                 return
-            self._waiting[video] = [then]
+            self._waiting[video] = None
             start, self._measuring = not self._measuring, True
         if start:
             self._start_thread(target=self._measure_what_waits, name="zoom-to-fit")
@@ -80,12 +77,9 @@ class ZoomToFit:
                     self._measuring = False
                     return
                 video = next(iter(self._waiting))
-            picture = self._margins.measure(video)
+            self._margins.measure(video)
             with self._lock:
-                heard = self._waiting.pop(video)
-            for then in heard:
-                if then is not None:
-                    then(video, picture)
+                del self._waiting[video]
 
 
 def zoom_for_the_library(library: Path | None, **how) -> ZoomToFit | ZoomsNothing:

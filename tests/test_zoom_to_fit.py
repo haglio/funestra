@@ -120,14 +120,6 @@ class TestMeasuring:
 
         assert len(started) == 1
 
-    def test_the_caller_hears_the_picture_once_it_is_measured(self, tmp_path):
-        heard = []
-        video = _video(tmp_path)
-
-        _zoom(tmp_path).measure_later(video, then=lambda path, picture: heard.append((path, picture)))
-
-        assert heard == [(video, PILLARBOXED)]
-
     def test_picture_now_measures_on_the_callers_thread_and_keeps_it(self, tmp_path):
         measures = _Measures()
         video = _video(tmp_path)

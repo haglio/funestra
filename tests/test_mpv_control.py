@@ -1943,7 +1943,7 @@ class _KnownPictures:
     def picture(self, video: Path) -> Picture | None:
         return self.pictures.get(str(video))
 
-    def measure_later(self, video: Path, then=None) -> None:
+    def measure_later(self, video: Path) -> None:
         self.asked_to_measure.append(video)
 
 
