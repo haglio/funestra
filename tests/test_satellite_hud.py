@@ -22,6 +22,7 @@ from funestra.satellite_hud import (
     ELLIPSIS,
     FILTER_BTN,
     LOOP_BTN,
+    MAP_THUMB_H,
     NAV_MAP_CELLS,
     NAV_MAP_GAP,
     PICTURE_GAP,
@@ -261,6 +262,11 @@ def test_a_column_under_the_rows_last_seed_ends_where_the_row_does():
     ax, _ay, aw, _ah = actions[0]
 
     assert ax + aw == seeds[-1][0] + seeds[-1][2] == nav_map_row_width("portrait")
+
+
+def test_a_nine_by_sixteen_portrait_picture_fills_its_slot_so_portrait_gaps_match_landscape_ones():
+    assert place_width("portrait") == round(MAP_THUMB_H * 9 / 16)
+    assert place_width("landscape") == round(MAP_THUMB_H * 16 / 9)
 
 
 def test_a_thumbnail_stands_in_the_middle_of_its_slot():

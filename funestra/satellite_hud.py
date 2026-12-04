@@ -67,8 +67,8 @@ NAV_MAP_RIGHT_RESERVE = 2 * (LOOP_BTN + NAV_MAP_GAP)
 NAV_MAP_LOWER_RESERVE = LOOP_BTN + NAV_MAP_GAP
 
 NAV_MAP_CELLS = 3
-WIDEST_FULL_HEIGHT_SHAPE = {"portrait": (4, 5), "landscape": (16, 9)}
-PLACE_SHAPES = {**WIDEST_FULL_HEIGHT_SHAPE, "main": WIDEST_FULL_HEIGHT_SHAPE["landscape"]}
+SATELLITE_PICTURE_SHAPES = {"portrait": (9, 16), "landscape": (16, 9)}
+PLACE_SHAPES = {**SATELLITE_PICTURE_SHAPES, "main": SATELLITE_PICTURE_SHAPES["landscape"]}
 
 TITLE_ROW_H = 24
 TITLE_X = PAD + ACTIVE_DOT + 8
@@ -205,7 +205,7 @@ def map_block_width(funestra: str) -> int:
 
 
 def has_a_whole_nav_map(model: HudModel) -> bool:
-    return model.funestra in WIDEST_FULL_HEIGHT_SHAPE or model.corner is not None
+    return model.funestra in SATELLITE_PICTURE_SHAPES or model.corner is not None
 
 
 def nav_map_height(model: HudModel) -> int:
