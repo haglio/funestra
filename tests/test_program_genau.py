@@ -182,6 +182,13 @@ class TestStartedOnNoPlaylist:
         assert standalone.engine.opened == []
         assert BACKDROP_OVERLAY_ID in standalone.engine.overlays
 
+    def test_its_lock_and_hold_let_go_of_nothing_without_a_fault(self, tmp_path):
+        standalone = Standalone(tmp_path, playing=0)
+
+        standalone.send("LOCK_ON", "LOCK_OFF", "HOLD_ON", "HOLD_OFF")
+
+        assert standalone.engine.opened == []
+
     def test_it_says_nothing_of_an_item_while_it_has_none(self, tmp_path):
         standalone = Standalone(tmp_path, playing=0)
 
