@@ -1963,14 +1963,13 @@ def test_the_main_funestras_nav_map_items_are_the_shape_of_its_landscape_videos(
 
 def _shadow_ink(tmp_path: Path, other_versions: int) -> list[int]:
     dark = tmp_path / "dark.jpg"
-    Image.new("RGB", (40, 60), (0, 0, 0)).save(dark)
+    Image.new("RGB", (place_width("portrait"), MAP_THUMB_H), (0, 0, 0)).save(dark)
     renderer = HudRenderer("portrait")
     rendered = renderer.render(_model(
         corner=HudCell(path="c.mp4", thumb=str(dark)),
         facts=HudFacts(funestra="portrait", other_versions=other_versions),
         kind=HudKind.SATELLITE))
-    place = _rects_by_path(rendered)["c.mp4"]
-    x, y, w, h = satellite_hud_paint.thumbnail_rect(place, (36, MAP_THUMB_H))
+    x, y, w, h = _rects_by_path(rendered)["c.mp4"]
     rgb = _rgb(rendered.bgra).astype(int).sum(axis=2)
     bare = int(rgb[y + h + 10:y + h + 12, x + w // 2].mean())
     return [int(rgb[y + h + row, x + w // 2]) > bare for row in range(8)]
