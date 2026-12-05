@@ -54,7 +54,7 @@ PAD = MARGIN_STANDARD
 BLOCK_GAP = GAP_MEDIUM
 MAP_THUMB_H = 54
 NAV_MAP_GAP = GAP_SMALL
-PICTURE_GAP = GAP_MEDIUM
+THUMBNAIL_GAP = GAP_MEDIUM
 ROW_GAP = GAP_DIALOG
 ACT_GAP = GAP_MEDIUM
 COL_LABEL_H = 13
@@ -67,8 +67,8 @@ NAV_MAP_RIGHT_RESERVE = 2 * (LOOP_BTN + NAV_MAP_GAP)
 NAV_MAP_LOWER_RESERVE = LOOP_BTN + NAV_MAP_GAP
 
 NAV_MAP_CELLS = 3
-SATELLITE_PICTURE_SHAPES = {"portrait": (9, 16), "landscape": (16, 9)}
-PLACE_SHAPES = {**SATELLITE_PICTURE_SHAPES, "main": SATELLITE_PICTURE_SHAPES["landscape"]}
+SATELLITE_THUMBNAIL_SHAPES = {"portrait": (9, 16), "landscape": (16, 9)}
+PLACE_SHAPES = {**SATELLITE_THUMBNAIL_SHAPES, "main": SATELLITE_THUMBNAIL_SHAPES["landscape"]}
 
 TITLE_ROW_H = 24
 TITLE_X = PAD + ACTIVE_DOT + 8
@@ -196,7 +196,7 @@ def place_width(funestra: str) -> int:
 
 
 def nav_map_row_width(funestra: str) -> int:
-    return NAV_MAP_CELLS * place_width(funestra) + (NAV_MAP_CELLS - 1) * PICTURE_GAP
+    return NAV_MAP_CELLS * place_width(funestra) + (NAV_MAP_CELLS - 1) * THUMBNAIL_GAP
 
 
 def map_block_width(funestra: str) -> int:
@@ -205,7 +205,7 @@ def map_block_width(funestra: str) -> int:
 
 
 def has_a_whole_nav_map(model: HudModel) -> bool:
-    return model.funestra in SATELLITE_PICTURE_SHAPES or model.corner is not None
+    return model.funestra in SATELLITE_THUMBNAIL_SHAPES or model.corner is not None
 
 
 def nav_map_height(model: HudModel) -> int:
@@ -235,7 +235,7 @@ def next_up_box_rect(funestra: str, *, block_x: int, nav_map_y: int) -> Rect:
     return ((strip_left + strip_right - box_w) // 2, between_rows - box_h // 2, box_w, box_h)
 
 
-def next_up_picture_rect(box: Rect) -> Rect:
+def next_up_thumbnail_rect(box: Rect) -> Rect:
     x, y, w, _h = box
     return (x + NEXT_UP_PAD, y + NEXT_UP_PAD, w - 2 * NEXT_UP_PAD, MAP_THUMB_H)
 
@@ -323,7 +323,7 @@ def place_rects(
 ) -> NavMapRects:
     nav_map_x, nav_map_y = origin
     corner = (nav_map_x, nav_map_y, place_w, MAP_THUMB_H)
-    seed_rects = [(nav_map_x + step * (place_w + PICTURE_GAP), nav_map_y, place_w, MAP_THUMB_H)
+    seed_rects = [(nav_map_x + step * (place_w + THUMBNAIL_GAP), nav_map_y, place_w, MAP_THUMB_H)
                   for step in range(1, min(seeds + 1, NAV_MAP_CELLS))]
     column = column_anchor_rect(playing, corner, seed_rects)
     column_x = column[0]
