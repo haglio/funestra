@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from funestra.hud_placement import HudCorner
-from funestra.spoken_tens import SPOKEN_TENS
+from funestra.speeds_said import ASKED_FASTEST, ASKED_SLOWEST, SPEEDS_SAID, speed_at
 
 UNRECOGNIZED = "unrecognized voice command"
 
@@ -56,22 +56,22 @@ for _collection in ("favorites", "enhanced"):
     _say(f"{_collection}_on", _collection, f"{_collection} on")
     _say(f"{_collection}_off", f"{_collection} off")
 
-_say("speed_up", "speed up", "playback speed up")
-_say("speed_down", "speed down", "slow down", "playback speed down", "playback slow down")
-_say("speed_min", "min speed")
-_say("speed_max", "max speed")
-for _tens_word, _percent in SPOKEN_TENS.items():
-    _say(f"speed_{_percent}", f"speed {_tens_word}")
-_say("speed_25", "quarter speed")
-_say("speed_50", "half speed")
-_say("speed_75", "three quarter speed")
-_say("speed_100", "normal speed", "reset speed")
-_say("speed_150", "one and a half speed")
-_say("speed_200", "double speed")
+for _said, _asked in SPEEDS_SAID.items():
+    _say(_asked, _said)
+for _said in ("speed up", "speed down", "slow down"):
+    _say(SPEEDS_SAID[_said], f"playback {_said}")
+_say(ASKED_SLOWEST, "min speed")
+_say(ASKED_FASTEST, "max speed")
+_say(speed_at(25), "quarter speed")
+_say(speed_at(50), "half speed")
+_say(speed_at(75), "three quarter speed")
+_say(speed_at(100), "normal speed", "reset speed")
+_say(speed_at(150), "one and a half speed")
+_say(speed_at(200), "double speed")
 for _spoken, _percent in (("point two five", 25), ("point five", 50), ("point seven five", 75),
                           ("one", 100), ("one point two five", 125), ("one point five", 150),
                           ("one point seven five", 175), ("two", 200)):
-    _say(f"speed_{_percent}", f"speed {_spoken} ex")
+    _say(speed_at(_percent), f"speed {_spoken} ex")
 
 _say("funscript_jump", "jump to fun script")
 _say("next_funscripted", "next fun scripted")

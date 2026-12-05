@@ -6,6 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .playlist import PlaylistItem, item_from_line, item_line
+from . import speeds_said
 
 NEXT = "NEXT"
 PREV = "PREV"
@@ -76,12 +77,11 @@ def set_speed(rate: float) -> str:
 
 
 PLAYBACK_RATE_STEPS = MappingProxyType({
-    "speed_down": SPEED_DOWN,
-    "speed_up": SPEED_UP,
-    "speed_min": f"{SET_SPEED} min",
-    "speed_max": f"{SET_SPEED} max",
+    speeds_said.ASKED_SLOWER: SPEED_DOWN,
+    speeds_said.ASKED_FASTER: SPEED_UP,
+    speeds_said.ASKED_SLOWEST: f"{SET_SPEED} min",
+    speeds_said.ASKED_FASTEST: f"{SET_SPEED} max",
 })
-_AT_PERCENT = "speed_"
 
 
 def rate_at_percent(value: str) -> str | None:
@@ -95,7 +95,8 @@ def rate_at_percent(value: str) -> str | None:
 def playback_rate(action: str) -> str | None:
     if action in PLAYBACK_RATE_STEPS:
         return PLAYBACK_RATE_STEPS[action]
-    return rate_at_percent(action[len(_AT_PERCENT):]) if action.startswith(_AT_PERCENT) else None
+    percent = speeds_said.speed_percent(action)
+    return None if percent is None else set_speed(percent / 100)
 
 
 def set_volume(volume: int, *, muted: bool) -> str:
