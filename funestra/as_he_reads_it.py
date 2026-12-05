@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 
+from funestra.said_to_the_osr2 import OSR2_SAID
+
 _AS_VOSK_HEARS_IT_AND_AS_HE_READS_IT = {
     "go now": "genau",
     "aura generator": "origenerator",
@@ -15,9 +17,7 @@ _AS_VOSK_HEARS_IT_AND_AS_HE_READS_IT = {
     "un park": "unpark",
     "h i on": "H I on",
     "h i off": "H I off",
-    "osr two": "OSR2",
-    "o s r two": "OSR2",
-    "oh es are two": "OSR2",
+    **dict.fromkeys(OSR2_SAID, "OSR2"),
     "r f b": "RFB",
     "are eff bee": "RFB",
     "rfb": "RFB",
