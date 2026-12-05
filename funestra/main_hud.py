@@ -53,10 +53,10 @@ OSR2_RETRACTED = "retracted"
 OSR2_DRIVING = "driving"
 OSR2_CONTROL_UNANSWERED = ""
 
-OSR2_CONTROL_BUTTONS: dict[str, str] = {
+OSR2_CONTROL_BUTTONS = MappingProxyType({
     OSR2_PARKED: "robot_hand_park",
     OSR2_DRIVING: "robot_hand_release",
-}
+})
 _SWITCH_SAYS = {
     OSR2_DRIVING: "OSR2 control on — the OSR2 follows whatever the motion is doing. "
                   "Press to switch control off: the OSR2 parks at home",
