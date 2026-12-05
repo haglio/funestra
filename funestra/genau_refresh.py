@@ -200,7 +200,8 @@ class GenauRefreshController:
 
     def _publish_status(self, now: float) -> None:
         path = self.flicks.path
-        moment = self._moment.moment(path, self.flicks.frame_index, self.flicks.frame_count,
+        shown = None if self._over_a_video else self.flicks.frame_index
+        moment = self._moment.moment(path, shown, self.flicks.frame_count,
                                      self.controls.flick_frame_rates.of(path), now)
         self._status.write(build_status_text(
             self.controls.robot_hand,
