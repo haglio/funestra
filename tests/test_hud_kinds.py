@@ -1237,10 +1237,10 @@ def test_a_compilations_title_keeps_only_its_volume():
     assert compilation_label("Scene Five 3") == "Scene Five 3"
 
 
-def test_a_compilations_name_is_its_series_and_volume_without_who_is_in_it():
+def test_a_compilations_name_is_its_series_and_vol_without_who_is_in_it():
     assert (compilation_name("various - Example Studio Alpha Collection - Volume 6 (v1)")
-            == "Example Studio Alpha Collection - Volume 6")
-    assert compilation_name("Example Series - Volume 2") == "Example Series - Volume 2"
+            == "Example Studio Alpha Collection - Vol. 6")
+    assert compilation_name("Example Series - Volume 2") == "Example Series - Vol. 2"
     assert compilation_name("Scene Five 3") == "Scene Five 3"
 
 
