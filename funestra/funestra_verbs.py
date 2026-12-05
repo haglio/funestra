@@ -5,8 +5,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from types import MappingProxyType
 
-from .playlist import PlaylistItem, item_from_line, item_line
 from . import speeds_said
+from .playlist import PlaylistItem, item_from_line, item_line
 
 NEXT = "NEXT"
 PREV = "PREV"
@@ -96,7 +96,7 @@ def playback_rate(action: str) -> str | None:
     if action in PLAYBACK_RATE_STEPS:
         return PLAYBACK_RATE_STEPS[action]
     percent = speeds_said.speed_percent(action)
-    return None if percent is None else set_speed(percent / 100)
+    return None if percent is None else rate_at_percent(str(percent))
 
 
 def set_volume(volume: int, *, muted: bool) -> str:
