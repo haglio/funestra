@@ -44,7 +44,7 @@ from funestra.osr2_visualizer import DriveHud, DrivePublisher, publish_drive, re
 from funestra.outside_buttons import OutsideButtons
 from funestra.playhead import FIGURE_SPACE
 from funestra.playlist import PlaylistItem, read_playlist, write_playlist
-from funestra.pointer import OMNIPAUSE_TOGGLE, PRESSED_AGAIN
+from funestra.pointer import OMNIPAUSE_TOGGLE
 from funestra.radio import radio_file_for, write_radio
 from funestra.runs_here import AddsNothing
 from funestra.satellite_hud import MARGIN, HudModel, hud_text
@@ -2382,14 +2382,6 @@ def test_a_flag_written_twice_in_place_inside_one_tick_of_the_file_clock_is_stil
     funestra.tick(viewport=WINDOW)
 
     assert engine.paused is True
-
-
-def test_a_press_made_again_on_the_item_asks_the_app_for_the_pause_and_tells_it_so(tmp_path):
-    funestra, _engine = _funestra(tmp_path, [str(_videos(tmp_path, "v0")[0])], in_a_session=True)
-
-    funestra.press_again(300, 200, viewport=WINDOW)
-
-    assert _asked(tmp_path) == [OMNIPAUSE_TOGGLE, PRESSED_AGAIN]
 
 
 def test_the_status_says_when_the_position_was_read_on_the_clock_every_program_shares(tmp_path):

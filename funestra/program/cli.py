@@ -24,8 +24,7 @@ def build_parser(channels: Sequence[str] = EVERY_CHANNEL) -> argparse.ArgumentPa
                         help="Open a window nobody sees until it is told WINDOW_SHOW")
     parser.add_argument("--keys", action="store_true", default=False,
                         help="Tell the app, in the dashboard command file, each key pressed on "
-                             "this window (key|name|held), when the window takes the keyboard "
-                             "(focused) and when a press on the item is made again (pressed_again)")
+                             "this window (key|name|held) and when the window takes the keyboard (focused)")
     parser.add_argument("--vr-folder", action="append", default=[],
                         help="A folder of VR videos, which are never zoomed past black margins; "
                              "give it once for each folder")
