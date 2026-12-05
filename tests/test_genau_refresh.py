@@ -19,6 +19,7 @@ from funestra.flick_advance import FlickAdvanceState
 from funestra.flick_flip import FlickFlip
 from funestra.flick_frame_rates import FlickFrameRates
 from funestra.flicks_on_screen import FlicksOnScreen
+from funestra.funestra_verbs import SCRUB_DONE, scrub_to
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, GenauControls
 from funestra.genau_files import GenauFiles
 from funestra.genau_refresh import SEND_THREAD, GenauRefreshController
@@ -534,6 +535,46 @@ def test_playing_without_the_osr2_ends_when_genau_is_told_the_osr2_is_back():
         built["controller"].refresh()
 
     assert len(built["renderer"].display_calls) == shown
+
+
+def _go_on(built, *, from_s: float, seconds: float) -> list[int]:
+    shown = len(built["renderer"].display_calls)
+    for step in range(1, round(seconds / 0.05) + 1):
+        built["controller"].now_source = lambda t=step * 0.05: 5.0 + from_s + t
+        built["controller"].refresh()
+    return _frames_in_turn(built["renderer"].display_calls[shown:])
+
+
+def test_a_flick_the_host_scrubs_stands_on_the_frame_of_the_moment_it_is_held_at():
+    built = _play_without_the_osr2(seconds=0.5)
+    built["say"](scrub_to(1_500, "demo.mp4"))
+
+    assert _go_on(built, from_s=0.5, seconds=1.0) == [6]
+
+
+def test_a_flick_the_host_lets_go_of_plays_on_from_the_frame_it_was_let_go_at():
+    built = _play_without_the_osr2(seconds=0.5)
+    built["say"](scrub_to(500, "demo.mp4"))
+    _go_on(built, from_s=0.5, seconds=1.0)
+    built["say"](SCRUB_DONE)
+
+    assert _go_on(built, from_s=1.5, seconds=0.7) == [2, 3, 4]
+
+
+@pytest.mark.parametrize("flipped", [False, True])
+def test_a_flick_the_beat_drives_goes_on_from_the_frame_the_host_let_go_at(flipped):
+    flip = FlickFlip()
+    flip.on = flipped
+    rates = FlickFrameRates(read=lambda _flick: 4.0)
+    rates.read_ahead(Path("demo.mp4"))
+    built = _build_controller(
+        broker=BrokerFeed(auto_active=True, raw_bpm=120.0), flick_flip=flip,
+        entry={"frames": [object() for _ in range(8)]}, frame_rates=rates,
+        commands=[scrub_to(1_000, "demo.mp4"), SCRUB_DONE])
+
+    built["controller"].refresh()
+
+    assert built["renderer"].display_calls == [4]
 
 
 def test_broker_auto_uses_broker_bpm_for_phase():

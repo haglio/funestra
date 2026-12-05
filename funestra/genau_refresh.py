@@ -10,6 +10,7 @@ from .broker_feed import BrokerFeed, snapshot
 from .file_channel import publish_whole
 from .flick_advance import set_elapsed
 from .flick_moment import FlickMomentMeter
+from .flick_renderer import phase_showing
 from .flick_under_the_device import FlickUnderTheDevice
 from .flicks_on_screen import FlicksOnScreen
 from .genau_controls import GenauControls, apply_runtime_command
@@ -35,6 +36,9 @@ class FlickOnItsOwn:
     def __init__(self) -> None:
         self._flick: Path | None = None
         self._since = 0.0
+
+    def go_on_from(self, flick: Path, frame: int, now: float, frames_per_second: float) -> None:
+        self._flick, self._since = flick, now - frame / frames_per_second
 
     def frame_at(self, flick: Path | None, now: float, frame_count: int,
                  frames_per_second: float) -> int:
@@ -176,10 +180,18 @@ class GenauRefreshController:
         frame_count = self.flicks.frame_count
         if not frame_count:
             return
+        path = self.flicks.path
+        frames_per_second = self.controls.flick_frame_rates.of(path)
+        scrub = self.controls.scrubbed_by_the_host
+        if scrub.held is not None and scrub.held.flick == path:
+            self.flicks.show_frame(scrub.held.frame(frames_per_second, frame_count))
+            return
+        let_go = scrub.let_go_of()
+        if let_go is not None and let_go.flick == path:
+            self._go_on_from(let_go.frame(frames_per_second, frame_count), beat, now)
         if self.controls.plays_without_the_osr2.on:
-            path = self.flicks.path
             self.flicks.show_frame(self._on_its_own.frame_at(
-                path, now, frame_count, self.controls.flick_frame_rates.of(path)))
+                path, now, frame_count, frames_per_second))
             return
         phase = self.controls.engine.phase
         if beat.robot_hand_active:
@@ -187,6 +199,16 @@ class GenauRefreshController:
                 return
             phase = self.under_the_device.phase(frame_count, now, with_no_device=phase)
         self.flicks.show_the_frame_at(self.controls.flick_flip.applied_to(phase))
+
+    def _go_on_from(self, frame: int, beat: Beat, now: float) -> None:
+        path, frame_count = self.flicks.path, self.flicks.frame_count
+        self._on_its_own.go_on_from(path, frame, now, self.controls.flick_frame_rates.of(path))
+        phase = self.controls.flick_flip.applied_to(phase_showing(frame, frame_count))
+        if beat.robot_hand_active and self.device.height is not None:
+            self.under_the_device.stand_at(phase)
+            return
+        with self._the_motion_s_turn:
+            self.controls.engine.phase = phase
 
     @property
     def _over_a_video(self) -> bool:

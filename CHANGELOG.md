@@ -9,6 +9,17 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-05 — Genau tells the moment of its flick, and a host can scrub it
+
+`GenauStatus.moment` is new, a `genau_status.FlickMoment` (`position_ms`,
+`speed`, `read_at`, the same fields a Funestra's status tells of its video)
+while a flick has the main screen, and `None` while a video has it. `speed`
+is measured over the last half second, so it is negative while the flick runs
+backward and 0 while it stands. Genau also answers `SCRUB_TO <ms> <flick>` and
+`SCRUB_DONE`, as a Funestra does for its video: the flick stands on the frame
+of that moment while the host holds it, and goes on from there once let go.
+`flick_renderer.phase_showing` is the phase that shows a given frame.
+
 ## 2026-12-05 — Picture is a retired word
 
 `glossary.json` retires picture on the image row, so the glossary test fails on
