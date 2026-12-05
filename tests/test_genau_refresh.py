@@ -622,6 +622,17 @@ def test_the_flick_is_heard_only_while_it_has_the_main_screen(hud_on, heard):
     assert built["notifier"].visible_updates[-1] is heard
 
 
+@pytest.mark.parametrize(("hud_on", "told"), [(True, False), (False, True)])
+def test_the_moment_of_the_flick_is_told_only_while_it_has_the_main_screen(tmp_path, hud_on, told):
+    status_file = tmp_path / GENAU_STATUS_FILENAME
+    built = _build_controller(entry={"frames": [object() for _ in range(8)]},
+                              current_frame_index=3, hud=Flag(on=hud_on), status_file=status_file)
+
+    built["controller"].refresh()
+
+    assert (_moment_told(status_file) is not None) is told
+
+
 def test_no_flick_read_ahead_is_adopted_drawn_or_fetched_while_a_video_has_the_main_screen():
     built = _build_controller(
         entry={"frames": [object() for _ in range(8)]}, hud=Flag(on=True), pending_flick_name="next")
