@@ -1581,6 +1581,17 @@ def test_a_windowed_engine_frames_its_close_ups_for_the_window_it_draws_into(mon
     assert engine._fit().viewport == _client_size(desktop)
 
 
+def test_an_on_screen_engine_draws_without_flip_mode_so_windows_keeps_no_memory_after_it_closes(
+        monkeypatch):
+    asked = {}
+    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: SimpleNamespace(
+        MPV=lambda **options: asked.update(options) or FakeMpv()))
+
+    MpvEngine(4242)
+
+    assert asked["d3d11_flip"] == "no"
+
+
 def test_the_frame_counts_are_what_mpv_last_told_of_its_dropped_and_delayed_frames_never_a_read():
     mpv = FakeMpv()
     control = Control(mpv)

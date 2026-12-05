@@ -753,6 +753,7 @@ class MpvEngine(_MpvControl):
             vo="gpu",
             d3d11_output_csp="srgb",
             target_colorspace_hint="no",
+            d3d11_flip="no",
             input_vo_keyboard=False,
             log_handler=self._hear,
         )
