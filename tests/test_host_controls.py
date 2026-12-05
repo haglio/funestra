@@ -7,7 +7,7 @@ import pytest
 from host_controls_fakes import BAR, CHOICES, AHost, a_hud, middle_of
 from PIL import Image
 from shared_ui.dropdown_pil import ARROW_PX
-from shared_ui.palette import BG_PRIMARY, BLUE, TEXT_PRIMARY
+from shared_ui.palette import BG_PRIMARY, BLUE, TEXT_MUTED, TEXT_PRIMARY
 from shared_ui.spacing import BUTTON_GAP
 
 from funestra.host_controls import HostControlsPress, HostControlsSection
@@ -74,6 +74,40 @@ class TestTheField:
         press, _host, layout = _pressing()
 
         assert not press.press(*_off_the_closed_controls(), layout=layout)
+
+
+class TestAFieldTheHostSaysIsOff:
+    def _off(self) -> AHost:
+        return AHost(replace(a_hud(), enabled=False))
+
+    def test_a_press_on_it_opens_no_list_and_picks_nothing(self):
+        press, host, layout = _pressing(self._off())
+
+        assert press.press(*middle_of(layout.field), layout=layout)
+        assert not press.drawing().list_open
+        assert host.picked == []
+
+    def test_it_writes_what_is_chosen_in_the_muted_ink_and_never_the_primary(self):
+        painted, layout = _painted(replace(a_hud(), enabled=False))
+        x, y, width, height = layout.field
+        written = painted[y:y + height, x:x + width - ARROW_PX - BUTTON_GAP, :3].astype(int)
+
+        assert (np.abs(written - TEXT_MUTED).sum(axis=2) < 90).any()
+        assert not (np.abs(written - TEXT_PRIMARY).sum(axis=2) < 90).any()
+
+    def test_a_list_left_open_when_it_went_off_is_closed(self):
+        press, host, layout = _pressing()
+        press.press(*middle_of(layout.field), layout=layout)
+
+        host.shows = replace(a_hud(), enabled=False)
+
+        assert not press.drawing().list_open
+
+    def test_the_bar_beside_it_still_answers(self):
+        press, host, layout = _pressing(self._off())
+
+        assert press.press(*middle_of(layout.bar), layout=layout)
+        assert len(host.set_to) == 1
 
 
 class TestTheBar:

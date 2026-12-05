@@ -47,6 +47,7 @@ class HostControlsHud:
     choices: tuple[str, ...]
     bar: BarHud | None = None
     list_open: bool = False
+    enabled: bool = True
 
 
 class HostControls(Protocol):
@@ -97,7 +98,7 @@ class HostControlsSection:
     def draw(self, image: Image.Image, rect: Rect, hud: HostControlsHud) -> HostControlsLayout:
         placed = self.layout(hud, rect)
         pen = ImageDraw.Draw(image)
-        paint_field(image, placed.field, hud.chosen, self._font)
+        paint_field(image, placed.field, hud.chosen, self._font, dim=not hud.enabled)
         if hud.bar is not None:
             self._draw_bar(pen, placed, hud.bar)
         if hud.list_open:
@@ -131,7 +132,7 @@ class HostControlsPress:
         if hud is None:
             self._shown, self.holding = None, False
             return None
-        list_open = self._shown is not None and self._shown.list_open
+        list_open = hud.enabled and self._shown is not None and self._shown.list_open
         self._shown = replace(hud, list_open=list_open)
         if hud.bar is None:
             self.holding = False
@@ -148,7 +149,7 @@ class HostControlsPress:
             self._shown = replace(shown, list_open=False)
             return True
         if contains(layout.field, px, py):
-            self._shown = replace(shown, list_open=True)
+            self._shown = replace(shown, list_open=shown.enabled)
             return True
         if shown.bar is not None and layout.bar is not None and contains(layout.bar, px, py):
             self.holding = True
