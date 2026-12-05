@@ -55,6 +55,7 @@ def hud_title(facts: HudTitleFacts) -> str:
 
 
 _REVISION = re.compile(r"\s*\(v\d+\)$")
+_VOLUME = re.compile(r"\bVolume\b")
 
 
 def compilation_label(title: str) -> str:
@@ -65,4 +66,4 @@ def compilation_label(title: str) -> str:
 def compilation_name(title: str) -> str:
     parts = title.split(" - ")
     series_and_volume = parts[1:] if len(parts) > 2 else parts
-    return _REVISION.sub("", " - ".join(series_and_volume)).strip()
+    return _VOLUME.sub("Vol.", _REVISION.sub("", " - ".join(series_and_volume)).strip())
