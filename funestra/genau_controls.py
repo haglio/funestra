@@ -16,6 +16,7 @@ from .flick_advance import (
 )
 from .flick_flip import FlickFlip
 from .flick_frame_rates import FlickFrameRates
+from .flick_scrub_by_the_host import FlickScrubByTheHost
 from .funestra_verbs import (
     LOCK_OFF,
     LOCK_ON,
@@ -23,6 +24,8 @@ from .funestra_verbs import (
     PLAY_FILE,
     PREV,
     QUIT,
+    SCRUB_DONE,
+    SCRUB_TO,
     SET_MAX_INTENSITY,
     SET_TCODE_ENABLED,
     SET_VOLUME,
@@ -30,6 +33,7 @@ from .funestra_verbs import (
     SPEED_UP,
     TOGGLE_LOCK,
     TRASH,
+    scrub_aimed,
 )
 from .hand_motion import (
     HandMotion,
@@ -77,6 +81,7 @@ class GenauControls:
     flick_frame_rates: FlickFrameRates = field(default_factory=FlickFrameRates)
     plays_without_the_osr2: Flag = field(default_factory=Flag)
     app_hold: RoomHold = field(default_factory=RoomHold)
+    scrubbed_by_the_host: FlickScrubByTheHost = field(default_factory=FlickScrubByTheHost)
 
     @property
     def hand_motion(self) -> HandMotion:
@@ -204,6 +209,19 @@ def _play_file(controls: GenauControls, value: str) -> bool:
     if item is None or not item.path.is_file():
         return False
     controls.play_file(item.path)
+    return True
+
+
+def _scrub_to(controls: GenauControls, value: str) -> bool:
+    aimed = scrub_aimed(value)
+    if aimed is None:
+        return False
+    controls.scrubbed_by_the_host.to(*aimed)
+    return True
+
+
+def _scrub_done(controls: GenauControls, _value: str) -> bool:
+    controls.scrubbed_by_the_host.let_go()
     return True
 
 
@@ -362,6 +380,10 @@ CONTROLS: tuple[Control, ...] = (
         name="play_file",
         needs=("play_file",),
         verbs=(Verb(PLAY_FILE, _play_file, takes_a_value=True),),
+    ),
+    Control(
+        name="scrub",
+        verbs=(Verb(SCRUB_TO, _scrub_to, takes_a_value=True), Verb(SCRUB_DONE, _scrub_done)),
     ),
     Control(
         name="flip_ends",

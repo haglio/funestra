@@ -16,6 +16,7 @@ from funestra.broker_feed import BrokerFeed
 from funestra.flag import Flag
 from funestra.flick_advance import FlickAdvanceState
 from funestra.flicks_on_screen import FlicksOnScreen
+from funestra.funestra_verbs import SCRUB_DONE, scrub_to
 from funestra.genau_controls import VERBS, GenauControls
 from funestra.genau_files import GenauFiles
 from funestra.genau_refresh import GenauRefreshController
@@ -26,6 +27,7 @@ from funestra.robot_hand import RobotHandState, WaveformShape
 from funestra.robot_hand_beat import BeatEngine, BeatTuning
 
 NOW_FROZEN_SO_ONLY_A_VERB_MOVES_THE_PHASE = 5.0
+ELSEWHERE = Path("another flick.mp4")
 
 
 class Seam:
@@ -90,11 +92,17 @@ class Seam:
             now_source=lambda: NOW_FROZEN_SO_ONLY_A_VERB_MOVES_THE_PHASE,
             tcode_sender=self.tcode,
         )
+        if start.get("scrubbed") is not None:
+            self.controller.controls.scrubbed_by_the_host.to(start["scrubbed"], ELSEWHERE)
 
     def send(self, line: str) -> None:
         line = line.replace(PICKED, str(self.picked_with_capitals))
         self.command_file.write_text(line + "\n", encoding="utf-8")
         self.controller.refresh()
+
+    def _scrubbed(self) -> float | None:
+        held = self.controller.controls.scrubbed_by_the_host.held
+        return None if held is None else held.ms
 
     def state(self) -> dict:
         return {
@@ -123,6 +131,7 @@ class Seam:
             "tcode_enabled": self.tcode_enabled.on,
             "plays_without_the_osr2": self.plays_without_the_osr2.on,
             "stopping": self.stop_event.is_set(),
+            "scrubbed": self._scrubbed(),
         }
 
 
@@ -188,6 +197,8 @@ SEAM = [
     ("SET_TCODE_ENABLED 1", {"tcode_enabled": False}, {"tcode_enabled": True}),
     ("PLAY_WITHOUT_THE_OSR2 1", {}, {"plays_without_the_osr2": True}),
     ("PLAY_WITHOUT_THE_OSR2 0", {"plays_without_the_osr2": True}, {"plays_without_the_osr2": False}),
+    (scrub_to(1_500, ELSEWHERE), {}, {"scrubbed": 1_500}),
+    (SCRUB_DONE, {"scrubbed": 1_500}, {"scrubbed": None}),
 ]
 
 

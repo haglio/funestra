@@ -5,6 +5,10 @@ from pathlib import Path
 from shared_ui.orientation import PORTRAIT, orientation_of_size
 
 
+def phase_showing(index: int, frame_count: int) -> float:
+    return (frame_count - 1 - index + 0.5) / frame_count
+
+
 def display_index_for_phase(phase: float, frame_count: int) -> int:
     logical_index = min(int(phase * frame_count), frame_count - 1)
     return (frame_count - 1) - logical_index
