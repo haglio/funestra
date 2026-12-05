@@ -169,11 +169,8 @@ SCENE_TO_CLIP_ICON = shared_icon("scene_to_clip")
 FLIP_ENDS_ICON = shared_icon("flip_ends")
 CROWN_ICON = shared_icon("crown")
 
-SLIDESHOW_RESET_TOOLTIPS = {
-    True: ("Reset — this shape's whole library back, with both filters off, "
-           f"{RESET_PUTS_BACK_THE_SPEED}"),
-    False: f"Reset — both filters off, {RESET_PUTS_BACK_THE_SPEED}, and this set from the top",
-}
+SLIDESHOW_RESET_TOOLTIP = ("Reset — this orientation's whole library back, with both filters off, "
+                           f"{RESET_PUTS_BACK_THE_SPEED}")
 
 ADVANCE_INTERVAL = "advance_interval"
 
@@ -291,7 +288,7 @@ def _media(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
 def _reset(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
     if shows is Shows.SLIDES:
         return (reset_button(facts.funestra, nothing_to_reset=facts.nothing_to_reset,
-                             tooltip=SLIDESHOW_RESET_TOOLTIPS[facts.hosted]),)
+                             tooltip=SLIDESHOW_RESET_TOOLTIP),)
     if shows is Shows.GENAU:
         return (reset_button("genau", nothing_to_reset=facts.nothing_to_reset,
                              tooltip=GENAU_RESET_TOOLTIP),)
@@ -514,8 +511,8 @@ def hud_rows(kind: HudKind, facts: HudFacts,
         rows = (_one_group_each(_controls_on(Row.TOP, facts, shows, controls), second),)
     elif kind is HudKind.SLIDESHOW:
         minimize = () if facts.in_vr else (minimize_funestra_button(facts.funestra),)
-        rows = (_one_group_each(_modes(facts), _controls_on(Row.TOP, facts, shows, controls),
-                                minimize),
+        modes = _modes(facts) if shows is Shows.GENAU else ()
+        rows = (_one_group_each(modes, _controls_on(Row.TOP, facts, shows, controls), minimize),
                 _one_group_each(second))
     else:
         rows = (_top_row(kind, facts, shows, controls), _one_group_each(second))
