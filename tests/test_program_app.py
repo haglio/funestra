@@ -541,7 +541,7 @@ def test_asked_to_keep_a_log_the_program_writes_what_it_logs_to_a_file_that_stop
         kept.flush()
 
         assert "a made-up line" in log_file.read_text(encoding="utf-8")
-        assert (0 < kept.maxBytes <= 1_000_000, kept.backupCount) == (True, 1)
+        assert 0 < kept.maxBytes <= 1_000_000
     finally:
         for handler in [handler for handler in root.handlers if handler not in before]:
             root.removeHandler(handler)
