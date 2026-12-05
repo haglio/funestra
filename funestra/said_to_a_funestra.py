@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from funestra.hud_placement import HudCorner
-from funestra.speeds_said import ASKED_FASTEST, ASKED_SLOWEST, SPEEDS_SAID, speed_at
+from funestra.speeds_said import ASKED_FASTEST, ASKED_SLOWEST, SPEEDS_SAID, speed_at, speed_percent
 
 UNRECOGNIZED = "unrecognized voice command"
 
@@ -87,6 +87,8 @@ for _corner in HudCorner:
                              for lead in ("", "move ")))
 
 SAID_TO_A_FUNESTRA: Mapping[str, str] = MappingProxyType(_SAID)
+SPEEDS_SET: tuple[str, ...] = (ASKED_SLOWEST, ASKED_FASTEST, *(
+    speed_at(percent) for percent in sorted({speed_percent(verb) for verb in _SAID.values()} - {None})))
 
 _HUD = "hud"
 
