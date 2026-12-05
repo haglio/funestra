@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from app_support import testing
-from app_support.black_margins import Picture
+from app_support.black_margins import Picture as ShownPart
 
 from funestra import flick_decode
 from funestra.flick_decode import load_flick_frames
@@ -119,10 +119,10 @@ def test_a_size_that_cannot_be_read_ends_the_decode_that_had_started(ffmpeg):
     assert started[0].stdout.closed
 
 
-def test_a_flick_with_black_margins_drawn_in_is_decoded_as_the_picture_inside_them(ffmpeg):
+def test_a_flick_with_black_margins_drawn_in_is_decoded_as_the_image_inside_them(ffmpeg):
     started = ffmpeg(_frame_bytes(10) + _frame_bytes(20), size="8,2")
 
-    frames = load_flick_frames(Path("scene one.mp4"), Picture(WIDTH, HEIGHT, 2, 0))
+    frames = load_flick_frames(Path("scene one.mp4"), ShownPart(WIDTH, HEIGHT, 2, 0))
 
     assert [frame.shape for frame in frames] == [(HEIGHT, WIDTH, 3)] * 2
     assert started[0].command[started[0].command.index("-vf") + 1] == "crop=4:2:2:0"
@@ -269,10 +269,10 @@ def test_a_flick_still_too_big_at_the_size_that_should_fit_is_refused_and_its_de
     assert len(commands) == 2
 
 
-def test_a_too_big_flick_with_black_margins_is_shrunk_from_the_picture_inside_them(monkeypatch, answering):
+def test_a_too_big_flick_with_black_margins_is_shrunk_from_the_image_inside_them(monkeypatch, answering):
     commands = _too_big_to_hold_whole(monkeypatch, answering, frames=4, frame_size="16,4")
 
-    frames = load_flick_frames(Path("scene one.mp4"), Picture(8, 4, 4, 0))
+    frames = load_flick_frames(Path("scene one.mp4"), ShownPart(8, 4, 4, 0))
 
     assert [frame.shape for frame in frames] == [(2, 4, 3)] * 4
     assert commands[-1][commands[-1].index("-vf") + 1] == "crop=8:4:4:0,scale=4:2"

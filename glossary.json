@@ -179,7 +179,7 @@
     },
     {
       "id": "icon",
-      "thing": "the small picture on a button",
+      "thing": "the small image on a button",
       "screen": null,
       "his_word": "icon (2026-10-13, 2026-10-16)",
       "code_today": [
@@ -344,7 +344,7 @@
     },
     {
       "id": "image",
-      "thing": "a picture a Funestra holds on screen",
+      "thing": "an image a Funestra holds on screen",
       "screen": null,
       "his_word": "image",
       "code_today": [
@@ -352,9 +352,22 @@
       ],
       "code_word": "image",
       "status": "ruled",
-      "ruled": "(2026-11-01 or earlier) 'anywhere pictures is in the UI, it should be images'",
+      "ruled": "(2026-11-01 or earlier) 'anywhere pictures is in the UI, it should be images'; his ruling of 2026-11-05: image for a still one, thumbnail for the small one on a tile or the Nav Map, never picture",
       "retired": [
-        "swap still"
+        "swap still",
+        "picture"
+      ],
+      "keep": [
+        "HOLD_PICTURE",
+        "black_margins import Picture",
+        "black_margins import picture_of",
+        "picture_now",
+        "def picture(self",
+        "_zoom.picture(",
+        "\"picture\": _flag",
+        "fields.get(\"picture\")",
+        "decode picture",
+        "reference picture"
       ]
     },
     {
@@ -373,7 +386,7 @@
     },
     {
       "id": "tile",
-      "thing": "one copy of a picture repeated across a window",
+      "thing": "one copy of an image repeated across a window",
       "screen": null,
       "his_word": null,
       "code_today": [

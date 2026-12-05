@@ -15,7 +15,7 @@ class Handed:
         self.taken = False
 
 
-class _Picture(NamedTuple):
+class _Image(NamedTuple):
     x: int
     y: int
     bgra: np.ndarray
@@ -27,15 +27,15 @@ class OverlayHandOver:
                  remove: Callable[[int], None]) -> None:
         self._add = add
         self._remove = remove
-        self._to_put_up: dict[int, _Picture] = {}
-        self._in_mpv: dict[int, _Picture] = {}
-        self._answers: deque[tuple[int, _Picture, bool]] = deque()
+        self._to_put_up: dict[int, _Image] = {}
+        self._in_mpv: dict[int, _Image] = {}
+        self._answers: deque[tuple[int, _Image, bool]] = deque()
         self._refused: set[int] = set()
 
     def put_up(self, ident: int, x: int, y: int, bgra: np.ndarray) -> Handed:
-        picture = self._to_put_up[ident] = _Picture(x, y, bgra, Handed())
+        image = self._to_put_up[ident] = _Image(x, y, bgra, Handed())
         self._hand_over_what_waits()
-        return picture.handed
+        return image.handed
 
     def take_down(self, ident: int) -> None:
         self._to_put_up.pop(ident, None)
@@ -50,15 +50,15 @@ class OverlayHandOver:
     def _hand_over_what_waits(self) -> None:
         while self._answers:
             self._take_the_answer(*self._answers.popleft())
-        for ident, picture in self._to_put_up.items():
+        for ident, image in self._to_put_up.items():
             if ident not in self._in_mpv:
-                self._add(ident, picture.x, picture.y, picture.bgra,
-                          partial(self._answered, ident, picture))
-                self._in_mpv[ident] = picture
+                self._add(ident, image.x, image.y, image.bgra,
+                          partial(self._answered, ident, image))
+                self._in_mpv[ident] = image
 
-    def _take_the_answer(self, ident: int, picture: _Picture, refused: bool) -> None:
+    def _take_the_answer(self, ident: int, image: _Image, refused: bool) -> None:
         del self._in_mpv[ident]
-        if self._to_put_up.get(ident) is not picture:
+        if self._to_put_up.get(ident) is not image:
             return
         if refused:
             self._refused.add(ident)
@@ -66,6 +66,6 @@ class OverlayHandOver:
         self._refused.discard(ident)
         del self._to_put_up[ident]
 
-    def _answered(self, ident: int, picture: _Picture, error: BaseException | None) -> None:
-        picture.handed.taken = error is None
-        self._answers.append((ident, picture, error is not None))
+    def _answered(self, ident: int, image: _Image, error: BaseException | None) -> None:
+        image.handed.taken = error is None
+        self._answers.append((ident, image, error is not None))

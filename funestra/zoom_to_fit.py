@@ -5,7 +5,8 @@ from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 
-from app_support.black_margins import Picture, picture_of
+from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import picture_of as shown_part_of
 from app_support.measured_margins import RECORD_NAME, MeasuredMargins
 from app_support.threading_utils import start_daemon_thread
 from app_support.video_ids import VIDEO_SUFFIXES
@@ -17,10 +18,10 @@ def _leaves_nothing_alone(_video: Path) -> bool:
 
 
 class ZoomsNothing:
-    def picture(self, _video: Path) -> Picture | None:
+    def picture(self, _video: Path) -> ShownPart | None:
         return None
 
-    def picture_now(self, _video: Path) -> Picture | None:
+    def picture_now(self, _video: Path) -> ShownPart | None:
         return None
 
     def measure_later(self, video: Path) -> None:
@@ -31,7 +32,7 @@ ZOOMS_NOTHING = ZoomsNothing()
 
 
 class ZoomToFit:
-    def __init__(self, record: Path, *, measure: Callable[[Path], Picture | None] = picture_of,
+    def __init__(self, record: Path, *, measure: Callable[[Path], ShownPart | None] = shown_part_of,
                  leaves_alone: Callable[[Path], bool] = _leaves_nothing_alone,
                  start_thread: Callable = start_daemon_thread) -> None:
         self._margins = MeasuredMargins(record, measure=measure)
@@ -41,13 +42,13 @@ class ZoomToFit:
         self._waiting: dict[Path, None] = {}
         self._measuring = False
 
-    def picture(self, video: Path) -> Picture | None:
+    def picture(self, video: Path) -> ShownPart | None:
         return self._recorded(video)[1]
 
-    def picture_now(self, video: Path) -> Picture | None:
-        known, picture = self._recorded(video)
+    def picture_now(self, video: Path) -> ShownPart | None:
+        known, shown_part = self._recorded(video)
         if known or not self._worth_measuring(video):
-            return picture
+            return shown_part
         return self._margins.measure(video)
 
     def measure_later(self, video: Path) -> None:
@@ -65,7 +66,7 @@ class ZoomToFit:
         return (Path(video).suffix.lower() in VIDEO_SUFFIXES and not self._leaves_alone(Path(video))
                 and self._margins.on_disk(Path(video)))
 
-    def _recorded(self, video: Path) -> tuple[bool, Picture | None]:
+    def _recorded(self, video: Path) -> tuple[bool, ShownPart | None]:
         if self._leaves_alone(Path(video)):
             return False, None
         return self._margins.known(video)

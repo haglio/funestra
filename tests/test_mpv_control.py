@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from app_support.black_margins import Picture
+from app_support.black_margins import Picture as ShownPart
 from dealt_moves import DRIFT, Deals
 
 from funestra import audio_outputs, mpv_engine
@@ -847,7 +847,7 @@ def test_a_frame_the_busy_card_could_not_decode_in_time_is_news_since_mpv_drops_
     assert {r.levelno for r in caplog.records} == {logging.INFO}
 
 
-def test_the_pictures_that_leaned_on_a_dropped_frame_are_news_since_the_next_keyframe_puts_them_right(caplog):
+def test_the_images_that_leaned_on_a_dropped_frame_are_news_since_the_next_keyframe_puts_them_right(caplog):
     with caplog.at_level(1, logger=mpv_engine.logger.name):
         mpv_engine._log_mpv("error", "ffmpeg/video", "h264: Missing reference picture, default is 0\n")
         mpv_engine._log_mpv("error", "ffmpeg/video", "h264: Missing reference picture, default is 65610\n")
@@ -871,7 +871,7 @@ def test_a_video_s_unreadable_tags_are_news_since_the_demuxer_reads_them_again_r
     assert [r.levelno for r in caplog.records] == [logging.INFO]
 
 
-def test_a_picture_cut_off_by_the_next_one_is_news_since_a_broken_picture_says_so_besides(caplog):
+def test_an_image_cut_off_by_the_next_one_is_news_since_a_broken_image_says_so_besides(caplog):
     with caplog.at_level(1, logger=mpv_engine.logger.name):
         mpv_engine._log_mpv("error", "ffmpeg/video", "png: chunk too big\n")
         mpv_engine._log_mpv("warn", "vd", "Error while decoding frame!\n")
@@ -1509,12 +1509,12 @@ def test_the_tile_shader_ships_beside_the_engine_and_takes_its_count_as_a_parame
 def test_an_overlay_goes_to_mpv_without_waiting_for_mpv_to_copy_it():
     mpv = FakeMpv()
     control = Control(mpv)
-    picture = np.zeros((2, 3, 4), dtype=np.uint8)
+    image = np.zeros((2, 3, 4), dtype=np.uint8)
 
-    control.overlay(10, 4, 5, picture)
+    control.overlay(10, 4, 5, image)
 
     assert (mpv.calls[-1], mpv.waited_on) == (
-        ("command", "overlay-add", "10", "4", "5", f"&{picture.ctypes.data}", "0", "bgra",
+        ("command", "overlay-add", "10", "4", "5", f"&{image.ctypes.data}", "0", "bgra",
          "3", "2", "12"), [])
 
 
@@ -1984,23 +1984,23 @@ def test_the_file_asked_for_on_screen_being_gone_is_an_error(caplog):
     ) == [logging.ERROR, logging.ERROR]
 
 
-class _KnownPictures:
-    def __init__(self, pictures: dict[str, Picture] | None = None) -> None:
-        self.pictures = pictures or {}
+class _KnownShownParts:
+    def __init__(self, shown_parts: dict[str, ShownPart] | None = None) -> None:
+        self.shown_parts = shown_parts or {}
         self.asked_to_measure: list[Path] = []
 
-    def picture(self, video: Path) -> Picture | None:
-        return self.pictures.get(str(video))
+    def picture(self, video: Path) -> ShownPart | None:
+        return self.shown_parts.get(str(video))
 
     def measure_later(self, video: Path) -> None:
         self.asked_to_measure.append(video)
 
 
-PILLARBOXED = Picture(1440, 1080, 240, 0)
+PILLARBOXED = ShownPart(1440, 1080, 240, 0)
 
 
 class ZoomingControl(Control):
-    def __init__(self, mpv, zoom: _KnownPictures) -> None:
+    def __init__(self, mpv, zoom: _KnownShownParts) -> None:
         _MpvControl.__init__(self, Deals(CREEP), zoom=zoom)
         self.now = 0.0
         self._adopt(mpv)
@@ -2008,7 +2008,7 @@ class ZoomingControl(Control):
 
 def test_a_clip_whose_black_margins_are_known_opens_zoomed_past_them():
     mpv = FakeMpv(pos=0, count=1)
-    control = ZoomingControl(mpv, _KnownPictures({"made-up-one.mp4": PILLARBOXED}))
+    control = ZoomingControl(mpv, _KnownShownParts({"made-up-one.mp4": PILLARBOXED}))
 
     control.load(Path("made-up-one.mp4"), start_ms=2_500)
 
@@ -2017,7 +2017,7 @@ def test_a_clip_whose_black_margins_are_known_opens_zoomed_past_them():
 
 def test_a_staged_clip_whose_black_margins_are_known_is_staged_zoomed_past_them():
     mpv = FakeMpv(pos=0, count=1)
-    control = ZoomingControl(mpv, _KnownPictures({"made-up-two.mp4": PILLARBOXED}))
+    control = ZoomingControl(mpv, _KnownShownParts({"made-up-two.mp4": PILLARBOXED}))
 
     control.stage_next(Path("made-up-two.mp4"))
 
@@ -2026,7 +2026,7 @@ def test_a_staged_clip_whose_black_margins_are_known_is_staged_zoomed_past_them(
 
 def test_a_clip_never_measured_opens_as_it_is_and_is_measured_for_next_time():
     mpv = FakeMpv(pos=0, count=1)
-    zoom = _KnownPictures()
+    zoom = _KnownShownParts()
     control = ZoomingControl(mpv, zoom)
 
     control.load(Path("made-up-one.mp4"))
@@ -2038,10 +2038,10 @@ def test_a_clip_never_measured_opens_as_it_is_and_is_measured_for_next_time():
 
 def test_a_staged_clip_measured_while_it_waited_is_zoomed_as_it_starts():
     mpv = FakeMpv(pos=1, count=2)
-    zoom = _KnownPictures()
+    zoom = _KnownShownParts()
     control = ZoomingControl(mpv, zoom)
     control.stage_next(Path("made-up-two.mp4"))
-    zoom.pictures["made-up-two.mp4"] = PILLARBOXED
+    zoom.shown_parts["made-up-two.mp4"] = PILLARBOXED
 
     control.settle_on_the_next()
 
@@ -2050,7 +2050,7 @@ def test_a_staged_clip_measured_while_it_waited_is_zoomed_as_it_starts():
 
 def test_a_clip_coming_back_from_a_frame_put_over_it_comes_back_zoomed_past_its_black_margins():
     mpv = FakeMpv(pos=0, count=1)
-    control = ZoomingControl(mpv, _KnownPictures({"made-up-one.mp4": PILLARBOXED}))
+    control = ZoomingControl(mpv, _KnownShownParts({"made-up-one.mp4": PILLARBOXED}))
     control.load(Path("made-up-one.mp4"))
     control.swap_image(Path("made-up-frame.png"))
     mpv.places.clear()

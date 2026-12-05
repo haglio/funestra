@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
-from app_support.black_margins import Picture
+from app_support.black_margins import Picture as ShownPart
 
 from .audio_outputs import Output, pick_output
 from .fill_height import cut_to_fill_height
@@ -172,9 +172,9 @@ _MPV_EVENT_PLAYBACK_RESTART = 21
 _APTTYPEQUALIFIER_IMPLICIT_MTA = 1
 
 
-def _opening(start_ms: float | None, picture: Picture | None) -> dict[str, str]:
+def _opening(start_ms: float | None, shown_part: ShownPart | None) -> dict[str, str]:
     options = [*([f"start={start_ms / 1000.0!r}"] if start_ms else []),
-               *([f"video-crop={picture.as_mpv_crop}"] if picture is not None else [])]
+               *([f"video-crop={shown_part.as_mpv_crop}"] if shown_part is not None else [])]
     return {"options": ",".join(options)} if options else {}
 
 
@@ -510,15 +510,15 @@ class _MpvControl:
         rolled_onto, self._staged = self._staged, None
         self._clear_the_playlist()
         self._begin_the_new_clip(rolled_onto)
-        picture = None if rolled_onto is None else self._zoom.picture(self._staged_file)
-        if picture is not None:
-            self._ask("set", "file-local-options/video-crop", picture.as_mpv_crop)
+        shown_part = None if rolled_onto is None else self._zoom.picture(self._staged_file)
+        if shown_part is not None:
+            self._ask("set", "file-local-options/video-crop", shown_part.as_mpv_crop)
 
     def _opening(self, path: Path, start_ms: float | None) -> dict[str, str]:
-        picture = self._zoom.picture(path)
-        if picture is None:
+        shown_part = self._zoom.picture(path)
+        if shown_part is None:
             self._zoom.measure_later(path)
-        return _opening(start_ms, picture)
+        return _opening(start_ms, shown_part)
 
     def hear_mpv(self, level: str, prefix: str, text: str) -> None:
         unopened = _file_mpv_could_not_open(text.strip())

@@ -410,7 +410,7 @@ def test_an_unchanged_hud_drawn_while_mpv_copies_the_last_waits_for_mpv_to_take_
             overlay.covers(MARGIN + 1, MARGIN + 1)) == (1, False, True)
 
 
-def test_a_hud_taken_down_before_mpv_took_its_picture_takes_no_presses(
+def test_a_hud_taken_down_before_mpv_took_its_image_takes_no_presses(
         tmp_path: Path, hud: Path):
     engine = _EngineMpvTakesItsTime()
     overlay = _overlay(tmp_path, hud, engine, drawn_on=DrawnOn(
@@ -1305,23 +1305,23 @@ class _HeldJobs:
                 then(done)
 
 
-def _republish_with_new_pictures(tmp_path: Path, hud: Path, name: str) -> None:
+def _republish_with_new_thumbnails(tmp_path: Path, hud: Path, name: str) -> None:
     published = json.loads(hud.read_text(encoding="utf-8"))
-    picture = tmp_path / f"{name}.jpg"
-    Image.new("RGB", (40, 60), (30, 60, 90)).save(picture)
-    published["corner"] = {"path": f"C:/v/{name}.mp4", "thumb": str(picture)}
+    thumbnail = tmp_path / f"{name}.jpg"
+    Image.new("RGB", (40, 60), (30, 60, 90)).save(thumbnail)
+    published["corner"] = {"path": f"C:/v/{name}.mp4", "thumb": str(thumbnail)}
     hud.write_text(json.dumps(published), encoding="utf-8")
 
 
-class TestTheNavMapsPicturesAreLoadedBehindTheLoop:
-    def test_the_hud_waits_for_its_pictures_with_the_last_one_still_up(self, tmp_path, hud):
+class TestTheNavMapsThumbnailsAreLoadedBehindTheLoop:
+    def test_the_hud_waits_for_its_thumbnails_with_the_last_one_still_up(self, tmp_path, hud):
         engine, behind = FakeEngine(), _HeldJobs()
         overlay = _overlay(tmp_path, hud, engine, behind=behind)
         overlay.tick()
         behind.run()
         overlay.tick()
         first = engine.overlays[overlay.overlay_id][2]
-        _republish_with_new_pictures(tmp_path, hud, "next")
+        _republish_with_new_thumbnails(tmp_path, hud, "next")
 
         overlay.tick()
         waiting = engine.overlays[overlay.overlay_id][2]
@@ -1331,16 +1331,16 @@ class TestTheNavMapsPicturesAreLoadedBehindTheLoop:
         assert (waiting is first, engine.overlays[overlay.overlay_id][2] is not first) == (
             True, True)
 
-    def test_the_pictures_of_a_map_it_has_moved_on_from_are_let_go(self, tmp_path, hud):
+    def test_the_thumbnails_of_a_map_it_has_moved_on_from_are_let_go(self, tmp_path, hud):
         engine, behind = FakeEngine(), _HeldJobs()
         overlay = _overlay(tmp_path, hud, engine, behind=behind)
-        _republish_with_new_pictures(tmp_path, hud, "first")
+        _republish_with_new_thumbnails(tmp_path, hud, "first")
         overlay.tick()
         behind.run()
         overlay.tick()
         first_map = hud.read_text(encoding="utf-8")
         for name in ("second", "third"):
-            _republish_with_new_pictures(tmp_path, hud, name)
+            _republish_with_new_thumbnails(tmp_path, hud, name)
             overlay.tick()
             behind.run()
             overlay.tick()
@@ -1350,7 +1350,7 @@ class TestTheNavMapsPicturesAreLoadedBehindTheLoop:
 
         assert len(behind.jobs) == 1
 
-    def test_a_map_whose_pictures_are_all_loaded_is_drawn_at_once(self, tmp_path, hud):
+    def test_a_map_whose_thumbnails_are_all_loaded_is_drawn_at_once(self, tmp_path, hud):
         engine, behind = FakeEngine(), _HeldJobs()
         overlay = _overlay(tmp_path, hud, engine, behind=behind)
         overlay.tick()
@@ -1366,14 +1366,14 @@ class TestTheNavMapsPicturesAreLoadedBehindTheLoop:
 
 def _republish_with_a_job_queue(tmp_path: Path, hud: Path, stamp: str) -> Path:
     published = json.loads(hud.read_text(encoding="utf-8"))
-    picture = tmp_path / f"portrait_hud_foot_{stamp}.png"
-    Image.new("RGBA", (120, 40), (30, 60, 90, 255)).save(picture)
-    published["foot"] = {"file": str(picture), "width": 120, "height": 40, "stamp": stamp}
+    image = tmp_path / f"portrait_hud_foot_{stamp}.png"
+    Image.new("RGBA", (120, 40), (30, 60, 90, 255)).save(image)
+    published["foot"] = {"file": str(image), "width": 120, "height": 40, "stamp": stamp}
     hud.write_text(json.dumps(published), encoding="utf-8")
-    return picture
+    return image
 
 
-class TestTheJobQueuesPictureIsLoadedBehindTheLoop:
+class TestTheJobQueuesImageIsLoadedBehindTheLoop:
     def _opened(self, monkeypatch) -> list[str]:
         opened: list[str] = []
         real = satellite_hud.Image.open
@@ -1385,7 +1385,7 @@ class TestTheJobQueuesPictureIsLoadedBehindTheLoop:
         monkeypatch.setattr(satellite_hud.Image, "open", opening)
         return opened
 
-    def test_the_hud_waits_for_a_new_picture_with_the_last_one_still_up(
+    def test_the_hud_waits_for_a_new_image_with_the_last_one_still_up(
             self, tmp_path, hud, monkeypatch):
         engine, behind = FakeEngine(), _HeldJobs()
         overlay = _overlay(tmp_path, hud, engine, behind=behind)
@@ -1393,7 +1393,7 @@ class TestTheJobQueuesPictureIsLoadedBehindTheLoop:
         behind.run()
         overlay.tick()
         first = engine.overlays[overlay.overlay_id][2]
-        picture = _republish_with_a_job_queue(tmp_path, hud, "a1")
+        image = _republish_with_a_job_queue(tmp_path, hud, "a1")
         opened = self._opened(monkeypatch)
 
         overlay.tick()
@@ -1401,10 +1401,10 @@ class TestTheJobQueuesPictureIsLoadedBehindTheLoop:
         behind.run()
         overlay.tick()
 
-        assert (waiting is first, picture.name in opened_on_the_loop, picture.name in opened,
+        assert (waiting is first, image.name in opened_on_the_loop, image.name in opened,
                 engine.overlays[overlay.overlay_id][2] is not first) == (True, False, True, True)
 
-    def test_a_picture_already_shown_is_not_loaded_again(self, tmp_path, hud):
+    def test_an_image_already_shown_is_not_loaded_again(self, tmp_path, hud):
         engine, behind = FakeEngine(), _HeldJobs()
         overlay = _overlay(tmp_path, hud, engine, behind=behind)
         _republish_with_a_job_queue(tmp_path, hud, "a1")

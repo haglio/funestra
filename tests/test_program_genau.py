@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from app_support.black_margins import Picture
+from app_support.black_margins import Picture as ShownPart
 
 from funestra.flick_list import RELOAD_FLICKS
 from funestra.flick_overlay import BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID
@@ -22,20 +22,20 @@ from funestra.testing import FakeEngine, every_thread_now_but_the_ones_that_run_
 from funestra.zoom_to_fit import ZOOMS_NOTHING
 
 VIEWPORT = (320, 240)
-PILLARBOXED = Picture(1440, 1080, 240, 0)
+PILLARBOXED = ShownPart(1440, 1080, 240, 0)
 
 
 class _KnownMargins:
-    def __init__(self, pictures: dict[Path, Picture]) -> None:
-        self.pictures = pictures
+    def __init__(self, shown_parts: dict[Path, ShownPart]) -> None:
+        self.shown_parts = shown_parts
 
-    def picture_now(self, video: Path) -> Picture | None:
-        return self.pictures.get(video)
+    def picture_now(self, video: Path) -> ShownPart | None:
+        return self.shown_parts.get(video)
 
 
 class Standalone:
     def __init__(self, tmp_path: Path, *, hud: bool = False, playing: int = 3, zoom=ZOOMS_NOTHING) -> None:
-        self.decoded: list[tuple[Path, Picture | None]] = []
+        self.decoded: list[tuple[Path, ShownPart | None]] = []
         self.command = tmp_path / "cmd.txt"
         self.playlist = tmp_path / "playlist.tsv"
         self.status = tmp_path / "status.txt"
@@ -57,8 +57,8 @@ class Standalone:
                 start_thread=every_thread_now_but_the_ones_that_run_for_good,
                 off_the_loop=AtOnce))))
 
-    def _decode(self, path: Path, picture: Picture | None = None) -> list[np.ndarray]:
-        self.decoded.append((path, picture))
+    def _decode(self, path: Path, shown_part: ShownPart | None = None) -> list[np.ndarray]:
+        self.decoded.append((path, shown_part))
         return [np.zeros((8, 16, 3), dtype=np.uint8)] * 4
 
     @staticmethod
@@ -104,7 +104,7 @@ def test_show_genau_puts_genaus_frame_over_the_window(tmp_path):
     assert standalone.genaus_frame_is_up
 
 
-def test_genau_decodes_each_flick_as_the_picture_inside_the_black_margins_drawn_into_it(tmp_path):
+def test_genau_decodes_each_flick_as_the_image_inside_the_black_margins_drawn_into_it(tmp_path):
     alpha = Path("C:/example/flicks/alpha.mp4")
     standalone = Standalone(tmp_path, zoom=_KnownMargins({alpha: PILLARBOXED}))
     standalone.write_flicks("alpha")
