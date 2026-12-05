@@ -160,6 +160,7 @@ class HudModel:
     seed_count: int = 0
     action_count: int = 0
     playing: Cell = ("corner", 0)
+    column_under: Cell | None = None
     next_up: HudCell | None = None
     next_up_waits: bool = False
     playback_speed: float | None = None
@@ -320,12 +321,13 @@ def place_rects(
     seeds: int,
     actions: int,
     playing: Cell = ("corner", 0),
+    column_under: Cell | None = None,
 ) -> NavMapRects:
     nav_map_x, nav_map_y = origin
     corner = (nav_map_x, nav_map_y, place_w, MAP_THUMB_H)
     seed_rects = [(nav_map_x + step * (place_w + THUMBNAIL_GAP), nav_map_y, place_w, MAP_THUMB_H)
                   for step in range(1, min(seeds + 1, NAV_MAP_CELLS))]
-    column = column_anchor_rect(playing, corner, seed_rects)
+    column = column_anchor_rect(column_under or playing, corner, seed_rects)
     column_x = column[0]
     action_rects = [(column_x, nav_map_y + step * (MAP_THUMB_H + ROW_GAP), place_w, MAP_THUMB_H)
                     for step in range(1, min(actions + 1, NAV_MAP_CELLS))]
@@ -601,6 +603,12 @@ def action_label_blocks(name: str) -> list[list[str]]:
     return blocks or [["(unknown)"]]
 
 
+def _cell_place(raw: object) -> Cell | None:
+    if not isinstance(raw, list) or len(raw) != 2:
+        return None
+    return str(raw[0]), int(raw[1])
+
+
 def _cell(raw: object) -> HudCell | None:
     if not isinstance(raw, dict):
         return None
@@ -641,6 +649,7 @@ def hud_text(model: HudModel) -> str:
         "active_loop": model.active_loop,
         "current_action": model.current_action,
         "playing": list(model.playing),
+        "column_under": list(model.column_under) if model.column_under else None,
         "corner": _cell_or_none_raw(model.corner),
         "next_up": _cell_or_none_raw(model.next_up),
         "next_up_waits": model.next_up_waits,
@@ -687,6 +696,7 @@ def parse_hud(text: str) -> HudModel | None:
         seed_count=int(raw.get("seed_count", 0) or 0),
         action_count=int(raw.get("action_count", 0) or 0),
         playing=(str(playing[0]), int(playing[1])),
+        column_under=_cell_place(raw.get("column_under")),
         next_up=_cell(raw.get("next_up")),
         next_up_waits=bool(raw.get("next_up_waits", False)),
         rows=rows_from_raw(raw.get("rows")),
