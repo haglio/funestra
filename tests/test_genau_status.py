@@ -4,7 +4,7 @@ from pathlib import Path
 
 from funestra import genau_status
 from funestra.flick_advance import FlickAdvanceState
-from funestra.genau_status import FlickOnScreen, StatusFile, build_status_text
+from funestra.genau_status import FlickMoment, FlickOnScreen, StatusFile, build_status_text
 from funestra.learned_motion import LearnedMotionState
 from funestra.robot_hand import RobotHandState, WaveformShape
 
@@ -251,3 +251,15 @@ def test_nothing_written_yet_reads_as_genau_as_it_opens():
     assert heard == genau_status.GenauStatus()
     assert (heard.locked, heard.flick, heard.interval) == (
         True, "", FlickAdvanceState().interval)
+
+
+def test_what_genau_writes_reads_back_as_the_moment_of_the_flick_it_shows_and_how_fast_it_moves():
+    moment = FlickMoment(position_ms=1250, speed=-1.5, read_at=40.25)
+
+    heard = _read_back(build_status_text(RobotHandState(), on_screen=FlickOnScreen(moment=moment)))
+
+    assert heard.moment == moment
+
+
+def test_a_genau_with_no_flick_up_tells_no_moment():
+    assert _read_back(build_status_text(RobotHandState())).moment is None

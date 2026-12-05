@@ -9,6 +9,7 @@ from pathlib import Path
 from .broker_feed import BrokerFeed, snapshot
 from .file_channel import publish_whole
 from .flick_advance import set_elapsed
+from .flick_moment import FlickMomentMeter
 from .flick_under_the_device import FlickUnderTheDevice
 from .flicks_on_screen import FlicksOnScreen
 from .genau_controls import GenauControls, apply_runtime_command
@@ -62,6 +63,7 @@ class GenauRefreshController:
         self.now_source = now_source
         self._up: tuple[object, float | None] = (None, None)
         self._on_its_own = FlickOnItsOwn()
+        self._moment = FlickMomentMeter()
         self.motion = controls.hand_motion
         self._the_motion_s_turn = threading.RLock()
         self._hand_driving: Beat | None = None
@@ -197,6 +199,9 @@ class GenauRefreshController:
         return self._up[1]
 
     def _publish_status(self, now: float) -> None:
+        path = self.flicks.path
+        moment = self._moment.moment(path, self.flicks.frame_index, self.flicks.frame_count,
+                                     self.controls.flick_frame_rates.of(path), now)
         self._status.write(build_status_text(
             self.controls.robot_hand,
             learned=self.controls.learned_motion_state,
@@ -204,7 +209,7 @@ class GenauRefreshController:
             on_screen=FlickOnScreen(
                 self.flicks.path, self.controls.flick_flip.on, self.flicks.portrait,
                 self._went_up_at(now), whole=bool(self.flicks.frame_count),
-                unreadable=self.flicks.unreadable),
+                unreadable=self.flicks.unreadable, moment=moment),
         ))
 
     def seek_the_time_on_screen(self, seconds: float) -> None:

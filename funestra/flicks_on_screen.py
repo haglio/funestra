@@ -46,6 +46,10 @@ class FlicksOnScreen:
         return len(entry["frames"]) if entry and entry.get("frames") else 0
 
     @property
+    def frame_index(self) -> int | None:
+        return self.renderer.current_frame_index
+
+    @property
     def has_a_frame_up(self) -> bool:
         return self.renderer.current_frame_index is not None
 

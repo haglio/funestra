@@ -19,6 +19,13 @@ def _flag_or_unknown(flag: bool | None) -> str:
 
 
 @dataclass(frozen=True)
+class FlickMoment:
+    position_ms: int
+    speed: float
+    read_at: float
+
+
+@dataclass(frozen=True)
 class FlickOnScreen:
     path: Path | None = None
     flipped: bool = False
@@ -26,10 +33,19 @@ class FlickOnScreen:
     up_at: float | None = None
     whole: bool = False
     unreadable: bool = False
+    moment: FlickMoment | None = None
 
 
 def _up_at(on_screen: FlickOnScreen) -> str:
     return "" if on_screen.up_at is None else f"{on_screen.up_at:.3f}"
+
+
+def _moment_lines(moment: FlickMoment | None) -> str:
+    if moment is None:
+        return ""
+    return (f"position_ms={moment.position_ms}\n"
+            f"speed={moment.speed:.3f}\n"
+            f"read_at={moment.read_at:.3f}\n")
 
 
 def build_status_text(
@@ -62,6 +78,7 @@ def build_status_text(
         f"playing={'1' if hand.playing else '0'}\n"
         f"interval={advance.interval}\n"
         f"max_intensity={hand.max_intensity}\n"
+        f"{_moment_lines(on_screen.moment)}"
     )
 
 
@@ -90,6 +107,7 @@ class GenauStatus:
     whole: bool = False
     unreadable: bool = False
     interval: int = DEFAULT_INTERVAL_S
+    moment: FlickMoment | None = None
 
 
 def _on(values: dict[str, str], key: str, *, at_rest: bool = False) -> bool:
@@ -112,6 +130,14 @@ def _whole_seconds(values: dict[str, str], key: str, at_rest: int) -> int:
     return int(said) if said.isdigit() else at_rest
 
 
+def _moment(values: dict[str, str]) -> FlickMoment | None:
+    try:
+        return FlickMoment(position_ms=int(values["position_ms"]), speed=float(values["speed"]),
+                           read_at=float(values["read_at"]))
+    except (KeyError, ValueError):
+        return None
+
+
 def genau_status_from(values: dict[str, str]) -> GenauStatus:
     return GenauStatus(
         learned_active=_on(values, "learned"),
@@ -125,4 +151,5 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         whole=_on(values, "whole"),
         unreadable=_on(values, "unreadable"),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
+        moment=_moment(values),
     )

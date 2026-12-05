@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from app_support.file_channel import read_key_values
 from app_support.osr2_hold import HOLD_MOVE_MS, PARK, RETRACT
 from funestra_fakes import holds_of_the_lock
 from genau_fakes import FakeLoader, FakeNotifier, FakeRenderer, FakeSelection, FakeTCodeSender
@@ -21,7 +22,7 @@ from funestra.flicks_on_screen import FlicksOnScreen
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, GenauControls
 from funestra.genau_files import GenauFiles
 from funestra.genau_refresh import SEND_THREAD, GenauRefreshController
-from funestra.genau_status import GENAU_STATUS_FILENAME
+from funestra.genau_status import GENAU_STATUS_FILENAME, genau_status_from
 from funestra.learned_model import LearnedModel, Phrase, classify
 from funestra.learned_motion import LearnedMotionState
 from funestra.robot_hand import RobotHandState, position_fraction
@@ -472,7 +473,7 @@ def test_the_flick_is_held_while_the_room_is_paused():
 
 
 def _play_without_the_osr2(*, seconds: float, frames: int = 8, frames_per_second: float = 4.0,
-                           locked: bool = True):
+                           locked: bool = True, status_file: Path | None = None):
     rates = FlickFrameRates(read=lambda _flick: frames_per_second)
     rates.read_ahead(Path("demo.mp4"))
     tcode = FakeTCodeSender()
@@ -481,11 +482,29 @@ def _play_without_the_osr2(*, seconds: float, frames: int = 8, frames_per_second
         entry={"frames": [object() for _ in range(frames)]},
         robot_hand=RobotHandState(playing=False, bpm=120.0), tcode_sender=tcode,
         flick_advance=FlickAdvanceState(locked=locked, interval=10), frame_rates=rates,
-        command=f"{PLAY_WITHOUT_THE_OSR2} 1")
+        command=f"{PLAY_WITHOUT_THE_OSR2} 1", status_file=status_file)
     for step in range(round(seconds / 0.05) + 1):
         built["controller"].now_source = lambda t=step * 0.05: 5.0 + t
         built["controller"].refresh()
     return built
+
+
+def _moment_told(status_file: Path):
+    return genau_status_from(read_key_values(status_file)).moment
+
+
+def test_genau_tells_the_moment_of_the_flick_it_shows_and_that_it_plays_at_the_flick_s_own_speed(
+        tmp_path):
+    status_file = tmp_path / GENAU_STATUS_FILENAME
+
+    _play_without_the_osr2(seconds=1.6, frames=60, frames_per_second=30.0,
+                           status_file=status_file)
+
+    moment = _moment_told(status_file)
+    began_at, one_frame_ms = 5.0, 1000 / 30
+    assert moment.read_at > 6.5
+    assert moment.position_ms == pytest.approx((moment.read_at - began_at) * 1000, abs=one_frame_ms)
+    assert moment.speed == pytest.approx(1.0, abs=0.1)
 
 
 def _frames_in_turn(display_calls: list[int]) -> list[int]:
