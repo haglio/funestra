@@ -46,6 +46,9 @@ from .learned_motion import LearnedMotionState
 from .main_hud import OSR2_PARKED, OSR2_RETRACTED
 from .playlist import item_from_line
 from .robot_hand import (
+    AMPLITUDE_STEP,
+    CENTER_STEP,
+    SPEED_STEP,
     RobotHandState,
     adjust_amplitude,
     adjust_center,
@@ -297,8 +300,8 @@ CONTROLS: tuple[Control, ...] = (
         name="speed",
         needs=("robot_hand",),
         verbs=(
-            Verb(SPEED_DOWN, _stepper(-5)),
-            Verb(SPEED_UP, _stepper(5)),
+            Verb(SPEED_DOWN, _stepper(-SPEED_STEP)),
+            Verb(SPEED_UP, _stepper(SPEED_STEP)),
             Verb("SPEED", _number_setter(set_speed), takes_a_value=True),
         ),
     ),
@@ -306,8 +309,8 @@ CONTROLS: tuple[Control, ...] = (
         name="amplitude",
         needs=("robot_hand",),
         verbs=(
-            Verb("AMPLITUDE_DOWN", _amplitude_step(-10)),
-            Verb("AMPLITUDE_UP", _amplitude_step(10)),
+            Verb("AMPLITUDE_DOWN", _amplitude_step(-AMPLITUDE_STEP)),
+            Verb("AMPLITUDE_UP", _amplitude_step(AMPLITUDE_STEP)),
             Verb("AMP", _number_setter(set_amplitude), takes_a_value=True),
         ),
     ),
@@ -315,8 +318,8 @@ CONTROLS: tuple[Control, ...] = (
         name="center",
         needs=("robot_hand",),
         verbs=(
-            Verb("CENTER_DOWN", _center_step(-5)),
-            Verb("CENTER_UP", _center_step(5)),
+            Verb("CENTER_DOWN", _center_step(-CENTER_STEP)),
+            Verb("CENTER_UP", _center_step(CENTER_STEP)),
             Verb("CENTER", _number_setter(set_center), takes_a_value=True),
         ),
     ),
