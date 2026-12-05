@@ -70,7 +70,7 @@ from .satellite_hud import (
     NAV_MAP_GAP,
     NEXT_UP_PAD,
     PAD,
-    PICTURE_GAP,
+    THUMBNAIL_GAP,
     ROW_LABEL_GUTTER,
     SUBTITLE_GAP,
     TITLE_INDENT,
@@ -112,7 +112,7 @@ from .satellite_hud import (
     next_up_alone_rect,
     next_up_box_rect,
     next_up_box_size,
-    next_up_picture_rect,
+    next_up_thumbnail_rect,
     place_rects,
     place_width,
     playing_rect,
@@ -134,7 +134,7 @@ _PLACEHOLDER = BG_TERTIARY
 _DIM = 0.5
 NEXT_UP = "Next up"
 MOST_SHADOWS = 2
-SHADOW_STEP = PICTURE_GAP // MOST_SHADOWS
+SHADOW_STEP = THUMBNAIL_GAP // MOST_SHADOWS
 SHADOW_LINE = SHADOW_STEP // 2
 
 
@@ -153,9 +153,9 @@ def draw_version_shadows(image: Image.Image, thumbnail: Rect, other_versions: in
         draw.rectangle([x + w - 1 + inner, y + outer, right, bottom], fill=(*TEXT_MUTED, 255))
 
 
-def grayed(picture: Image.Image) -> Image.Image:
-    gray = picture.convert("LA").convert("RGBA")
-    gray.putalpha(picture.getchannel("A"))
+def grayed(thumbnail: Image.Image) -> Image.Image:
+    gray = thumbnail.convert("LA").convert("RGBA")
+    gray.putalpha(thumbnail.getchannel("A"))
     return gray
 
 
@@ -455,7 +455,7 @@ class HudRenderer:
         thumbs = NavMapThumbs(*self._nav_map_thumbnails(model))
         self._thumbnails_drawn = {cell.thumb for cell in (model.corner, *model.seeds, *model.actions,
                                                           model.next_up)
-                                if cell is not None}
+                                  if cell is not None}
         self._foot_drawn = model.foot
         sizes = self._measure(model, scrubber_row, drawing)
         layout, width, foot_h = sizes.layout, sizes.width, sizes.foot_h
@@ -654,7 +654,7 @@ class HudRenderer:
             return []
         bx, by, bw, bh = box
         hud.draw.rectangle([bx, by, bx + bw - 1, by + bh - 1], outline=(*BORDER_PANEL, 255), width=1)
-        place = next_up_picture_rect(box)
+        place = next_up_thumbnail_rect(box)
         px, py, pw, ph = place
         shown = self._thumbnail(model.next_up).copy()
         if model.next_up_waits:

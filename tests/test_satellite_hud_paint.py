@@ -55,7 +55,7 @@ from funestra.satellite_hud import (
     NAV_MAP_GAP,
     NAV_MAP_RIGHT_RESERVE,
     PAD,
-    PICTURE_GAP,
+    THUMBNAIL_GAP,
     ROW_LABEL_GUTTER,
     TITLE_ROW_H,
     TITLE_X,
@@ -1985,8 +1985,8 @@ def test_each_shadow_is_a_two_pixel_gap_then_a_two_pixel_line_one_for_one_other_
     assert many == two
 
 
-def test_two_shadows_fit_in_the_gap_between_pictures():
-    assert satellite_hud_paint.MOST_SHADOWS * satellite_hud_paint.SHADOW_STEP == PICTURE_GAP
+def test_two_shadows_fit_in_the_gap_between_thumbnails():
+    assert satellite_hud_paint.MOST_SHADOWS * satellite_hud_paint.SHADOW_STEP == THUMBNAIL_GAP
 
 
 def test_other_versions_light_the_versions_button_as_the_old_flag_did():

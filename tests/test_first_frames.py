@@ -17,7 +17,7 @@ def _video(path: Path, color: tuple[int, int, int], *, frames: int = 3) -> Path:
     return path
 
 
-def test_the_first_frame_of_a_video_is_its_opening_picture(tmp_path: Path):
+def test_the_first_frame_of_a_video_is_its_opening_image(tmp_path: Path):
     video = _video(tmp_path / "made up.avi", (200, 30, 30))
 
     frame = first_frame_of(video)
@@ -71,7 +71,7 @@ def test_the_middle_frame_of_a_video_is_from_halfway_through(tmp_path: Path):
     assert middle_frame_of(video).getpixel((32, 18))[0] > 150
 
 
-def test_a_middle_frame_picture_is_kept_apart_from_a_first_frame_one(tmp_path: Path):
+def test_a_middle_frame_thumbnail_is_kept_apart_from_a_first_frame_one(tmp_path: Path):
     video = _video(tmp_path / "made up.avi", (30, 200, 30))
 
     first = first_frame_thumbnail(video, tmp_path / "thumbs", height=18)

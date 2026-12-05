@@ -25,7 +25,7 @@ from funestra.satellite_hud import (
     MAP_THUMB_H,
     NAV_MAP_CELLS,
     NAV_MAP_GAP,
-    PICTURE_GAP,
+    THUMBNAIL_GAP,
     ROW_GAP,
     HudCell,
     HudModel,
@@ -224,7 +224,7 @@ def test_slot_rects_lays_the_row_and_the_column_out_in_fixed_slots_three_to_a_si
     corner, seeds, actions, _column = place_rects(origin=(100, 50), place_w=30, seeds=5, actions=5)
 
     assert corner == (100, 50, 30, 54)
-    assert seeds == [(100 + 30 + PICTURE_GAP, 50, 30, 54), (100 + 2 * (30 + PICTURE_GAP), 50, 30, 54)]
+    assert seeds == [(100 + 30 + THUMBNAIL_GAP, 50, 30, 54), (100 + 2 * (30 + THUMBNAIL_GAP), 50, 30, 54)]
     assert actions == [(100, 50 + 54 + ROW_GAP, 30, 54), (100, 50 + 2 * (54 + ROW_GAP), 30, 54)]
 
 
@@ -264,7 +264,7 @@ def test_a_column_under_the_rows_last_seed_ends_where_the_row_does():
     assert ax + aw == seeds[-1][0] + seeds[-1][2] == nav_map_row_width("portrait")
 
 
-def test_a_nine_by_sixteen_portrait_picture_fills_its_slot_so_portrait_gaps_match_landscape_ones():
+def test_a_nine_by_sixteen_portrait_thumbnail_fills_its_slot_so_portrait_gaps_match_landscape_ones():
     assert place_width("portrait") == round(MAP_THUMB_H * 9 / 16)
     assert place_width("landscape") == round(MAP_THUMB_H * 16 / 9)
 
