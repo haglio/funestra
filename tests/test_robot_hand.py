@@ -32,6 +32,7 @@ from funestra.robot_hand import (
     trace_window,
     travel_cap,
     wave_travel,
+    within_full_intensity,
 )
 
 
@@ -295,7 +296,7 @@ class TestSetMaxIntensity:
 
         set_max_intensity(state, asked)
 
-        assert state.max_intensity == kept
+        assert (state.max_intensity, within_full_intensity(asked)) == (kept, kept)
 
     def test_lowering_it_under_the_motion_pushes_amplitude_and_speed_down_alike_to_fit(self):
         state = RobotHandState(amplitude=90, speed=70)
