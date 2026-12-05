@@ -64,9 +64,7 @@ from .satellite_hud import (
     KINOS_LOOP_TOOLTIPS,
     LOOP_ICON,
     LOOP_TOOLTIPS,
-    MAP_THUMB_H,
     MINUS_INSET,
-    NAV_MAP_COLUMN_H,
     NAV_MAP_GAP,
     NEXT_UP_PAD,
     PAD,
@@ -107,6 +105,7 @@ from .satellite_hud import (
     map_block_width,
     maps_seeds_and_actions,
     name_line,
+    nav_map_column_height,
     nav_map_height,
     nav_map_row_width,
     next_up_alone_rect,
@@ -114,7 +113,7 @@ from .satellite_hud import (
     next_up_box_size,
     next_up_thumbnail_rect,
     place_rects,
-    place_width,
+    place_size,
     playing_rect,
     rows_with_the_speed,
     seed_column_label,
@@ -315,8 +314,8 @@ def fitted_thumbnails(funestra: str, paths: list[str],
     if foot is not None:
         with contextlib.suppress(OSError):
             foot.image()
-    place_w = place_width(funestra)
-    return {path: _fitted_thumbnail(path, place_w) for path in paths}
+    place = place_size(funestra)
+    return {path: _fitted_thumbnail(path, place) for path in paths}
 
 
 def _nav_map_thumbnails(model: HudModel) -> list[str]:
@@ -327,12 +326,13 @@ def _nav_map_thumbnails(model: HudModel) -> list[str]:
     return list(dict.fromkeys(cell.thumb for cell in cells if cell is not None and cell.thumb))
 
 
-def _fitted_thumbnail(thumb: str, place_w: int) -> Image.Image | None:
+def _fitted_thumbnail(thumb: str, place: tuple[int, int]) -> Image.Image | None:
     try:
         image = Image.open(thumb).convert("RGBA")
     except OSError:
         return None
-    scale = min(place_w / max(1, image.width), MAP_THUMB_H / max(1, image.height))
+    place_w, place_h = place
+    scale = min(place_w / max(1, image.width), place_h / max(1, image.height))
     return image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))))
 
 
@@ -369,14 +369,14 @@ class HudRenderer:
                                 if path in kept} | thumbnails
 
     def _thumbnail(self, cell: HudCell) -> Image.Image:
-        place_w = place_width(self._funestra)
+        place = place_size(self._funestra)
         if cell.thumb:
             if cell.thumb not in self._thumbs_by_path:
-                self._thumbs_by_path[cell.thumb] = _fitted_thumbnail(cell.thumb, place_w)
+                self._thumbs_by_path[cell.thumb] = _fitted_thumbnail(cell.thumb, place)
             cached = self._thumbs_by_path[cell.thumb]
             if cached is not None:
                 return cached
-        return Image.new("RGBA", (place_w, MAP_THUMB_H), (*_PLACEHOLDER, 255))
+        return Image.new("RGBA", place, (*_PLACEHOLDER, 255))
 
     def _nav_map_thumbnails(
         self, model: HudModel
@@ -592,7 +592,7 @@ class HudRenderer:
         nav_map_x = gutter_x + ROW_LABEL_GUTTER + ELLIPSIS_ROOM
         nav_map_y = top + COL_LABEL_H + COL_LABEL_GAP + ELLIPSIS_ROOM
         rects = place_rects(
-            origin=(nav_map_x, nav_map_y), place_w=place_width(model.funestra),
+            origin=(nav_map_x, nav_map_y), place=place_size(model.funestra),
             seeds=len(nav.thumbs.seeds), actions=len(nav.thumbs.actions), playing=model.playing,
             column_under=model.column_under)
         seed_win, action_win = nav.windows
@@ -615,7 +615,7 @@ class HudRenderer:
 
         loop_action_rect, loop_seed_rect = loop_button_rects(
             rects.corner, row_end=nav_map_x + nav_map_row_width(model.funestra),
-            column_end=nav_map_y + NAV_MAP_COLUMN_H, reserve=ELLIPSIS_ROOM,
+            column_end=nav_map_y + nav_map_column_height(model.funestra), reserve=ELLIPSIS_ROOM,
             column_rect=rects.column)
         expand_rect = expand_button_rect(loop_seed_rect) if labeled else None
         self._draw_loop_controls(hud, rects, (loop_action_rect, loop_seed_rect),

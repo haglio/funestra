@@ -50,7 +50,7 @@ from funestra.satellite_hud import (
     CTRL_BTN,
     ELLIPSIS_ROOM,
     FILTER_BTN,
-    MAP_THUMB_H,
+    MAP_THUMB_LONG_SIDE,
     NAV_MAP_CELLS,
     NAV_MAP_GAP,
     NAV_MAP_RIGHT_RESERVE,
@@ -66,6 +66,7 @@ from funestra.satellite_hud import (
     ellipsis_rects,
     looped_group_rect,
     nav_map_row_width,
+    place_size,
     place_width,
 )
 from funestra.satellite_hud_clicks import FILTER_TOOLTIP, HudClicks, button_tooltip
@@ -950,7 +951,7 @@ def test_a_missing_thumbnail_still_draws_the_nav_map():
 
     assert rendered.targets.click == [(rendered.targets.click[0][0], "c.mp4")]
     _x, _y, w, h = rendered.targets.click[0][0]
-    assert (w, h) == (place_width("portrait"), MAP_THUMB_H)
+    assert (w, h) == (place_width("portrait"), MAP_THUMB_LONG_SIDE)
 
 
 def test_a_thumbnail_that_would_not_open_is_not_tried_again_at_every_draw(tmp_path, monkeypatch):
@@ -1895,7 +1896,7 @@ def test_the_next_item_sits_right_of_the_map_centered_between_its_second_and_thi
     x, y, w, h = rects.pop("next.mp4")
     rows = sorted({top for _left, top, _width, _height in rects.values()})
     assert x >= max(left + width for left, _top, width, _height in rects.values())
-    assert abs((y + h / 2) - (rows[1] + MAP_THUMB_H + rows[2]) / 2) <= 1
+    assert abs((y + h / 2) - (rows[1] + place_size(funestra)[1] + rows[2]) / 2) <= 1
     assert w - 2 * satellite_hud_paint.NEXT_UP_PAD == place_width(funestra)
 
 
@@ -1958,12 +1959,13 @@ def test_a_hud_whose_nav_map_is_only_its_next_item_grows_by_that_item_alone(thum
 
 
 def test_the_main_funestras_nav_map_items_are_the_shape_of_its_landscape_videos():
-    assert place_width("main") == place_width("landscape")
+    width, height = place_size("main")
+    assert round(width * 9 / 16) == height
 
 
 def _shadow_ink(tmp_path: Path, other_versions: int) -> list[int]:
     dark = tmp_path / "dark.jpg"
-    Image.new("RGB", (place_width("portrait"), MAP_THUMB_H), (0, 0, 0)).save(dark)
+    Image.new("RGB", (place_width("portrait"), MAP_THUMB_LONG_SIDE), (0, 0, 0)).save(dark)
     renderer = HudRenderer("portrait")
     rendered = renderer.render(_model(
         corner=HudCell(path="c.mp4", thumb=str(dark)),

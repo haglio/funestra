@@ -52,7 +52,7 @@ MARGIN = MARGIN_STANDARD
 
 PAD = MARGIN_STANDARD
 BLOCK_GAP = GAP_MEDIUM
-MAP_THUMB_H = 54
+MAP_THUMB_LONG_SIDE = 54
 NAV_MAP_GAP = GAP_SMALL
 THUMBNAIL_GAP = GAP_MEDIUM
 ROW_GAP = GAP_DIALOG
@@ -185,15 +185,31 @@ class HudModel:
 
 ELLIPSIS = 12
 ELLIPSIS_ROOM = ELLIPSIS + 2 * NAV_MAP_GAP
-NAV_MAP_COLUMN_H = NAV_MAP_CELLS * MAP_THUMB_H + (NAV_MAP_CELLS - 1) * ROW_GAP
-NAV_MAP_H = (COL_LABEL_H + COL_LABEL_GAP + ELLIPSIS_ROOM + NAV_MAP_COLUMN_H
-         + ELLIPSIS_ROOM + NAV_MAP_LOWER_RESERVE)
-NEXT_UP_ALONE_H = COL_LABEL_H + 3 * GAP_SMALL + MAP_THUMB_H
+
+
+def place_size(funestra: str) -> tuple[int, int]:
+    across, down = PLACE_SHAPES.get(funestra, PLACE_SHAPES["portrait"])
+    if funestra not in SATELLITE_THUMBNAIL_SHAPES:
+        return (round(MAP_THUMB_LONG_SIDE * across / down), MAP_THUMB_LONG_SIDE)
+    short = round(MAP_THUMB_LONG_SIDE * min(across, down) / max(across, down))
+    return (short, MAP_THUMB_LONG_SIDE) if across < down else (MAP_THUMB_LONG_SIDE, short)
 
 
 def place_width(funestra: str) -> int:
-    across, down = PLACE_SHAPES.get(funestra, PLACE_SHAPES["portrait"])
-    return round(MAP_THUMB_H * across / down)
+    return place_size(funestra)[0]
+
+
+def place_height(funestra: str) -> int:
+    return place_size(funestra)[1]
+
+
+def nav_map_column_height(funestra: str) -> int:
+    return NAV_MAP_CELLS * place_height(funestra) + (NAV_MAP_CELLS - 1) * ROW_GAP
+
+
+def whole_nav_map_height(funestra: str) -> int:
+    return (COL_LABEL_H + COL_LABEL_GAP + ELLIPSIS_ROOM + nav_map_column_height(funestra)
+            + ELLIPSIS_ROOM + NAV_MAP_LOWER_RESERVE)
 
 
 def nav_map_row_width(funestra: str) -> int:
@@ -211,8 +227,8 @@ def has_a_whole_nav_map(model: HudModel) -> bool:
 
 def nav_map_height(model: HudModel) -> int:
     if has_a_whole_nav_map(model):
-        return NAV_MAP_H
-    return NEXT_UP_ALONE_H if model.next_up is not None else 0
+        return whole_nav_map_height(model.funestra)
+    return next_up_box_size(model.funestra)[1] if model.next_up is not None else 0
 
 
 def next_up_alone_rect(funestra: str, *, x: int, nav_map_top: int) -> Rect:
@@ -225,20 +241,21 @@ NEXT_UP_LABEL_H = COL_LABEL_H
 
 def next_up_box_size(funestra: str) -> tuple[int, int]:
     return (place_width(funestra) + 2 * NEXT_UP_PAD,
-            MAP_THUMB_H + NEXT_UP_LABEL_H + 3 * NEXT_UP_PAD)
+            place_height(funestra) + NEXT_UP_LABEL_H + 3 * NEXT_UP_PAD)
 
 
 def next_up_box_rect(funestra: str, *, block_x: int, nav_map_y: int) -> Rect:
     box_w, box_h = next_up_box_size(funestra)
     strip_left = block_x + ROW_LABEL_GUTTER + ELLIPSIS_ROOM + nav_map_row_width(funestra)
     strip_right = block_x + map_block_width(funestra)
-    between_rows = nav_map_y + 2 * MAP_THUMB_H + ROW_GAP + ROW_GAP // 2
+    between_rows = nav_map_y + 2 * place_height(funestra) + ROW_GAP + ROW_GAP // 2
     return ((strip_left + strip_right - box_w) // 2, between_rows - box_h // 2, box_w, box_h)
 
 
 def next_up_thumbnail_rect(box: Rect) -> Rect:
-    x, y, w, _h = box
-    return (x + NEXT_UP_PAD, y + NEXT_UP_PAD, w - 2 * NEXT_UP_PAD, MAP_THUMB_H)
+    x, y, w, h = box
+    return (x + NEXT_UP_PAD, y + NEXT_UP_PAD, w - 2 * NEXT_UP_PAD,
+            h - NEXT_UP_LABEL_H - 3 * NEXT_UP_PAD)
 
 
 def hud_width(model: HudModel, *, content_width: int = 0) -> int:
@@ -267,7 +284,7 @@ class SectionHeights(NamedTuple):
     foot: int = 0
 
 
-def hud_layout(*, heights: SectionHeights, bars: int = 0, nav_map_h: int = NAV_MAP_H) -> HudLayout:
+def hud_layout(*, heights: SectionHeights, nav_map_h: int, bars: int = 0) -> HudLayout:
     stacked = stack(PAD, [heights.title, blocks_height([CTRL_BTN] * bars, BLOCK_GAP),
                           heights.row, heights.host_controls, nav_map_h, heights.foot])
     _title, bars_top, row_top, host_controls_top, nav_map_top, foot_top = stacked.tops
@@ -317,19 +334,20 @@ class NavMapRects(NamedTuple):
 def place_rects(
     *,
     origin: tuple[int, int],
-    place_w: int,
+    place: tuple[int, int],
     seeds: int,
     actions: int,
     playing: Cell = ("corner", 0),
     column_under: Cell | None = None,
 ) -> NavMapRects:
     nav_map_x, nav_map_y = origin
-    corner = (nav_map_x, nav_map_y, place_w, MAP_THUMB_H)
-    seed_rects = [(nav_map_x + step * (place_w + THUMBNAIL_GAP), nav_map_y, place_w, MAP_THUMB_H)
+    place_w, place_h = place
+    corner = (nav_map_x, nav_map_y, place_w, place_h)
+    seed_rects = [(nav_map_x + step * (place_w + THUMBNAIL_GAP), nav_map_y, place_w, place_h)
                   for step in range(1, min(seeds + 1, NAV_MAP_CELLS))]
     column = column_anchor_rect(column_under or playing, corner, seed_rects)
     column_x = column[0]
-    action_rects = [(column_x, nav_map_y + step * (MAP_THUMB_H + ROW_GAP), place_w, MAP_THUMB_H)
+    action_rects = [(column_x, nav_map_y + step * (place_h + ROW_GAP), place_w, place_h)
                     for step in range(1, min(actions + 1, NAV_MAP_CELLS))]
     return NavMapRects(corner, seed_rects, action_rects, column)
 
