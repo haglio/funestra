@@ -2302,11 +2302,11 @@ class TestWhatAFunestraHandsOffItsLoop:
 
         assert HUD_OVERLAY_ID in engine.overlays
 
-    def test_the_pictures_on_its_huds_nav_map_are_loaded_by_its_worker(self, tmp_path):
+    def test_the_thumbnails_on_its_huds_nav_map_are_loaded_by_its_worker(self, tmp_path):
         funestra, engine, worker = self._handing_off(tmp_path)
-        picture = tmp_path / "made_up_picture.png"
-        Image.new("RGB", (40, 60), (30, 60, 90)).save(picture)
-        _publish_hud(tmp_path, corner={"path": "C:/made/up.mp4", "thumb": str(picture)})
+        thumbnail = tmp_path / "made_up_thumbnail.png"
+        Image.new("RGB", (40, 60), (30, 60, 90)).save(thumbnail)
+        _publish_hud(tmp_path, corner={"path": "C:/made/up.mp4", "thumb": str(thumbnail)})
         worker.listen()
         funestra.tick(viewport=WINDOW)
         assert HUD_OVERLAY_ID not in engine.overlays

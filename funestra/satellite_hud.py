@@ -102,14 +102,14 @@ class PaintedFoot:
     def paint(self, image: Image.Image, x: int, y: int, width: int,
               pointer: tuple[int, int] | None) -> list[tuple[Rect, Button]]:
         with contextlib.suppress(OSError):
-            image.alpha_composite(self.picture(), (x, y))
+            image.alpha_composite(self.image(), (x, y))
         return [((x + left, y + top, w, h), button)
                 for (left, top, w, h), button in self.targets]
 
-    def picture(self) -> Image.Image:
+    def image(self) -> Image.Image:
         return _painted_at(self.file, self.stamp)
 
-    def shows_the_picture_of(self, other: object) -> bool:
+    def shows_the_image_of(self, other: object) -> bool:
         return (isinstance(other, PaintedFoot)
                 and (other.file, other.stamp) == (self.file, self.stamp))
 

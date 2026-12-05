@@ -9,6 +9,20 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-05 — Picture is a retired word
+
+`glossary.json` retires picture on the image row, so the glossary test fails on
+any new use. `satellite_hud_paint.fitted_pictures`, `Pictures`,
+`HudRenderer.pictures_wanted` and `take_pictures` are now `fitted_thumbnails`,
+`Thumbnails`, `thumbnails_wanted` and `take_thumbnails`; `PaintedFoot.picture()`
+and `shows_the_picture_of()` are `image()` and `shows_the_image_of()`; and
+`flick_decode.load_flick_frames` names its second argument `shown_part`. Nothing
+outside this package called the old names. The names other repos speak to this
+one keep the word until those repos move with it: the `HOLD_PICTURE` verb, the
+status file's `picture` field, `ZoomToFit.picture` and `picture_now`, and
+app_support's `black_margins.Picture` and `picture_of`, imported here as
+`ShownPart` and `shown_part_of`; so do mpv's own messages.
+
 ## 2026-12-03 — Genau's trash takes the flick itself
 
 `genau_engine.FlickTrash` offers `take(flick)`, which moves the flick to the

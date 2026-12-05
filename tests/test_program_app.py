@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pygame
 import pytest
-from app_support.black_margins import Picture
+from app_support.black_margins import Picture as ShownPart
 from PIL import Image
 
 import funestra.program.app as program_app
@@ -130,7 +130,7 @@ def _loop_args(tmp_path: Path, playlist: list[Path], *, no_audio: bool = False,
     return build_parser().parse_args(argv)
 
 
-PILLARBOXED = Picture(1440, 1080, 240, 0)
+PILLARBOXED = ShownPart(1440, 1080, 240, 0)
 
 
 def _videos(tmp_path: Path, *names: str) -> list[Path]:

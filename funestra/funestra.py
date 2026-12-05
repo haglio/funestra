@@ -507,7 +507,7 @@ class Funestra:
         hand_over = getattr(self._engine, "hand_over_the_overlays", None)
         if hand_over is not None:
             hand_over()
-        self._frame_record.lap("handing mpv the pictures that waited")
+        self._frame_record.lap("handing mpv the images that waited")
 
     def _paint(self, viewport: tuple[int, int]) -> None:
         lap = self._frame_record.lap

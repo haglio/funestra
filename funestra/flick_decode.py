@@ -11,13 +11,13 @@ from pathlib import Path
 
 import numpy as np
 from app_support import video_probe
-from app_support.black_margins import Picture
+from app_support.black_margins import Picture as ShownPart
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
 
-def _frame_size(path: Path, picture: Picture | None) -> tuple[int, int]:
-    if picture is not None:
-        return picture.width, picture.height
+def _frame_size(path: Path, shown_part: ShownPart | None) -> tuple[int, int]:
+    if shown_part is not None:
+        return shown_part.width, shown_part.height
     shape = video_probe.geometry(path)
     if shape is None:
         raise RuntimeError(f"Could not read the size of: {path}")
@@ -99,8 +99,8 @@ def _largest_size_that_fits(width: int, height: int, frames: int) -> tuple[int, 
     return max(2, int(width * shrink) // 2 * 2), max(2, int(height * shrink) // 2 * 2)
 
 
-def _decode_command(path: Path, picture: Picture | None, size: tuple[int, int] | None) -> list[str]:
-    filters = [*([picture.as_ffmpeg_crop] if picture is not None else []),
+def _decode_command(path: Path, shown_part: ShownPart | None, size: tuple[int, int] | None) -> list[str]:
+    filters = [*([shown_part.as_ffmpeg_crop] if shown_part is not None else []),
                *([f"scale={size[0]}:{size[1]}"] if size is not None else [])]
     shaped = ["-vf", ",".join(filters)] if filters else []
     return ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-an", "-sn", *shaped,
@@ -114,10 +114,10 @@ def _end(proc, frames_stream) -> None:
     proc.wait()
 
 
-def load_flick_frames(path: Path, picture: Picture | None = None) -> list[np.ndarray]:
-    proc, frames_stream = _start_ffmpeg(_decode_command(path, picture, None))
+def load_flick_frames(path: Path, shown_part: ShownPart | None = None) -> list[np.ndarray]:
+    proc, frames_stream = _start_ffmpeg(_decode_command(path, shown_part, None))
     try:
-        width, height = _frame_size(path, picture)
+        width, height = _frame_size(path, shown_part)
     except BaseException:
         _end(proc, frames_stream)
         raise
@@ -125,7 +125,7 @@ def load_flick_frames(path: Path, picture: Picture | None = None) -> list[np.nda
         return _decoded(path, proc, frames_stream, (width, height))
     except TooBigToHoldWhole:
         size = _largest_size_that_fits(width, height, _frame_count(path))
-        proc, frames_stream = _start_ffmpeg(_decode_command(path, picture, size))
+        proc, frames_stream = _start_ffmpeg(_decode_command(path, shown_part, size))
         return _decoded(path, proc, frames_stream, size)
 
 

@@ -3,21 +3,21 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from app_support.black_margins import Picture
+from app_support.black_margins import Picture as ShownPart
 
 from funestra.zoom_to_fit import RECORD_NAME, ZOOMS_NOTHING, ZoomToFit, zoom_for_the_library
 
-PILLARBOXED = Picture(1440, 1080, 240, 0)
+PILLARBOXED = ShownPart(1440, 1080, 240, 0)
 
 
 class _Measures:
-    def __init__(self, picture: Picture | None = PILLARBOXED) -> None:
-        self.picture = picture
+    def __init__(self, shown_part: ShownPart | None = PILLARBOXED) -> None:
+        self.shown_part = shown_part
         self.measured: list[Path] = []
 
-    def __call__(self, video: Path) -> Picture | None:
+    def __call__(self, video: Path) -> ShownPart | None:
         self.measured.append(video)
-        return self.picture
+        return self.shown_part
 
 
 def _at_once(*, target, args=(), name=None):
