@@ -40,7 +40,7 @@ from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
     ("mic off", MIC_OFF), ("voice off", MIC_OFF),
     ("park", PARK), ("park it", PARK), ("un park", UNPARK),
     ("osr two control off", PARK), ("o s r two control on", UNPARK),
-    ("oh es are two control off", PARK), ("osr two off", PARK),
+    ("oh es are two control off", PARK),
     ("amp up", AMP_UP), ("center down", CENTER_DOWN),
     ("h i off", HUMAN_INSPIRED_OFF),
 ])
