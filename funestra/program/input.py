@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 
 import pygame
 
-AGAIN_WITHIN_S = 0.5
-AGAIN_WITHIN_PIXELS = 4
 _HELD = (("shift", pygame.KMOD_SHIFT), ("ctrl", pygame.KMOD_CTRL), ("alt", pygame.KMOD_ALT))
 
 
@@ -17,25 +14,18 @@ def held_with(mod: int) -> str:
 class Input:
     def __init__(self, funestra, *, keys: Callable[[str, str], None] | None = None,
                  focused: Callable[[], None] | None = None,
-                 tells_a_press_made_again: bool = False,
-                 pointer_at: Callable[[], tuple[int, int]] = pygame.mouse.get_pos,
-                 clock: Callable[[], float] = time.monotonic,
-                 again_within_s: float = AGAIN_WITHIN_S) -> None:
+                 pointer_at: Callable[[], tuple[int, int]] = pygame.mouse.get_pos) -> None:
         self._funestra = funestra
         self._keys = keys
         self._focused = focused
-        self._tells_a_press_made_again = tells_a_press_made_again
         self._pointer_at = pointer_at
-        self._clock = clock
-        self._again_within_s = again_within_s
-        self._last_press: tuple[float, tuple[int, int]] | None = None
 
     def deal(self, events, viewport: tuple[int, int]) -> None:
         for ev in events:
             if ev.type == pygame.QUIT:
                 self._funestra.close_requested()
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
-                self._press(ev.pos, viewport)
+                self._funestra.press(*ev.pos, viewport=viewport)
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 3:
                 self._funestra.right_press(*ev.pos, viewport=viewport)
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 2:
@@ -54,14 +44,3 @@ class Input:
                 self._keys(pygame.key.name(ev.key), held_with(ev.mod))
             elif ev.type == pygame.WINDOWFOCUSGAINED and self._focused is not None:
                 self._focused()
-
-    def _press(self, at: tuple[int, int], viewport: tuple[int, int]) -> None:
-        now, last = self._clock(), self._last_press
-        again = (self._tells_a_press_made_again
-                 and last is not None and now - last[0] <= self._again_within_s
-                 and max(abs(at[0] - last[1][0]), abs(at[1] - last[1][1])) <= AGAIN_WITHIN_PIXELS)
-        self._last_press = None if again else (now, at)
-        if again:
-            self._funestra.press_again(*at, viewport=viewport)
-        else:
-            self._funestra.press(*at, viewport=viewport)

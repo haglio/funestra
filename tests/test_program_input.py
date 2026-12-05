@@ -180,34 +180,16 @@ class TestTheKeyboardOfAnAppThatAsksForIt:
         assert funestra.calls == []
 
 
-class TestAPressMadeAgain:
-    told = True
-
-    def _presses(self, *moments, at=((10, 20), (11, 21))):
+class TestADoubleClick:
+    def test_a_second_press_straight_after_the_first_in_the_same_place_is_one_more_press(self):
         funestra = SpyFunestra()
-        funestra.press = lambda x, y, *, viewport: funestra.calls.append(("press", x, y, False))
-        funestra.press_again = lambda x, y, *, viewport: funestra.calls.append(
-            ("press", x, y, True))
-        clock = iter(moments)
-        window_input = Input(funestra, clock=lambda: next(clock), again_within_s=0.5,
-                             tells_a_press_made_again=self.told)
-        for pos in at:
+        funestra.press = lambda x, y, *, viewport: funestra.calls.append(("press", x, y))
+        window_input = Input(funestra, keys=lambda name, held: None)
+
+        for pos in ((10, 20), (11, 21)):
             _deal(window_input, SimpleNamespace(type=pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
-        return funestra.calls
 
-    def test_a_second_press_straight_after_the_first_in_the_same_place_is_one_made_again(self):
-        assert self._presses(1.0, 1.3) == [("press", 10, 20, False), ("press", 11, 21, True)]
-
-    def test_a_second_press_after_a_while_is_a_press_of_its_own(self):
-        assert self._presses(1.0, 1.6) == [("press", 10, 20, False), ("press", 11, 21, False)]
-
-    def test_a_second_press_somewhere_else_is_a_press_of_its_own(self):
-        assert self._presses(1.0, 1.1, at=((10, 20), (200, 20))) == [
-            ("press", 10, 20, False), ("press", 200, 20, False)]
-
-    def test_a_third_press_straight_after_starts_over(self):
-        assert [call[-1] for call in self._presses(
-            1.0, 1.1, 1.2, at=((10, 20), (10, 20), (10, 20)))] == [False, True, False]
+        assert funestra.calls == [("press", 10, 20), ("press", 11, 21)]
 
 
 class TestTheWindowBeingBroughtForward:
@@ -226,14 +208,3 @@ class TestTheWindowBeingBroughtForward:
         _deal(window_input, SimpleNamespace(type=pygame.WINDOWFOCUSGAINED))
 
         assert funestra.calls == []
-
-
-class TestAPressMadeAgainOnAFunestraNotAskedToTellIt(TestAPressMadeAgain):
-    told = False
-
-    def test_a_second_press_straight_after_the_first_in_the_same_place_is_one_made_again(self):
-        assert self._presses(1.0, 1.3) == [("press", 10, 20, False), ("press", 11, 21, False)]
-
-    def test_a_third_press_straight_after_starts_over(self):
-        assert [call[-1] for call in self._presses(
-            1.0, 1.1, 1.2, at=((10, 20), (10, 20), (10, 20)))] == [False, False, False]

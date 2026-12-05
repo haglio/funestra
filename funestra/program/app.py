@@ -150,8 +150,7 @@ def _run(args, playlist: list[PlaylistItem], *, channels: Sequence[str] = EVERY_
     window_input = Input(
         funestra,
         keys=partial(tell_the_app_a_key, files.dashboard_cmd) if args.keys else None,
-        focused=partial(tell_the_app_it_came_forward, files.dashboard_cmd) if args.keys else None,
-        tells_a_press_made_again=args.keys)
+        focused=partial(tell_the_app_it_came_forward, files.dashboard_cmd) if args.keys else None)
     ends_with_its_app = _EndsWithItsApp(args.ends_with, funestra, host_is_running)
 
     def deal(events, viewport: tuple[int, int]) -> None:
