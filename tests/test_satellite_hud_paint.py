@@ -1641,6 +1641,25 @@ def test_playing_an_action_names_the_action_at_the_head_of_its_window():
     assert narrowed.current_action == "corner"
 
 
+def test_a_column_under_a_clip_far_along_the_row_hangs_under_that_clip_with_the_row_around_it():
+    row = [HudCell(path=f"clip {n}.mp4") for n in range(31)]
+    model = HudModel(
+        funestra="main", locked=False, title="Unlocked",
+        corner=row[0], seeds=tuple(row[1:]),
+        actions=(HudCell(path="full.mp4", label="Full video"),),
+        playing=("action", 0), column_under=("seed", 8),
+        current_action="Example Collection - Vol. 8",
+    )
+
+    narrowed, _seeds, _actions = narrowed_to_window(model)
+
+    shown_row = [narrowed.corner, *narrowed.seeds]
+    bucket, index = narrowed.column_under
+    assert shown_row[0 if bucket == "corner" else index + 1].path == "clip 9.mp4"
+    assert narrowed.playing == ("action", 0)
+    assert narrowed.current_action == "Example Collection - Vol. 8"
+
+
 def test_a_click_on_a_word_turns_that_action_on_or_off_leaving_the_others_as_they_are(thumb):
     rendered = HudRenderer("portrait").render(
         _model(corner=HudCell(path="c.mp4", thumb=thumb),
