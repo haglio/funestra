@@ -134,7 +134,7 @@ _DIM = 0.5
 NEXT_UP = "Next up"
 MOST_SHADOWS = 2
 SHADOW_STEP = THUMBNAIL_GAP // MOST_SHADOWS
-SHADOW_LINE = SHADOW_STEP // 2
+SHADOW_LINE = 1
 
 
 def _versions_beside_the_one_playing(model: HudModel) -> int:

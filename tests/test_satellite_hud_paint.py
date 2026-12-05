@@ -1977,13 +1977,13 @@ def _shadow_ink(tmp_path: Path, other_versions: int) -> list[int]:
     return [int(rgb[y + h + row, x + w // 2]) > bare for row in range(8)]
 
 
-def test_each_shadow_is_a_two_pixel_gap_then_a_two_pixel_line_one_for_one_other_version_two_for_more(
+def test_each_shadow_is_a_three_pixel_gap_then_a_one_pixel_line_one_for_one_other_version_two_for_more(
         tmp_path: Path):
     none, one, two, many = (_shadow_ink(tmp_path, count) for count in (0, 1, 2, 5))
 
     assert none == [False] * 8
-    assert one == [False, False, True, True, False, False, False, False]
-    assert two == [False, False, True, True, False, False, True, True]
+    assert one == [False, False, False, True, False, False, False, False]
+    assert two == [False, False, False, True, False, False, False, True]
     assert many == two
 
 
