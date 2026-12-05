@@ -60,3 +60,8 @@ def test_the_speeds_a_funestra_can_be_set_to_are_min_and_max_then_every_percent_
     assert SPEEDS_SET[-1] == "speed_200"
     assert len(SPEEDS_SET) == len(set(SPEEDS_SET))
     assert {"speed_25", "speed_125", "speed_70"} <= set(SPEEDS_SET)
+
+
+@pytest.mark.parametrize("said", ["trash", "trash video", "delete", "delete it"])
+def test_every_way_trash_is_said_trashes_the_item(said):
+    assert SAID_TO_A_FUNESTRA[said] == "trash"

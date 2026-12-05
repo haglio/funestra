@@ -16,6 +16,7 @@ from funestra.as_he_reads_it import as_he_reads_it
     ("enter v r", "enter VR"),
     ("jump to fun script", "jump to funscript"),
     ("next", "next"),
+    ("go now mode", "genau mode"),
 ])
 def test_a_phrase_is_shown_in_one_spelling_however_the_recognizer_writes_it(heard, shown):
     assert as_he_reads_it(heard) == shown
