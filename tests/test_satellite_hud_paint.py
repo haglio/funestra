@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -889,7 +890,8 @@ def test_only_the_act_the_filter_matched_is_lit_on_a_two_act_row(thumb):
 
     gamma, theta = lit("gamma"), lit("theta")
 
-    assert gamma and theta
+    assert gamma
+    assert theta
     assert max(gamma) < min(theta)
     assert lit("alpha") == []
 
@@ -901,7 +903,7 @@ def test_a_filter_set_from_a_two_act_clip_lights_both_of_its_acts(thumb):
     ))
 
     rows = _lit_lines(rendered)
-    gap = next(row for row, below in zip(rows, rows[1:]) if below > row + 1)
+    gap = next(row for row, below in pairwise(rows) if below > row + 1)
 
     assert min(rows) < gap < max(rows)
 
