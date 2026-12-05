@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import re
 
+from funestra.said_to_either_app import GENAU_SAID
 from funestra.said_to_the_osr2 import OSR2_SAID
 
 _AS_VOSK_HEARS_IT_AND_AS_HE_READS_IT = {
-    "go now": "genau",
+    **dict.fromkeys(GENAU_SAID, "genau"),
     "aura generator": "origenerator",
     "hot keys": "hotkeys",
     "un mute": "unmute",
