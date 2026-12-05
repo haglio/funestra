@@ -75,7 +75,7 @@ _say(MIC_OFF, "mic off", "voice off")
 _say(PARK, "park", "park it")
 _say(UNPARK, "un park")
 for _osr2 in OSR2_SAID:
-    _say(PARK, f"{_osr2} control off", f"{_osr2} off")
+    _say(PARK, f"{_osr2} control off")
     _say(UNPARK, f"{_osr2} control on")
 
 _say(AMP_UP, "amp up")
