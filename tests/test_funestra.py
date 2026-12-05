@@ -480,6 +480,15 @@ def test_a_verb_handed_over_in_process_does_what_its_line_in_the_command_file_do
     assert funestra.playback.current_video == videos[1]
 
 
+def test_a_verb_marked_as_heard_does_what_the_verb_alone_does(tmp_path):
+    videos = _videos(tmp_path, "v0", "v1")
+    funestra, _engine = _funestra(tmp_path, [str(video) for video in videos], commands="")
+
+    funestra.apply("NEXT heard")
+
+    assert funestra.playback.current_video == videos[1]
+
+
 def test_its_status_read_in_process_is_what_its_status_file_says(tmp_path):
     videos = _videos(tmp_path, "v0", "v1")
     funestra, _engine = _funestra(tmp_path, [str(video) for video in videos], commands="NEXT\n")

@@ -21,6 +21,7 @@ from .funestra_setup import FunestraSetup
 from .funestra_status import status_fields, volume_fields
 from .funestra_verbs import LOCK_PRESSED
 from .funscript_jumps import FunscriptJumps
+from .his_command import answered_as_told
 from .hud_controls import longer_than_a_step
 from .hud_corners import HudCorners
 from .hud_minimize import NameFlash
@@ -477,6 +478,10 @@ class Funestra:
         return False if self._engine.showing_video else None
 
     def apply(self, command: str) -> None:
+        with answered_as_told(command) as told:
+            self._do_as_told(told)
+
+    def _do_as_told(self, command: str) -> None:
         if command.split(maxsplit=1)[:1] == [LOCK_PRESSED]:
             if self._hud is not None:
                 self._hud.lock_pressed()

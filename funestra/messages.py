@@ -4,10 +4,15 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from shared_ui.message_shape import ERROR, FAVORITE, INFO, WARNING, shows_beside_his_words
+
 from .file_channel import publish_whole
 from .modes import MessageLevel, read_mode
 
 __all__: list[str] = []
+
+_KIND_ON_SCREEN = {MessageLevel.NORMAL: INFO, MessageLevel.HIGHLIGHT: FAVORITE,
+                   MessageLevel.WARNING: WARNING, MessageLevel.ERROR: ERROR}
 
 
 @dataclass(frozen=True)
@@ -24,7 +29,7 @@ class MessageWriter:
         self._clock = clock
 
     def say(self, message: str, *, level: MessageLevel, mark: str = "") -> None:
-        if self._path is None:
+        if self._path is None or not shows_beside_his_words(_KIND_ON_SCREEN[level]):
             return
         marked = f"mark={mark}\n" if mark else ""
         publish_whole(
