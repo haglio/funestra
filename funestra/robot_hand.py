@@ -21,6 +21,9 @@ MIN_SPEED = 5
 MAX_SPEED = 100
 ON_THE_PARK_WITHIN = 0.02
 FULL_INTENSITY = 100
+SPEED_STEP = 5
+AMPLITUDE_STEP = 10
+CENTER_STEP = 5
 
 PARK_CENTER = 0
 RETRACT_CENTER = 100
@@ -124,8 +127,12 @@ def _recompute_center(state: RobotHandState) -> None:
     state.center = max(half, min(100 - half, state.intended_center))
 
 
+def within_full_intensity(level: int) -> int:
+    return max(0, min(FULL_INTENSITY, level))
+
+
 def set_max_intensity(state: RobotHandState, value: int) -> None:
-    state.max_intensity = max(0, min(FULL_INTENSITY, value))
+    state.max_intensity = within_full_intensity(value)
     _push_within_the_max_intensity(state)
 
 
