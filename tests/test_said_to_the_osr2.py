@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import pytest
 
+from funestra.omnipause import ignored
 from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA
-from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
+from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2, WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING
 from funestra.speeds_said import ASKED_FASTER, ASKED_SLOWER, SPEEDS_SAID, speed_percent
 
 
@@ -34,3 +35,8 @@ def test_every_speed_a_funestra_hears_plainly_the_osr2_hears_after_its_name():
     for said, verb in SPEEDS_SAID.items():
         assert SAID_TO_A_FUNESTRA[said] == verb
         assert SAID_TO_THE_OSR2[f"robot hand {said}"] == verb
+
+
+def test_a_speed_word_refused_says_why_and_what_was_said():
+    assert ignored(WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING, "faster") == (
+        "ignored while the Robot Hand isn't driving the OSR2: faster")

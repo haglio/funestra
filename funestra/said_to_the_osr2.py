@@ -13,3 +13,5 @@ SAID_TO_THE_OSR2: Mapping[str, str] = MappingProxyType({
     f"{name} {said}": verb
     for name in (*OSR2_SAID, "robot hand") for said, verb in _SPEEDS.items()
 })
+
+WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING = "while the Robot Hand isn't driving the OSR2"
