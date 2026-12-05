@@ -1,7 +1,31 @@
 from __future__ import annotations
 
+import pytest
+from shared_ui.message_shape import answering_his_command
+
 from funestra.messages import MessageReader, MessageWriter, SaidMessage, read_message
 from funestra.modes import MessageLevel
+
+
+@pytest.mark.parametrize("level", [MessageLevel.NORMAL, MessageLevel.HIGHLIGHT])
+def test_its_own_answer_to_his_spoken_command_is_left_unsaid_so_his_words_stand_alone(
+        tmp_path, level):
+    path = tmp_path / "main_player_notice.txt"
+
+    with answering_his_command():
+        MessageWriter(path, clock=lambda: 1.0).say("compilation: 4 clips", level=level)
+
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("level", [MessageLevel.WARNING, MessageLevel.ERROR])
+def test_a_refusal_of_his_spoken_command_is_still_said(tmp_path, level):
+    path = tmp_path / "main_player_notice.txt"
+
+    with answering_his_command():
+        MessageWriter(path, clock=lambda: 1.0).say("not a compilation clip", level=level)
+
+    assert read_message(path).message == "not a compilation clip"
 
 
 def _read(path):
