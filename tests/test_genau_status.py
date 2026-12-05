@@ -5,7 +5,11 @@ from pathlib import Path
 from funestra import genau_status
 from funestra.flick_advance import FlickAdvanceState
 from funestra.genau_status import (
-    FlickMoment, FlickOnScreen, StatusFile, build_status_text, genau_status_from,
+    FlickMoment,
+    FlickOnScreen,
+    StatusFile,
+    build_status_text,
+    genau_status_from,
 )
 from funestra.learned_motion import LearnedMotionState
 from funestra.robot_hand import RobotHandState, WaveformShape
