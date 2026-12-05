@@ -1028,21 +1028,19 @@ def test_reset_is_faded_with_nothing_to_put_back():
     assert not _by_name(nothing_to_reset=False)["reset"].dim
 
 
-def test_a_slideshow_on_its_own_puts_the_modes_the_transport_and_minimize_on_a_top_row_of_their_own():
+def test_a_slideshow_on_its_own_puts_the_transport_and_minimize_on_a_top_row_of_their_own():
     top, second = hud_rows(HudKind.SLIDESHOW, HudFacts(funestra="portrait", crowned=True, latest=False))
 
-    assert _names(top) == ["main_kino_activate", "genau_activate", *SLIDESHOW_THE_ROW[:7],
-                           "minimize"]
+    assert _names(top) == [*SLIDESHOW_THE_ROW[:7], "minimize"]
     assert _names(second) == SLIDESHOW_THE_ROW[7:]
 
 
-def test_a_slideshow_on_its_own_leads_with_kino_and_genau_as_the_main_hud_does_kino_lit():
-    top = hud_rows(HudKind.SLIDESHOW, HudFacts(funestra="portrait"))[0]
-    main_top = hud_rows(HudKind.MAIN, HudFacts(funestra="main"))[0]
+def test_a_slideshow_on_its_own_has_no_kino_or_genau_buttons_as_a_satellite_has_none():
+    buttons = [button.command for row in hud_rows(HudKind.SLIDESHOW, HudFacts(funestra="portrait"))
+               for button in row]
 
-    assert top[:2] == main_top[:2]
-    assert [button.lit for button in top[:2]] == [True, False]
-    assert top[2].group_break
+    assert "main_kino_activate" not in buttons
+    assert "genau_activate" not in buttons
 
 
 _GENAU_FACTS = {"main_mode": MainMode.GENAU, "flick_one": "pip", "flick_many": "pips",
@@ -1106,19 +1104,12 @@ def test_the_versions_button_is_dim_where_the_item_has_only_itself():
     assert not _by_name(has_other_versions=True)["cycle_version"].dim
 
 
-def test_reset_says_what_the_side_goes_back_to_where_it_is_being_shown():
+def test_reset_says_the_orientation_s_whole_library_comes_back_wherever_it_is_shown():
     hosted = next(b for b in _button_row(hosted=True) if b.command == "portrait_reset")
     alone = next(b for b in _button_row(hosted=False) if b.command == "portrait_reset")
 
-    assert "library" in hosted.tooltip
-    assert "library" not in alone.tooltip
-
-
-def test_reset_says_the_speed_goes_back_in_the_words_kinos_reset_uses():
-    hosted = next(b for b in _button_row(hosted=True) if b.command == "portrait_reset")
-    alone = next(b for b in _button_row(hosted=False) if b.command == "portrait_reset")
-
-    assert RESET_PUTS_BACK_THE_SPEED in hosted.tooltip
+    assert hosted.tooltip == alone.tooltip
+    assert "whole library" in alone.tooltip
     assert RESET_PUTS_BACK_THE_SPEED in alone.tooltip
 
 
