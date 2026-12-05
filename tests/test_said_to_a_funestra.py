@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA, aimed_at, missed
+from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA, SPEEDS_SET, aimed_at, missed
 
 
 @pytest.mark.parametrize(("said", "verb"), [
@@ -53,3 +53,10 @@ def test_words_no_command_answers_are_shown_after_the_line_both_apps_show_for_a_
 ])
 def test_a_speed_said_without_naming_the_osr2_is_a_funestras_playback_speed(said, verb):
     assert SAID_TO_A_FUNESTRA[said] == verb
+
+
+def test_the_speeds_a_funestra_can_be_set_to_are_min_and_max_then_every_percent_said_once():
+    assert SPEEDS_SET[:3] == ("speed_min", "speed_max", "speed_0")
+    assert SPEEDS_SET[-1] == "speed_200"
+    assert len(SPEEDS_SET) == len(set(SPEEDS_SET))
+    assert {"speed_25", "speed_125", "speed_70"} <= set(SPEEDS_SET)
