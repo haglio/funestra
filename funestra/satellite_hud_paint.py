@@ -593,7 +593,8 @@ class HudRenderer:
         nav_map_y = top + COL_LABEL_H + COL_LABEL_GAP + ELLIPSIS_ROOM
         rects = place_rects(
             origin=(nav_map_x, nav_map_y), place_w=place_width(model.funestra),
-            seeds=len(nav.thumbs.seeds), actions=len(nav.thumbs.actions), playing=model.playing)
+            seeds=len(nav.thumbs.seeds), actions=len(nav.thumbs.actions), playing=model.playing,
+            column_under=model.column_under)
         seed_win, action_win = nav.windows
 
         thumbnails = self._draw_thumbnails(image, model, rects, nav.thumbs)
