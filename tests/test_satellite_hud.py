@@ -5,6 +5,7 @@ import math
 
 from satellite_rows import bar, funestra_rows
 from shared_ui.icon_geometry import tooltip_for
+from shared_ui.lettering import line_height
 from shared_ui.spacing import BUTTON_GAP, BUTTON_GROUP_GAP
 from shared_ui.testing import icons_lacking
 from shared_ui.type_scale import SIZE_BODY, SIZE_SMALL, SIZE_TINY
@@ -270,13 +271,13 @@ def test_a_column_under_the_rows_last_seed_ends_where_the_row_does():
     assert ax + aw == seeds[-1][0] + seeds[-1][2] == nav_map_row_width("portrait")
 
 
-def test_portrait_and_landscape_satellite_thumbnails_are_the_same_size_turned_on_their_side():
-    assert place_size("portrait") == (30, 54)
-    assert place_size("landscape") == (54, 30)
+def test_every_nav_maps_thumbnails_are_one_size_turned_to_the_funestras_shape():
+    assert place_size("portrait") == (45, 80)
+    assert place_size("landscape") == place_size("main") == (80, 45)
 
 
-def test_the_main_funestras_thumbnails_stay_tall_enough_for_a_three_line_compilation_name():
-    assert place_size("main") == (96, 54)
+def test_a_row_of_thumbnails_is_tall_enough_for_a_three_line_compilation_name():
+    assert place_size("main")[1] >= 3 * line_height(load_font(SIZE_TINY))
 
 
 def test_a_thumbnail_stands_in_the_middle_of_its_slot():

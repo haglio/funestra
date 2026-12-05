@@ -52,7 +52,7 @@ MARGIN = MARGIN_STANDARD
 
 PAD = MARGIN_STANDARD
 BLOCK_GAP = GAP_MEDIUM
-MAP_THUMB_LONG_SIDE = 54
+MAP_THUMB_LONG_SIDE = 80
 NAV_MAP_GAP = GAP_SMALL
 THUMBNAIL_GAP = GAP_MEDIUM
 ROW_GAP = GAP_DIALOG
@@ -189,8 +189,6 @@ ELLIPSIS_ROOM = ELLIPSIS + 2 * NAV_MAP_GAP
 
 def place_size(funestra: str) -> tuple[int, int]:
     across, down = PLACE_SHAPES.get(funestra, PLACE_SHAPES["portrait"])
-    if funestra not in SATELLITE_THUMBNAIL_SHAPES:
-        return (round(MAP_THUMB_LONG_SIDE * across / down), MAP_THUMB_LONG_SIDE)
     short = round(MAP_THUMB_LONG_SIDE * min(across, down) / max(across, down))
     return (short, MAP_THUMB_LONG_SIDE) if across < down else (MAP_THUMB_LONG_SIDE, short)
 

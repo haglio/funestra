@@ -799,10 +799,8 @@ def _lit_label_ink(rendered):
     return (_rgb(rendered.bgra)[cy:lower, PAD + FILTER_BTN + NAV_MAP_GAP:cx - NAV_MAP_GAP] > 200).all(axis=2)
 
 
-def _white_halves(rendered) -> tuple[int, int]:
-    bar = _lit_label_ink(rendered)
-    half = bar.shape[0] // 2
-    return int(bar[:half].sum()), int(bar[half:].sum())
+def _lit_lines(rendered) -> list[int]:
+    return [int(row) for row in np.flatnonzero(_lit_label_ink(rendered).any(axis=1))]
 
 
 def test_an_act_that_is_on_in_the_filter_lights_even_on_a_row_the_filter_leaves_out(thumb):
@@ -883,20 +881,17 @@ def test_the_star_is_as_tall_as_the_name_line_beside_it_since_a_smaller_mark_rea
 def test_only_the_act_the_filter_matched_is_lit_on_a_two_act_row(thumb):
     renderer = HudRenderer("portrait")
 
-    def halves(filter_query: str) -> tuple[int, int]:
-        return _white_halves(renderer.render(_model(
+    def lit(filter_query: str) -> list[int]:
+        return _lit_lines(renderer.render(_model(
             corner=HudCell(path="c.mp4", thumb=thumb),
             current_action="gamma, theta", filter_query=filter_query,
         )))
 
-    gamma_upper, gamma_lower = halves("gamma")
-    theta_upper, theta_lower = halves("theta")
+    gamma, theta = lit("gamma"), lit("theta")
 
-    assert gamma_upper > 0
-    assert gamma_lower == 0
-    assert theta_lower > 0
-    assert theta_upper == 0
-    assert halves("alpha") == (0, 0)
+    assert gamma and theta
+    assert max(gamma) < min(theta)
+    assert lit("alpha") == []
 
 
 def test_a_filter_set_from_a_two_act_clip_lights_both_of_its_acts(thumb):
@@ -905,10 +900,10 @@ def test_a_filter_set_from_a_two_act_clip_lights_both_of_its_acts(thumb):
         current_action="gamma, theta motion", filter_query="gamma, theta motion",
     ))
 
-    upper, lower = _white_halves(rendered)
+    rows = _lit_lines(rendered)
+    gap = next(row for row, below in zip(rows, rows[1:]) if below > row + 1)
 
-    assert upper > 0
-    assert lower > 0
+    assert min(rows) < gap < max(rows)
 
 
 def test_the_filter_button_carries_a_funnel_and_not_an_empty_square_drawn_since_no_installed_face_has_a_funnel_so_only_some_mark_inside_the_border_is_asked(thumb):
