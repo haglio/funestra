@@ -4,7 +4,9 @@ import pytest
 
 from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA
 from funestra.said_to_either_app import (
+    AMP,
     AMP_UP,
+    CENTER,
     CENTER_DOWN,
     GENAU,
     HUMAN_INSPIRED_OFF,
@@ -26,6 +28,8 @@ from funestra.said_to_either_app import (
     flick_seconds_said,
     flick_seconds_verb,
     level_said,
+    level_verb,
+    level_words_shown,
     said_to_genau,
 )
 from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
@@ -82,3 +86,12 @@ def test_genau_hears_its_words_with_the_word_a_flick_is_given(said, verb):
 def test_a_flick_seconds_verb_says_its_seconds():
     assert flick_seconds_said(flick_seconds_verb(12)) == 12
     assert flick_seconds_said(NEXT_FLICK) is None
+
+
+@pytest.mark.parametrize("bar", [AMP, CENTER])
+def test_the_words_a_reference_shows_for_a_level_are_ones_either_app_hears(bar):
+    shown = level_words_shown(bar)
+
+    assert shown == (f"min {bar}", f"max {bar}", f"{bar} 0–100")
+    assert all(SAID_TO_EITHER_APP[words] == level_verb(bar, value)
+               for words, value in ((shown[0], 0), (shown[1], 100)))

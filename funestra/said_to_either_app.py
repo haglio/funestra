@@ -56,6 +56,10 @@ def level_verb(bar: str, value: int) -> str:
     return f"{_ROBOT_HAND}{bar}_{value}"
 
 
+def level_words_shown(bar: str) -> tuple[str, ...]:
+    return (*(f"{extreme} {bar}" for extreme in _EXTREMES), f"{bar} 0–100")
+
+
 def level_said(verb: str) -> tuple[str, int] | None:
     bar, _, value = verb.removeprefix(_ROBOT_HAND).rpartition("_")
     if verb.startswith(_ROBOT_HAND) and bar in (AMP, CENTER) and value.isdigit():
