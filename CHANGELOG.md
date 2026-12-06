@@ -9,12 +9,12 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
-## 2026-12-06 — The names other repos spoke in picture are gone
+## 2026-12-06 — The old names other repos spoke are gone
 
 Origenerator sends `HOLD_IMAGE` and reads the zoom's `shown_part`, and Fun Time
-reads a status through this package, so the `HOLD_PICTURE` verb, the status
-file's `picture` field and `ZoomToFit.picture` and `picture_now` (and
-`ZoomsNothing`'s) are taken out. A status written without `image` now reads as
+reads a status through this package, so the old hold verb, the status
+file's old field for the image, and the old names of `ZoomToFit`'s shown part
+(and `ZoomsNothing`'s) are taken out. A status written without `image` now reads as
 no image.
 
 ## 2026-12-05 — Genau tells the moment of its flick, and a host can scrub it
@@ -28,18 +28,18 @@ backward and 0 while it stands. Genau also answers `SCRUB_TO <ms> <flick>` and
 of that moment while the host holds it, and goes on from there once let go.
 `flick_renderer.phase_showing` is the phase that shows a given frame.
 
-## 2026-12-05 — Picture is a retired word
+## 2026-12-05 — The old word for an image is retired
 
-`glossary.json` retires picture on the image row, so the glossary test fails on
-any new use. `satellite_hud_paint.fitted_pictures`, `Pictures`,
-`HudRenderer.pictures_wanted` and `take_pictures` are now `fitted_thumbnails`,
-`Thumbnails`, `thumbnails_wanted` and `take_thumbnails`; `PaintedFoot.picture()`
-and `shows_the_picture_of()` are `image()` and `shows_the_image_of()`; and
+`glossary.json` retires the old word on the image row, so the glossary test fails on
+any new use. `satellite_hud_paint`'s and `HudRenderer`'s names for a map's
+small images are now `fitted_thumbnails`, `Thumbnails`, `thumbnails_wanted`
+and `take_thumbnails`; `PaintedFoot`'s are `image()` and
+`shows_the_image_of()`; and
 `flick_decode.load_flick_frames` names its second argument `shown_part`. Nothing
 outside this package called the old names. The names other repos speak to this
-one keep the word until those repos move with it: the `HOLD_PICTURE` verb, the
-status file's `picture` field, `ZoomToFit.picture` and `picture_now`, and
-app_support's `black_margins.Picture` and `picture_of`, imported here as
+one keep the old word until those repos move with it: the hold verb, the
+status file's field for the image, `ZoomToFit`'s shown part, and
+app_support's two names in `black_margins`, imported here as
 `ShownPart` and `shown_part_of`; so do mpv's own messages.
 
 ## 2026-12-03 — Genau's trash takes the flick itself
@@ -77,20 +77,21 @@ the next time it comes round, and the steps count on from the stop it picked.
 `funestra.overlay_hand_over` is new (`OverlayHandOver`, `Handed`), and so is
 `MpvEngine.hand_over_the_overlays()`, which a Funestra calls once a pass: the
 engine's `overlay()` asks mpv with `overlay-add` run when mpv is free, keeps
-each picture until mpv says it has copied it, sends only the newest picture
+each image until mpv says it has copied it, sends only the newest image
 for an overlay once mpv has answered for the one before, and returns a
-`Handed` whose `taken` turns true when mpv has the picture. A picture mpv had
+`Handed` whose `taken` turns true when mpv has the image. An image mpv had
 no memory for goes again, and `hand_over_the_overlays()` raises `MemoryError`
 until mpv takes it. `remove_overlay()` is asked the same way, after what mpv
-is still copying. A `HudSurface.overlay()` may return `None` for a picture
+is still copying. A `HudSurface.overlay()` may return `None` for an image
 that is up at once. The HUD's renderer hands back a new bitmap each draw.
 
-## 2026-11-22 — A Satellite HUD's Job Queue picture loads behind the loop
+## 2026-11-22 — A Satellite HUD's Job Queue image loads behind the loop
 
-`PaintedFoot.picture()` and `PaintedFoot.shows_the_picture_of()` are new, as
-are `HudRenderer.foot_wanted()` and `fitted_pictures(foot=)`: a HUD handed a
-Job Queue picture it has not drawn yet has it opened on the Funestra's worker
-with the map's pictures, and the HUD on screen stays until it is back.
+`PaintedFoot.image()` and `PaintedFoot.shows_the_image_of()` are new (under
+the old word until 2026-12-05), as are `HudRenderer.foot_wanted()` and
+`fitted_thumbnails(foot=)`: a HUD handed a
+Job Queue image it has not drawn yet has it opened on the Funestra's worker
+with the map's thumbnails, and the HUD on screen stays until it is back.
 
 ## 2026-11-22 — A Funestra's HUD file is read behind the loop
 
@@ -114,13 +115,14 @@ or a flag written before it. `PlaylistFollower.tick` is gone: `look()` reads,
 after it. The frame record's "reading the command file" step is now "the files
 it is told through".
 
-## 2026-11-22 — A Satellite HUD's map pictures load behind the loop
+## 2026-11-22 — A Satellite HUD's map thumbnails load behind the loop
 
 `HudOverlay(behind=)` is new (`off_the_loop.at_once` unless said; a Funestra
-hands it its worker's `do`): a map whose pictures are not loaded yet has them
+hands it its worker's `do`): a map whose thumbnails are not loaded yet has them
 loaded there, and the HUD on screen stays until they come back.
-`HudRenderer.pictures_wanted` and `take_pictures`, and
-`satellite_hud_paint.fitted_pictures`, are how. A HUD keeps only the pictures
+`HudRenderer.thumbnails_wanted` and `take_thumbnails`, and
+`satellite_hud_paint.fitted_thumbnails` (under the old word until 2026-12-05),
+are how. A HUD keeps only the thumbnails
 of the map it last drew and the ones it was just handed.
 
 ## 2026-11-22 — A Funestra's command file is read on a thread of its own
@@ -246,8 +248,8 @@ Left alone, and why:
   Time passes `publish=`.
 - A whole redraw of a HUD still rasterizes every icon afresh: shared_ui's
   `paste_icon` calls its `pil_icon` with no cache, and the cache belongs there.
-- A change of the Job Queue's picture still redraws the whole Satellite HUD
-  and decodes the picture on the loop, at most every 150 ms and only while it
+- A change of the Job Queue's image still redraws the whole Satellite HUD
+  and decodes the image on the loop, at most every 150 ms and only while it
   changes.
 - The OSR2 readout a Funestra composes costs about 0.2 ms a pass where the
   OSR2 section shows. It counts passes to tell a stalled playhead and to pick
@@ -400,22 +402,22 @@ and `panel_surface=`, so those answer through `funestra/hud_panel.py` and
 `renamed.takes_old_keywords` / `answers_to_old_names` until none does. The
 OSR2 part is still `DevicePanel`, and `BORDER_PANEL` is shared_ui's.
 
-## 2026-10-29 — the old picture names no longer answer
+## 2026-10-29 — the names from before the rename no longer answer
 
 No open branch of an app spells them any more, so the names a checkout from
-before the rename above was answered by are gone: `funestra.flick_picture` and
-`funestra.clip_picture` with their `Picture`, `FlickPicture` and `ClipPicture`,
-`UsersPicture`, `Funestra(users_picture=...)`, `FunestraStatus(picture=...)` and
-`.picture`, `DevicePanel.picture` and `MpvRenderEngine.has_picture_to_draw`. A
+before the rename above was answered by are gone: the old names of the flick
+and clip modules and their classes, and of `UsersFrames`, its keyword,
+`FunestraStatus.image`, `DevicePanel.drawing` and
+`MpvRenderEngine.has_frame_to_draw`. A
 Funestra asks a User, an engine or a radio by the new names alone (`own_frame()`,
 `showing_image`, `image_time`, `seek_image`, `hold_image_for`,
 `tick(image=...)`), so `renamed.value_of` and `renamed.keyword_of` went with
-them. A status still says `picture` and the verb is still `HOLD_PICTURE`: those
+them. A status's field for the image and the hold verb keep the old word: those
 go between processes.
 
-## 2026-10-29 — an image, the item on screen, and a User's own frame, where the package said picture
+## 2026-10-29 — an image, the item on screen, and a User's own frame, in place of the old word
 
-An item is an image or a video, so nothing here says picture any more. A still a
+An item is an image or a video, so nothing here says the old word any more. A still a
 Funestra shows is an image: `showing_image`, `image_time`, `seek_image` and
 `hold_image_for` on the engines and `Playback`, `Tuner.tick(image=...)`,
 `FunestraStatus.image` and `KenBurns.new_image`. What a window
@@ -427,15 +429,15 @@ or wherever a window's `UsersFrames` puts it (`Funestra(users_frames=...)`);
 `satellite_hud.thumbnail_rect` are the rest.
 
 What goes between processes keeps its spelling, since the apps' Funestras run
-out of venvs that update apart: the verb is still `HOLD_PICTURE`, its constant
-named as it is spelled, and a status still says `picture`. The old names answer for every checkout from
-before (`funestra.renamed`): `funestra.flick_picture` and its `Picture` and
-`FlickPicture`, `UsersPicture`, `Funestra(users_picture=...)`,
-`FunestraStatus.picture`, `DevicePanel.picture` and
-`MpvRenderEngine.has_picture_to_draw`; and a Funestra asks a User, an engine or a
-radio an app hands it by its old name where it lacks the new one (`picture()`,
-`showing_picture`, `picture_time`, `seek_picture`, `hold_picture_for`,
-`tick(picture=...)`), through the new `renamed.value_of` and `renamed.keyword_of`
+out of venvs that update apart: the hold verb, its constant named as it is
+spelled, and a status's field for the image keep the old word. The old names
+answer for every checkout from before (`funestra.renamed`): the flick module's
+old name and its classes, and the old names of `UsersFrames`, its keyword,
+`FunestraStatus.image`, `DevicePanel.drawing` and
+`MpvRenderEngine.has_frame_to_draw`; and a Funestra asks a User, an engine or a
+radio an app hands it by its old name where it lacks the new one (the old names
+of `own_frame()`, `showing_image`, `image_time`, `seek_image`, `hold_image_for`
+and `tick(image=...)`), through the new `renamed.value_of` and `renamed.keyword_of`
 beside `method_of`.
 
 ## 2026-10-28 — a block painted at the foot by a source in another program
@@ -460,16 +462,16 @@ its launcher, or asks the Broker to stop through the file its
 too (`read_contract`, `BrokerContract`), with `tray_launcher_in` for a host that
 knows only the Broker's checkout.
 
-## 2026-10-24 — a verb or a list acts on the picture on screen, one that has just moved on included
+## 2026-10-24 — a verb or a list acts on the image on screen, one that has just moved on included
 
-A Funestra follows a picture that moved on by itself (a still at the end of its
+A Funestra follows an image that moved on by itself (a still at the end of its
 pace, a clip at its end) at its next tick, and a verb taken before then acted on
-the picture before it. A lock or a pace of nought held the next picture on
+the image before it. A lock or a pace of nought held the next image on
 screen while the Funestra went on counting the one before it as current, so
-going back skipped the picture that had been locked, as it did in Origenerator
-Slideshows on 2026-10-18; going back went to the picture before that one, a
+going back skipped the image that had been locked, as it did in Origenerator
+Slideshows on 2026-10-18; going back went to the image before that one, a
 trash dropped it, and an item asked for next came up after it. A new list taken
-in that moment left the new picture up under the old one's name. A Funestra
+in that moment left the new image up under the old one's name. A Funestra
 follows such a move before it takes a verb or a list, from its files or from a
 host in the same process (`Funestra.apply` and `Funestra.take_the_list`, through
 the new `Playback.follow_a_roll`). The tests'
@@ -511,16 +513,16 @@ running a Funestra in its own process can hand it the very verbs and list a
 session's Funestra drains from its files and read it back the same way. The
 status carries `loads` and `idle`, so a source sees the same file opened again
 and one that would not open. A pace of nought holds a clip that finishes as it
-holds a picture, without locking it. `LET_GO` plays nothing, so the file on
+holds an image, without locking it. `LET_GO` plays nothing, so the file on
 screen can be moved or deleted even when it is the only one in the list.
 
-## 2026-10-23 — the radio and a picture's row come back
+## 2026-10-23 — the radio and an image's row come back
 
 The change of 2026-10-17 is back, with the apps' halves (fun_time#468,
 origenerator#444) shipping beside it: `Funestra.clip_row` is
-`Funestra.item_row` again, and `picture_time`, `seek_picture`, `radio`,
-`MpvStation` and `HOLD_PICTURE` return. A still the engine ends on its own
-clock is ended only by the clock started for the file on screen, so a picture
+`Funestra.item_row` again, and `image_time`, `seek_image` (each then under its
+old name), `radio`, `MpvStation` and the hold verb return. A still the engine ends on its own
+clock is ended only by the clock started for the file on screen, so an image
 mpv rolls onto by itself at the end of a clip stays up until the Funestra
 follows the roll. Ended by the clip's clock instead, it asked mpv to move on
 from the last entry of its playlist, which mpv refuses: the error that closed
@@ -530,7 +532,7 @@ A host that builds its Funestra in its own process, as standalone Origenerator
 builds its Slideshow's, can hand it the radio it plays (`radio=`, anything a
 `radio.Tuner` describes), be told the volume whenever the viewer moves it on
 the panel (`on_volume_moved=`), and set that volume itself (`set_volume`).
-`Radio(together=True)` tunes every station in while a picture is up, which is
+`Radio(together=True)` tunes every station in while an image is up, which is
 how Standalone's three play at once.
 
 ## 2026-10-21 — every Funestra runs ahead of background work through one piece of code
@@ -538,7 +540,7 @@ how Standalone's three play at once.
 `funestra_priority.ahead_on_the_processor` moves here from Fun Time's
 `main_funestra`, where the Main Funestra, the satellites and the headset ran
 inside it. Origenerator's Slideshow Funestra is the one that did not: beside a
-busy computer its picture's move was pushed two to four times in 0.3 s instead
+busy computer its image's move was pushed two to four times in 0.3 s instead
 of eighteen. It now runs inside the same block.
 
 ## 2026-10-20 — a source can name an item to come up next
@@ -551,19 +553,20 @@ Funestra plays its Latest list. Genau's flick sequence takes the same placement
 (`FlickSelectionController.play_next`), and both lists put an item next through
 `up_next.put_up_next`, which `PLAY_FILE`'s splice now goes through too.
 
-## 2026-10-19 — the radio and a picture's row are taken back out
+## 2026-10-19 — the radio and an image's row are taken back out
 
-The change of 2026-10-17 (a picture keeps its row, timed on the engine's own
-clock; a picture held short of its pace; a Funestra plays a radio) is reverted
-whole. It asked the engines the apps hand a Funestra for `picture_time` and
+The change of 2026-10-17 (an image keeps its row, timed on the engine's own
+clock; an image held short of its pace; a Funestra plays a radio) is reverted
+whole. It asked the engines the apps hand a Funestra for `image_time` (then
+under its old name) and
 `radio_station`, Origenerator's half never shipped, and so Origenerator could
 take no release after v0.1.520. It comes back together with the apps' halves
 (fun_time#468, origenerator#444). `Funestra.item_row` is `Funestra.clip_row`
-again, and `picture_time`, `seek_picture`, `radio` and `MpvStation` are gone.
+again, and `image_time`, `seek_image`, `radio` and `MpvStation` are gone.
 
 ## 2026-10-19 — a window builds a new video output when its graphics card goes
 
-A graphics driver restart took every Funestra window's picture for the rest of
+A graphics driver restart took every Funestra window's video for the rest of
 the session: mpv's d3d11 output went on failing on the device Windows had taken
 away. A windowed engine (`MpvEngine`) now hears that in mpv's own log (DXGI's
 codes for a device that is gone) and two seconds later has mpv build it a new
@@ -589,46 +592,47 @@ since nothing but this repo's own tests reached them: `loading_mark` whole,
 `flick_folder` hand on what they import from app_support as before, and
 `test_hud_drawers` reads the apps through app_support too.
 
-## 2026-10-17 — a picture keeps its row, and a Funestra plays a radio
+## 2026-10-17 — an image keeps its row, and a Funestra plays a radio
 
-A picture no longer takes the row off its panel: the row's track and visualizer
-are the picture's time on screen, read off the engine (`picture_time`), and a
-press along the track moves that time (`seek_picture`), its slow zoom with it.
+An image no longer takes the row off its panel: the row's track and visualizer
+are the image's time on screen, read off the engine (`image_time`, then under
+its old name), and a press along the track moves that time (`seek_image`), its
+slow zoom with it.
 For that the engine keeps a still's time itself: mpv holds every still up
 (`image-display-duration` is `inf`) and the engine ends it at its pace, as it
 ended a swapped-in still before. Gone with that: the engine's `eof`, which
 nothing read, and the four-second pace mpv opened on, which the first load
 always overwrote. `Funestra.clip_row` is `Funestra.item_row`, and the panels'
-`clip_row` arguments are `item_row`, since a picture carries the row too.
-`HOLD_PICTURE` holds the picture on screen for less than its pace, its move
-still made at the pace, so a source that moves a picture on early lets the
+`clip_row` arguments are `item_row`, since an image carries the row too.
+The hold verb holds the image on screen for less than its pace, its move
+still made at the pace, so a source that moves an image on early lets the
 Funestra do it and the scrubber count it down.
 
 A Funestra whose playlist has a radio file beside it (`radio.radio_file_for`)
 plays the stations it deals (`radio.Radio`, each an `mpv_engine.MpvStation`
-opened from the engine's `radio_station`), one heard while a picture is up.
-`radio_file_for`, `write_radio`, `MpvStation` and `HOLD_PICTURE` are for the
-app that deals the stations and paces the pictures, and are declared in
+opened from the engine's `radio_station`), one heard while an image is up.
+`radio_file_for`, `write_radio`, `MpvStation` and the hold verb are for the
+app that deals the stations and paces the images, and are declared in
 `__all__` once it imports them.
 
-## 2026-10-17 — a picture's move starts when the engine puts it up
+## 2026-10-17 — an image's move starts when the engine puts it up
 
-An engine starts a picture's Ken Burns move when it opens a clip (`load`) and
+An engine starts an image's Ken Burns move when it opens a clip (`load`) and
 when it settles on the clip mpv advanced onto, and never on mpv's report of a
 new file, which skipped a list coming round to the file it left. The engine's
 `drop_consumed` is `settle_on_the_next`, so a host's fake engine standing in
 under `Playback` answers to the new name.
 
-## 2026-10-16 — a locked picture punches in on its places
+## 2026-10-16 — a locked image punches in on its places
 
-A playlist line can carry the places in a picture worth a close-up, after a
-second TAB (`PlaylistItem.points_of_interest`), and a locked picture's move,
+A playlist line can carry the places in an image worth a close-up, after a
+second TAB (`PlaylistItem.points_of_interest`), and a locked image's move,
 each time it comes round, goes to one of them picked at random or to the whole
-picture, the whole picture as often as all the places together
+image, the whole image as often as all the places together
 (`KenBurns.set_points_of_interest`, `Moves.stop_among`, `Moves.close_up`): each
 close-up is framed as close as its window fits the place (`Fit.framing`), and
 makes one of the three ordinary moves on top of that framing, so it zooms and
-pans across the window as far as a move over the whole picture does however
+pans across the window as far as a move over the whole image does however
 close it is. Origenerator fills the column with the places an enhancement's
 fixes found. The item stays the pair it was, the places riding beside it.
 
@@ -643,7 +647,7 @@ waves (`cruise_control`'s `CruiseControlState`, `enable_cruise_control`,
 `disable_cruise_control` and `tick_cruise_control`; `wave_stack`'s `bars`,
 `position`, `position_ahead` and `trace_window`), Genau's `TOGGLE_CRUISE`,
 `CRUISE_ON` and `CRUISE_OFF`, the status file's `cruise` line, the drive
-visualizer's picture of the stack, the driver's stack position, the cc button on
+visualizer's drawing of the stack, the driver's stack position, the cc button on
 `aim_row`, and `GenauControls`' `cruise_control_state` and `set_motion_phase`,
 whose one caller was cruise control letting go. So did the verb-name
 constants nothing has read since the crossing a second Genau made went on
@@ -713,8 +717,8 @@ and the lock only decides whether the next flick comes at the end -- and a
 press along it puts the flick that far into its interval. The loop has no start
 or end to scrub between, so it is a dial at the row's left end: a clock hand
 going round once per turn, a mark at twelve o'clock at the loop's A end and a
-dot at six at its B end, and a press on it puts the loop (and the device, whose
-picture the frame is) at that point.
+dot at six at its B end, and a press on it puts the loop (and the device, which
+the frame shows) at that point.
 
 Both rows read the same way, the frame of how many and then the time, "frame
 7 / 20 · 0:04 / 0:10" for a flick and "frame 1260 / 5850 · 0:42 / 3:15" for a
@@ -759,7 +763,7 @@ gap between the track and the volume control, which `MARGIN` was. `FlickAdvanceS
 `FlickRenderController.playhead` the dial's and the visualizer's frame, and
 `GenauRefreshController.seek_the_time_on_screen` the press reaching the engine;
 `set_locked` and `toggle_lock` are gone, the flag being all that was left of
-them, and nothing outside this package ever called them. A `Picture` a User
+them, and nothing outside this package ever called them. A frame a User
 puts up carries both senses -- `played` and `count`, `elapsed_ms` and
 `interval_ms`, with `seek_time` and `seek_loop` for the two presses -- and
 still takes `seek` for `seek_loop`. `READOUT_SLOT_W`, `readout_shares_the_row`
@@ -821,13 +825,13 @@ the panel (Fun Time VR's), and an overlay that does draws nothing while minimize
 ## 2026-10-09 — a click in any corner sends the HUD there
 
 `hud_corners` (new, private to this package): a press in a corner of a
-Funestra's picture that its HUD is not in asks for
+Funestra's video that its HUD is not in asks for
 `<player>_hud_restore_at|<corner>` wherever the panel's own presses go -- the
 room, or the program running on the window -- which moves the HUD there and
 opens it if it was minimized; the pointer in such a corner puts a plus where
 the minimized HUD would sit, named "Move this HUD here", or "Show this HUD
-here" beside a minimized one. A press anywhere else on the picture is still a
-press on the picture, and so is one in the HUD's own corner. `Funestra.leave()`
+here" beside a minimized one. A press anywhere else on the video is still a
+press on the video, and so is one in the HUD's own corner. `Funestra.leave()`
 is the pointer leaving the window, which takes the plus down and the panel's
 tooltip with it.
 
@@ -856,7 +860,7 @@ library vocabulary and so never in source; in source they are flicks. The eleven
 `genau_*` modules that said clip says flick: `FlickAdvanceState`,
 `FlickCacheStore`, `FlickLoadController`, `FlickRenderController`,
 `FlickSelectionController`, `FlickSequenceController`, `FlickFlip`,
-`FlickScrub`, `FlickPicture`, `flat_flicks_in`, `vr_flicks_in`, `scan_flicks`,
+`FlickScrub`, the flick frame class, `flat_flicks_in`, `vr_flicks_in`, `scan_flicks`,
 `load_flick_frames`, `move_flick_to_trash`, `playhead.flick_playhead`, and the
 keyword names and attributes of each. Genau's seconds verbs are
 `FLICK_SECONDS_DOWN`, `FLICK_SECONDS_UP` and `FLICK_SECONDS`; its status says
@@ -904,12 +908,12 @@ host sets into its own window with nothing playing under it -- Origenerator's
 main window, whose console drew a minus that did nothing and a status line about
 a slideshow that was not open.
 
-## 2026-10-09 — a locked picture makes a new move each time it comes round
+## 2026-10-09 — a locked image makes a new move each time it comes round
 
-A locked picture made the one move it was dealt over and over: the move changed
-only when its host opened the picture again, which a Funestra holding a lock
-never does. Locked, a picture is now dealt the next move each time its move has
-run its course -- never the kind it just made, as between two pictures -- and
+A locked image made the one move it was dealt over and over: the move changed
+only when its host opened the image again, which a Funestra holding a lock
+never does. Locked, an image is now dealt the next move each time its move has
+run its course -- never the kind it just made, as between two images -- and
 its rounds keep time from when it came up. Letting go of the lock finishes the
 round it is in, where it used to jump to the end of its move.
 
@@ -923,7 +927,7 @@ plan): the one Funestra that app activates for a Slideshow, on a window of its
 own, with no room publishing a panel for it. So a Funestra takes `panel=`, a
 callable answering the `HudModel` to wear, and draws it where a session would
 have published one; its presses come back through `apply_command`, the way the
-window's file verbs do, and a press on the picture asks what runs on the window
+window's file verbs do, and a press on the video asks what runs on the window
 to pause (`OMNIPAUSE_TOGGLE`) where there is no room to ask. `HudOverlay` takes
 the same pair (`panel=`, `post=`) beside its file pair, keeps the visualizer a
 program composes into its model (a session's panel never carries one, and the
@@ -935,7 +939,7 @@ where that block landed. A Funestra opens heard when told (`muted=False`,
 through `on_window` and `VolumeControl`), takes the wheel (`wheel`), and
 `Playback` lets go of its item (`let_go`, for a file about to be moved) and says
 when the player has nothing up (`idle`). `Pointer` (package-internal) takes what
-a press on the picture does rather than the dashboard file, and no longer takes
+a press on the video does rather than the dashboard file, and no longer takes
 the window size it never read. `Funestra.press` and `motion` keep their
 `window=` for the consumers that pass it. The four foot verbs are declared once
 origenerator reaches for them, in the landing after that one.
@@ -943,7 +947,7 @@ origenerator reaches for them, in the landing after that one.
 ## 2026-10-09 — the Funestra declares what the Main Player reaches, and the second window's verbs go
 
 Fun Time's Main Player runs Kino and Genau on one Funestra now (fun_time #379,
-genau #152), so what it reaches is declared: `player_verbs.SHOW`, `clip_picture.Picture`
+genau #152), so what it reaches is declared: `player_verbs.SHOW`, the clip module's image class
 and `funestra.User`. What served the second window goes: `DISPLAY_ON`/`DISPLAY_OFF`
 (nothing sends them -- the desktop's switch says SHOW, and the headset's main role
 answers SHOW), the `hud=` line of Genau's status (its one reader was the main-slot
@@ -983,7 +987,7 @@ edge of its video while the panel it wears sat above them: two panels on one
 screen, and in the headset a wrapped video smears such a row round the nadir.
 The row is a block of whichever panel the window wears now -- the room's
 console on the main slot, else the published HUD -- so `Funestra` draws exactly
-one thing over its picture, plus the loop's two frames hanging under it.
+one thing over its image, plus the loop's two frames hanging under it.
 
 Gone: `Funestra.SCRUBBER_OVERLAY_ID`, `VOLUME_OVERLAY_ID` and
 `READOUT_OVERLAY_ID`, with `OVERLAY_IDS` down to the panel and the loop's two
@@ -1002,7 +1006,7 @@ there. `HudOverlay.tick` takes `heatmap` where it took `funscript`: a panel is
 as wide as what is on it, so its host measures the track and builds the colors
 across it, and `hud_row.fitting` drops a fill of the wrong length rather than
 letting `timeline.progress_bar_bgra` raise -- which took mpv's render loop with
-it and left a window showing no picture at all. `HeatmapStrip.update` builds
+it and left a window showing nothing at all. `HeatmapStrip.update` builds
 nothing for a width of 0, which is a host that has not measured a track yet.
 
 ## 2026-10-08 — a HUD is divided into sections, and the Main Funestra's HUD's device rows ride apart
@@ -1150,11 +1154,11 @@ a space.
 
 ## 2026-09-28 — a frame swapped in carries the still's move, and the aim is gone
 
-`swap_still(path)` puts a picture up in place of the one on screen and carries
+`swap_still(path)` puts an image up in place of the one on screen and carries
 on that one's move and its time: the move is not dealt afresh, and the swapped-in
-picture ends when the one it replaced would have -- onto the staged next clip, or
-as `eof` where nothing is staged. It is how a host shows the frames of a picture
-still being made with the same move every other picture gets.
+image ends when the one it replaced would have -- onto the staged next clip, or
+as `eof` where nothing is staged. It is how a host shows the frames of an image
+still being made with the same move every other image gets.
 
 The aim leaves with the one feature that used it: `aim_still` on the players,
 `KenBurns.aim`, `Aim`, `Fit` and `CLOSEST_AIM` in `ken_burns`, and `AIM_STILL`,
@@ -1164,37 +1168,37 @@ only an aim needed.
 
 ## 2026-09-26 — a still makes one of three moves, and a host can aim one
 
-`push_still` no longer only creeps into the middle of a picture. Each picture
+`push_still` no longer only creeps into the middle of an image. Each image
 is dealt a move by `ken_burns.Moves` (which `still_push.StillPush` became, as
 `ken_burns.KenBurns`): a zoom in about a spot anywhere in it, a zoom out from
 one, or a pan from a corner to the opposite one at a steady `ZOOMED_IN`, never
-the kind the picture before had. A view reaches mpv as `video-zoom` and
+the kind the image before had. A view reaches mpv as `video-zoom` and
 `video-align-x/-y`, with `video-recenter` on for every player: mpv then places
-the picture itself, against the window and the file actually on screen, from
+the image itself, against the window and the file actually on screen, from
 flush with one edge at -1 to flush with the other at +1 along a side it
 overhangs, and centered along a side it fits inside, so no view and no pair of
-properties half-set ever shows the window past the picture's edge. A windowed
+properties half-set ever shows the window past the image's edge. A windowed
 player reads its window's size off Windows (`GetClientRect`), an offscreen one
 off the target it last rendered; only an aim needs it.
 
-`aim_still(part, seconds)` is new: from wherever the picture's move had got to
+`aim_still(part, seconds)` is new: from wherever the image's move had got to
 it eases, over *seconds*, onto the part `(x0, y0, x1, y1)` given in fractions
-of the picture -- as close as the window fits it, never nearer than
+of the image -- as close as the window fits it, never nearer than
 `CLOSEST_AIM` -- and holds there until the next file; on a player laying the
-picture out in tiles it aims at the middle tile.
+image out in tiles it aims at the middle tile.
 
 Four defects of the old creep went with it. A room told twice that it was
-frozen moved the picture on by the time between the two. A picture stepped to
+frozen moved the image on by the time between the two. An image stepped to
 while the room was frozen came up partway through its move. The move, whose
 clock starts when the file does, a little before its first frame, ran out a
 little before mpv ended the file and started over for those last frames; a
-picture whose hold has run out now waits at the end of its move for the next
-file, and only a locked picture, which repeats, makes its move again
+image whose hold has run out now waits at the end of its move for the next
+file, and only a locked image, which repeats, makes its move again
 (`set_loop_file` tells the move which it is). And between two files, while mpv
-reports no video track, the last picture was put back to its fitted size for
+reports no video track, the last image was put back to its fitted size for
 the frames before the next one came up; it is now left where it was. A pace of
-nought holds a moving picture where it is rather than snapping it back to its
-fitted size, and a picture held since it came up sets off with a zoom in from
+nought holds a moving image where it is rather than snapping it back to its
+fitted size, and an image held since it came up sets off with a zoom in from
 that size.
 
 ## 2026-09-26 — the scrubber's frame is no longer published piece by piece
@@ -1213,7 +1217,7 @@ clip's row, the device and a source's own block, set off from them by
 `FAMILY_GAP` (which `DEVICE_GAP` was). The nav map is one fixed box whatever it
 shows: three cells a side are always kept, every cell is a slot
 `slot_width(player)` wide (the widest shape a side's clips take at full height,
-4:5 or 16:9) with the picture centered in it and shrunk when it is wider, the
+4:5 or 16:9) with the image centered in it and shrunk when it is wider, the
 row-label gutter is `ROW_LABEL_GUTTER` wide, and the loop and "more seeds"
 buttons stand past the axes' fixed ends. The box is kept before the first clip,
 and the line under the status is kept while it is empty. A note after the file
@@ -1235,35 +1239,35 @@ secondary monitor when the main player has the crown. `write_status_file` now
 takes the text `build_status_text` makes, rather than repeating every one of its
 arguments.
 
-## 2026-09-25 — a player can lay a portrait picture side by side across a wide window
+## 2026-09-25 — a player can lay a portrait video side by side across a wide window
 
 `tile_to_fill(width, height)`, called with the window's size every frame, shows
-as many copies of a portrait picture as fit across a window wider than it is
+as many copies of a portrait video as fit across a window wider than it is
 tall, and one of anything else. mpv does it on the GPU: `tiles.glsl` widens the
-picture by the count and `video-aspect-override` letterboxes the widened shape,
-so hardware decoding stays on. `source_dims` is the picture's own shape, which
+video by the count and `video-aspect-override` letterboxes the widened shape,
+so hardware decoding stays on. `source_dims` is the video's own shape, which
 the override does not change. Fun Time's main player and portrait player call
 it; nothing else does.
 
-## 2026-09-25 — Genau's picture goes where the room holds the device
+## 2026-09-25 — Genau's frame goes where the room holds the device
 
 `PARK` and `RETRACT` are new verbs on `genau_cmd.txt`: the room is holding the
 OSR2 at home, or at the far end. Neither stops the hand; `PAUSE` still does
 that, and a hold the hand plays on under (output switched off) is a hold all
 the same. From the verb until the hand drives the device again, the frame shown
-is the device on the broker's own schedule: held where the picture was for
+is the device on the broker's own schedule: held where the frame was for
 `device_walk.BROKER_HOLD_DELAY_MS` (the broker's `HoldScheduler.DELAY_SECONDS`),
 then walked to that end over `PARK_SETTLE_MS`. When the hand takes the device
-back, the picture eases from wherever it was onto the motion over the handoff
+back, the frame eases from wherever it was onto the motion over the handoff
 glide, as the device does, rather than jumping there. `PAUSE` alone still leaves
-the picture where the hand let go. `GenauControls.room_hold` is built by
+the frame where the hand let go. `GenauControls.room_hold` is built by
 default, so no shell wires anything.
 
 Where each hold keeps the device is `console.HELD_HEIGHT` now, one table the
-visualizer's dot and the picture both read.
+visualizer's dot and the frame both read.
 
 `clip_renderer.display_index_for_phase` is now only the phase-to-frame
-arithmetic. Whether the picture holds still is the tick's to decide, since only
+arithmetic. Whether the frame holds still is the tick's to decide, since only
 the tick knows the room is holding the device.
 
 ## 2026-09-25 — every player's scrubber can carry its funscript's colors
@@ -1276,12 +1280,12 @@ Time's side screens and headset could not show a script's colors. The panel
 row's `heatmap` was handed to the bar as its loop bounds, which crashed the
 first draw a host gave it; it now reaches the bar as its colors.
 
-## 2026-09-25 — a source can put the newest frame of a picture being made over the one on screen
+## 2026-09-25 — a source can put the newest frame of an image being made over the one on screen
 
-`SHOW_FRAME <path to an image>` asks a player to draw that picture over what it
+`SHOW_FRAME <path to an image>` asks a player to draw that image over what it
 is showing, and `CLEAR_FRAME` to take it off; a player drops it by itself when
-its list moves on. Origenerator sends them for a picture ComfyUI is still making
--- a generation, or an enhancement of the picture on screen -- so a show on a
+its list moves on. Origenerator sends them for an image ComfyUI is still making
+-- a generation, or an enhancement of the image on screen -- so a show on a
 satellite shows the work as it comes in, the way its own window does. Neither
 name is in `__all__` yet: the consumer gate calls a declared name no sibling
 imports a name published for nobody, so they are declared once Fun Time's
@@ -1293,7 +1297,7 @@ players answer them.
 renderer draws it on the line under the status, after the file name and the same
 ` · ` the status line joins its slots with -- alone on that line where the player
 names no file. What it is for: Origenerator's shows say there which version of a
-picture is on screen and whether a better one is being made or waiting to be,
+image is on screen and whether a better one is being made or waiting to be,
 which a satellite playing one of its shows had no way to show. Unset, nothing any
 panel draws moves.
 
@@ -1428,17 +1432,17 @@ control states a Main Funestra's HUD consumer reaches, `robot_hand`'s two hold c
 rows stay until Origenerator declares its own buttons. Nothing here does
 anything differently.
 
-## 2026-09-13 — a picture is an item a player shows
+## 2026-09-13 — an image is an item a player shows
 
-A playlist item can be a still picture, and every player shows one with what
+A playlist item can be a still image, and every player shows one with what
 libmpv already does for an image: `image-display-duration` holds the frame, and
 then the file ends as a finished video ends, so no player's advance, lock or
 pause had to learn anything. `mpv_player` gained `set_pace` (0 holds; a player
-opens at 4 seconds) and `showing_picture`, observed off
+opens at 4 seconds) and `showing_image` (then under its old name), observed off
 `current-tracks/video/image`; `player_verbs` gained `SET_PACE` and
 `pace_seconds`, the one reader of its value; `PlayerStatus` leads with a seventh
-line, `picture`. `PlaylistItem` gained no column: mpv says whether an item is a
-picture once it opens the file, the still a HUD map draws is the cell's
+line, the one that says whether an image is up. `PlaylistItem` gained no column: mpv says whether an item is a
+image once it opens the file, the still a HUD map draws is the cell's
 `thumb`, and an id is nothing a player needs until a source answers presses
 about one.
 
@@ -1473,7 +1477,7 @@ pair in one module — `playlist` (`PlaylistItem`, `write_playlist`,
 `console.console_text` / `parse_console` — and `control_registry.look_up`
 folds the keyword alone, so every player can dispatch through it. README's
 "The player contract" says what each carries and what is left for the steps
-that first draw a picture or a source-declared button.
+that first draw an image or a source-declared button.
 
 The names went into `__all__` once Fun Time's move onto them landed, the same
 day: the consumer gate calls a name published for nobody until a sibling
