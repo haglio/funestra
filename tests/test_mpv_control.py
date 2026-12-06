@@ -1706,6 +1706,36 @@ def test_an_image_says_nothing_of_a_decoder(caplog):
     assert _decoder_lines(caplog) == []
 
 
+def test_a_file_is_said_nothing_of_until_mpv_has_said_whether_it_is_an_image(caplog):
+    caplog.set_level(logging.INFO, logger="funestra.mpv_engine")
+    mpv = FakeMpv()
+    Control(mpv)
+
+    mpv.report("path", "made-up-scene.png")
+    mpv.report("current-tracks/video/image", None)
+    mpv.report("hwdec-current", "no")
+    mpv.report("video-dec-params", PORTRAIT_SOURCE)
+    mpv.report("current-tracks/video/image", True)
+
+    assert _decoder_lines(caplog) == []
+
+
+def test_a_video_mpv_names_as_one_once_its_decoder_is_known_is_said_then(caplog):
+    caplog.set_level(logging.INFO, logger="funestra.mpv_engine")
+    mpv = FakeMpv()
+    Control(mpv)
+
+    mpv.report("path", "made-up-one.mp4")
+    mpv.report("container-fps", 30.0)
+    mpv.report("current-tracks/video/image", None)
+    mpv.report("hwdec-current", "d3d11va")
+    mpv.report("video-dec-params", PORTRAIT_SOURCE)
+    mpv.report("current-tracks/video/image", False)
+
+    assert _decoder_lines(caplog) == [
+        ("INFO", "mpv decodes this 1080x1920 video at 30.00 frames a second with d3d11va")]
+
+
 def test_a_wheel_notch_zooms_in_keeping_the_point_under_the_pointer_where_it_was():
     mpv = FakeMpv()
     control = Control(mpv, viewport=WIDE)
