@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import ShownPart
 from dealt_moves import DRIFT, Deals
 
 from funestra import audio_outputs, mpv_engine
@@ -2000,7 +2000,7 @@ class _KnownShownParts:
         self.shown_parts = shown_parts or {}
         self.asked_to_measure: list[Path] = []
 
-    def picture(self, video: Path) -> ShownPart | None:
+    def shown_part(self, video: Path) -> ShownPart | None:
         return self.shown_parts.get(str(video))
 
     def measure_later(self, video: Path) -> None:

@@ -5,8 +5,7 @@ from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 
-from app_support.black_margins import Picture as ShownPart
-from app_support.black_margins import picture_of as shown_part_of
+from app_support.black_margins import ShownPart, shown_part_of
 from app_support.measured_margins import RECORD_NAME, MeasuredMargins
 from app_support.threading_utils import start_daemon_thread
 from app_support.video_ids import VIDEO_SUFFIXES
@@ -18,14 +17,17 @@ def _leaves_nothing_alone(_video: Path) -> bool:
 
 
 class ZoomsNothing:
-    def picture(self, _video: Path) -> ShownPart | None:
+    def shown_part(self, _video: Path) -> ShownPart | None:
         return None
 
-    def picture_now(self, _video: Path) -> ShownPart | None:
+    def shown_part_now(self, _video: Path) -> ShownPart | None:
         return None
 
     def measure_later(self, video: Path) -> None:
         pass
+
+    picture = shown_part
+    picture_now = shown_part_now
 
 
 ZOOMS_NOTHING = ZoomsNothing()
@@ -42,10 +44,10 @@ class ZoomToFit:
         self._waiting: dict[Path, None] = {}
         self._measuring = False
 
-    def picture(self, video: Path) -> ShownPart | None:
+    def shown_part(self, video: Path) -> ShownPart | None:
         return self._recorded(video)[1]
 
-    def picture_now(self, video: Path) -> ShownPart | None:
+    def shown_part_now(self, video: Path) -> ShownPart | None:
         known, shown_part = self._recorded(video)
         if known or not self._worth_measuring(video):
             return shown_part
@@ -81,6 +83,9 @@ class ZoomToFit:
             self._margins.measure(video)
             with self._lock:
                 del self._waiting[video]
+
+    picture = shown_part
+    picture_now = shown_part_now
 
 
 def zoom_for_the_library(library: Path | None, **how) -> ZoomToFit | ZoomsNothing:

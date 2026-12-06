@@ -33,6 +33,7 @@ def status_fields(status: FunestraStatus) -> dict[str, str]:
         "paused": _flag(status.paused),
         "locked": _flag(status.locked),
         "speed": f"{status.speed:g}",
+        "image": _flag(status.image),
         "picture": _flag(status.image),
         "read_at": f"{status.read_at:.3f}",
     }
@@ -70,7 +71,7 @@ def parse_status(fields: Mapping[str, str], *, default: FunestraStatus | None = 
         paused=_bool(fields.get("paused"), default.paused),
         locked=_bool(fields.get("locked"), default.locked),
         speed=_rate(fields.get("speed"), default.speed),
-        image=_bool(fields.get("picture"), default.image),
+        image=_bool(fields.get("image", fields.get("picture")), default.image),
         read_at=_rate(fields.get("read_at"), default.read_at),
     )
 

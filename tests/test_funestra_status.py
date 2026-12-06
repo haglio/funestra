@@ -24,7 +24,7 @@ class TestStatusFields:
         playback, engine = make_playback(tmp_path)
         engine.showing_image = True
 
-        assert status_fields(playback, None)["picture"] == "1"
+        assert status_fields(playback, None)["image"] == "1"
 
     def test_publishes_how_many_clips_a_discard_left_in_the_playlist(self, tmp_path):
         playback, _engine = make_playback(tmp_path, entries=2)
@@ -85,7 +85,7 @@ class TestStatusFields:
 
         assert list(status_fields(Stub(), None)) == [
             "video", "position_ms", "duration_ms", "paused", "locked",
-            "speed", "picture", "read_at", "showing", "playlist_length",
+            "speed", "image", "picture", "read_at", "showing", "playlist_length",
             "has_funscript", "funscript_resting", "handoff_touch_ms", "portrait",
             "loads", "asked_load", "asked_step", "idle",
         ]

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from app_support import testing
-from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import ShownPart
 
 from funestra import flick_decode
 from funestra.flick_decode import load_flick_frames

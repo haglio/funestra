@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pygame
 import pytest
-from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import ShownPart
 from PIL import Image
 
 import funestra.program.app as program_app
@@ -191,13 +191,13 @@ def test_it_zooms_past_black_margins_recorded_in_the_computers_library(tmp_path)
     vr.write_bytes(b"")
     args = _loop_args(tmp_path, [flat], vr_folder=str(vr.parent))
     for video in (flat, vr):
-        zoom_for_the_library(tmp_path, measure=lambda _video: PILLARBOXED).picture_now(video)
+        zoom_for_the_library(tmp_path, measure=lambda _video: PILLARBOXED).shown_part_now(video)
 
     _code, opens, _fake = _run_loop(tmp_path, args, library=lambda: tmp_path)
 
     zoom = opens.asked[1].zoom
-    assert zoom.picture(flat) == PILLARBOXED
-    assert zoom.picture(vr) is None, "a VR video fills the headset's view as it was made"
+    assert zoom.shown_part(flat) == PILLARBOXED
+    assert zoom.shown_part(vr) is None, "a VR video fills the headset's view as it was made"
 
 
 def test_on_a_computer_with_no_library_it_zooms_nothing(tmp_path):
