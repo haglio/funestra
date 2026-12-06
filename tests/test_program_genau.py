@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import ShownPart
 
 from funestra.flick_list import RELOAD_FLICKS
 from funestra.flick_overlay import BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID
@@ -29,7 +29,7 @@ class _KnownMargins:
     def __init__(self, shown_parts: dict[Path, ShownPart]) -> None:
         self.shown_parts = shown_parts
 
-    def picture_now(self, video: Path) -> ShownPart | None:
+    def shown_part_now(self, video: Path) -> ShownPart | None:
         return self.shown_parts.get(video)
 
 

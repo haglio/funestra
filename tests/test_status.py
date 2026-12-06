@@ -169,10 +169,10 @@ class TestWhatEveryFunestraPublishes:
 
         assert fields == {
             "video": "C:/vids/a.mp4", "position_ms": "1500", "duration_ms": "5000",
-            "paused": "0", "locked": "1", "speed": "1.5", "picture": "0", "read_at": "1000.000",
+            "paused": "0", "locked": "1", "speed": "1.5", "image": "0", "picture": "0", "read_at": "1000.000",
         }
         assert list(fields) == ["video", "position_ms", "duration_ms", "paused", "locked",
-                                "speed", "picture", "read_at"]
+                                "speed", "image", "picture", "read_at"]
 
     def test_a_playhead_is_published_as_whole_milliseconds(self):
         assert status_fields(FunestraStatus(position_ms=12345.9))["position_ms"] == "12345"

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import ShownPart
 from app_support.threading_utils import start_daemon_thread
 
 from .broker_feed import BrokerFeed, UdpListener, udp_reader

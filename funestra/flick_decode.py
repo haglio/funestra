@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from app_support import video_probe
-from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import ShownPart
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
 

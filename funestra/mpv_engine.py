@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
-from app_support.black_margins import Picture as ShownPart
+from app_support.black_margins import ShownPart
 
 from .audio_outputs import Output, pick_output
 from .fill_height import cut_to_fill_height
@@ -511,12 +511,12 @@ class _MpvControl:
         rolled_onto, self._staged = self._staged, None
         self._clear_the_playlist()
         self._begin_the_new_clip(rolled_onto)
-        shown_part = None if rolled_onto is None else self._zoom.picture(self._staged_file)
+        shown_part = None if rolled_onto is None else self._zoom.shown_part(self._staged_file)
         if shown_part is not None:
             self._ask("set", "file-local-options/video-crop", shown_part.as_mpv_crop)
 
     def _opening(self, path: Path, start_ms: float | None) -> dict[str, str]:
-        shown_part = self._zoom.picture(path)
+        shown_part = self._zoom.shown_part(path)
         if shown_part is None:
             self._zoom.measure_later(path)
         return _opening(start_ms, shown_part)

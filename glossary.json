@@ -359,11 +359,8 @@
       ],
       "keep": [
         "HOLD_PICTURE",
-        "black_margins import Picture",
-        "black_margins import picture_of",
-        "picture_now",
-        "def picture(self",
-        "_zoom.picture(",
+        "picture = shown_part",
+        "picture_now = shown_part_now",
         "\"picture\": _flag",
         "fields.get(\"picture\")",
         "decode picture",

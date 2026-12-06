@@ -619,7 +619,7 @@ def test_genau_decodes_a_flick_inside_its_margins_with_its_standard_seams(monkey
 
     class ZoomsToItsShownPart:
         @staticmethod
-        def picture_now(_flick: Path) -> object:
+        def shown_part_now(_flick: Path) -> object:
             return shown_part
 
     seams_that_zoom(ZoomsToItsShownPart(), STANDARD_SEAMS).decode(Path("made-up flick.mp4"))

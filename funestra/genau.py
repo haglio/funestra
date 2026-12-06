@@ -75,7 +75,7 @@ def seams_that_zoom(zoom: ZoomToFit | ZoomsNothing, seams: EngineSeams = STANDAR
 
 
 def _inside_its_margins(decode, zoom: ZoomToFit | ZoomsNothing, flick: Path) -> list:
-    return decode(flick, zoom.picture_now(flick))
+    return decode(flick, zoom.shown_part_now(flick))
 
 
 def a_step_shown_genau_takes(command: str, *, showing: bool) -> bool:
