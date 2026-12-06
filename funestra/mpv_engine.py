@@ -256,7 +256,7 @@ class _MpvControl:
         self._image_track: bool | None = None
         self._hand_over = OverlayHandOver(add=self._ask_mpv_to_put_up,
                                           remove=self._ask_mpv_to_take_down)
-        # mpv leaves an image's playhead at 0, so a clock of our own paces it.
+        # mpv leaves an image's playhead at 0, so a clock of our own times it.
         self._ken_burns = KenBurns(moves, looping=looping, fit=self._fit)
         self._viewport = (0, 0)
         self._placed = (0.0, 0.0, 0.0)
@@ -549,8 +549,8 @@ class _MpvControl:
         self._ken_burns.set_paused(paused, self._now())
         self._ask("set", "pause", "yes" if paused else "no")
 
-    def set_pace(self, seconds: float) -> None:
-        self._ken_burns.set_pace(seconds or 0.0, self._now())
+    def set_clip_seconds(self, seconds: float) -> None:
+        self._ken_burns.set_clip_seconds(seconds or 0.0, self._now())
 
     def set_points_of_interest(self, places: tuple) -> None:
         self._ken_burns.set_points_of_interest(places, self._now())
@@ -572,7 +572,7 @@ class _MpvControl:
         if not self._placing.any:
             self._place(view.placement())
         holds_for_ms = self._ken_burns.holds_for_s * 1000.0
-        self._image_time = (min(self._ken_burns.progress(now) * self._ken_burns.pace_s * 1000.0,
+        self._image_time = (min(self._ken_burns.progress(now) * self._ken_burns.clip_seconds * 1000.0,
                                 holds_for_ms), holds_for_ms)
         if self._image_track and self._path == self._on_the_clock and self._ken_burns.ran_out(now):
             self._move_on_from_the_image()
@@ -609,9 +609,9 @@ class _MpvControl:
         return self._ken_burns.view(now) if self._image_track else View()
 
     def seek_image(self, ms: float) -> None:
-        pace_s = self._ken_burns.pace_s
-        if pace_s:
-            self._ken_burns.seek(ms / 1000.0 / pace_s, self._now())
+        clip_seconds = self._ken_burns.clip_seconds
+        if clip_seconds:
+            self._ken_burns.seek(ms / 1000.0 / clip_seconds, self._now())
 
     def _move_on_from_the_image(self) -> None:
         if self._staged is not None:

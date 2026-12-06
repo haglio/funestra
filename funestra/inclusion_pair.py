@@ -105,16 +105,16 @@ def lengths_included(length: LengthMode) -> Included:
     return next(included for included, mode in _LENGTHS.items() if mode is length)
 
 
-def _pair(shape: str, name: str, first: Kind, second: Kind,
+def _pair(funestra: str, name: str, first: Kind, second: Kind,
           spelled: tuple[str, str]) -> InclusionPair:
     first_alone, second_alone = spelled
     return InclusionPair(first, second, {
-        (True, True): f"{shape}_{name}_both", (True, False): f"{shape}_{name}_{first_alone}",
-        (False, True): f"{shape}_{name}_{second_alone}", (False, False): f"{shape}_{name}_none"})
+        (True, True): f"{funestra}_{name}_both", (True, False): f"{funestra}_{name}_{first_alone}",
+        (False, True): f"{funestra}_{name}_{second_alone}", (False, False): f"{funestra}_{name}_none"})
 
 
-def media_pair(shape: str) -> InclusionPair:
-    return _pair(shape, "media", Kind("Images", shared_icon("photo"), "images"),
+def media_pair(funestra: str) -> InclusionPair:
+    return _pair(funestra, "media", Kind("Images", shared_icon("photo"), "images"),
                  Kind("Videos", shared_icon("play"), "videos"), ("images", "videos"))
 
 

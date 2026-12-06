@@ -240,7 +240,7 @@ class TestAPaceOfNought:
     def test_a_pace_of_nought_holds_a_clip_that_finishes_on_screen_without_locking_it(
             self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=2)
-        playback.set_pace(0)
+        playback.set_clip_seconds(0)
 
         engine.run_out()
         playback.advance()
@@ -249,8 +249,8 @@ class TestAPaceOfNought:
 
     def test_a_pace_put_back_lets_the_clip_roll_on_again(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=2)
-        playback.set_pace(0)
-        playback.set_pace(6)
+        playback.set_clip_seconds(0)
+        playback.set_clip_seconds(6)
 
         engine.run_out()
         playback.advance()
@@ -260,17 +260,17 @@ class TestAPaceOfNought:
     def test_a_lock_outlasts_a_pace_put_back(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=2)
         playback.set_locked(True)
-        playback.set_pace(0)
-        playback.set_pace(6)
+        playback.set_clip_seconds(0)
+        playback.set_clip_seconds(6)
 
         assert (engine.loop_file, engine.staged_next) == (True, None)
 
     def test_the_pace_put_back_under_no_lock_stages_the_next_item(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=2)
-        playback.set_pace(0)
+        playback.set_clip_seconds(0)
         assert (engine.loop_file, engine.staged_next) == (True, None)
 
-        playback.set_pace(6)
+        playback.set_clip_seconds(6)
 
         assert (engine.loop_file, engine.staged_next) == (False, tmp_path / "v1.mp4")
 
@@ -699,7 +699,7 @@ class TestALockedClipsScript:
     def test_comes_round_again_with_a_clip_a_pace_of_nought_holds(self, tmp_path):
         playback, _engine, _tcode = _driving(tmp_path)
 
-        playback.set_pace(0)
+        playback.set_clip_seconds(0)
 
         assert playback.funscript_as_played.position_at(6_000) == 90
 
@@ -1111,7 +1111,7 @@ class TestWhereInTheListItIs:
         assert playback.switching_versions is False
 
 
-class TestShape:
+class TestOrientation:
     def test_an_item_taller_than_it_is_wide_is_portrait(self, tmp_path):
         playback, engine = _make_playback(tmp_path)
 
@@ -1133,7 +1133,7 @@ class TestShape:
 
         assert playback.portrait is False
 
-    def test_an_item_not_measured_yet_has_no_shape(self, tmp_path):
+    def test_an_item_not_measured_yet_has_no_orientation(self, tmp_path):
         playback, _engine = _make_playback(tmp_path)
 
         assert playback.portrait is None

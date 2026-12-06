@@ -232,9 +232,9 @@ def _funscript_jump_for(facts: HudFacts, shows: Shows) -> Button:
 
 def _lock(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
     if shows is Shows.GENAU:
-        one, pace = facts.flick_one, facts.pace_s
-        tooltip = (f"Locked — this {one} repeats; press to move on every {pace}s" if facts.locked
-                   else f"Unlocked — moving on every {pace}s; press to hold this {one}")
+        one, seconds = facts.flick_one, facts.pace_s
+        tooltip = (f"Locked — this {one} repeats; press to move on every {seconds}s" if facts.locked
+                   else f"Unlocked — moving on every {seconds}s; press to hold this {one}")
     else:
         tooltip = lock_tooltip(facts.locked, _noun(facts, shows))
     return (lock_button(facts.funestra, locked=facts.locked, tooltip=tooltip,
@@ -422,8 +422,8 @@ def crown_command(funestra: str) -> str:
 
 FILL_HEIGHT_COMMAND = "main_fill_height"
 _FILL_HEIGHT_ICON = shared_icon("portrait_cut_from_landscape")
-_WHAT_FILLING_THE_HEIGHT_DOES = ("a landscape video here takes most of the secondary monitor in a "
-                                 "portrait shape, its sides cut off equally")
+_WHAT_FILLING_THE_HEIGHT_DOES = ("a landscape video here takes most of the secondary monitor in "
+                                 "portrait orientation, its sides cut off equally")
 _A_PORTRAIT_FILLS_IT = "(a portrait video already fills it)"
 
 
@@ -474,17 +474,17 @@ def _flick_seconds_row(facts: HudFacts) -> tuple[Button, ...]:
     )
 
 
-def clip_seconds_row(shape: str, seconds: int) -> tuple[Button, ...]:
+def clip_seconds_row(funestra: str, seconds: int) -> tuple[Button, ...]:
     return (
         Button("", "Clip seconds", "", width=FIT_THE_WORD),
-        Button(f"{shape}_clip_seconds_down", LESS_ICON, "Move on sooner"),
+        Button(f"{funestra}_clip_seconds_down", LESS_ICON, "Move on sooner"),
         Button("", f"{seconds}s", "", width=VALUE_W),
-        Button(f"{shape}_clip_seconds_up", MORE_ICON, "Leave each clip longer"),
-        *playback_speed_buttons(shape),
+        Button(f"{funestra}_clip_seconds_up", MORE_ICON, "Leave each clip longer"),
+        *playback_speed_buttons(funestra),
     )
 
 
-def _pace_row(kind: HudKind, facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
+def _seconds_and_speed_row(kind: HudKind, facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
     speed = playback_speed_buttons("main_funestra" if kind is HudKind.MAIN else facts.funestra)
     if shows is Shows.KINO:
         return speed
@@ -516,7 +516,7 @@ def hud_rows(kind: HudKind, facts: HudFacts,
                 _one_group_each(second))
     else:
         rows = (_top_row(kind, facts, shows, controls), _one_group_each(second))
-    return tuple(row for row in (*rows, _pace_row(kind, facts, shows)) if row)
+    return tuple(row for row in (*rows, _seconds_and_speed_row(kind, facts, shows)) if row)
 
 
 def take_osr2_command(funestra: str) -> str:
@@ -564,12 +564,12 @@ def slideshow_title(facts: HudFacts, *, loop: str = "", action_filter: str = "")
 
 
 _ONE_OR_BOTH: tuple[Included, ...] = (BOTH, (True, False), (False, True))
-_LONGEST_PACE = 99
+_LONGEST_FLICK_SECONDS = 99
 
 
 def _main_titles(modes) -> set[str]:
     return {
-        main_title(HudFacts(main_mode=mode, locked=locked, latest=latest, pace_s=_LONGEST_PACE,
+        main_title(HudFacts(main_mode=mode, locked=locked, latest=latest, pace_s=_LONGEST_FLICK_SECONDS,
                             favorites=favorites, enhanced=enhanced,
                             plays_flat=projection[0], plays_vr=projection[1],
                             length_mode=length, plays_portrait=orientation[0],

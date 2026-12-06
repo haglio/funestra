@@ -165,7 +165,7 @@ class KenBurns:
         self._fit = fit
         self._clock = RoomClock()
         self._move = STANDSTILL
-        self._pace_s = 0.0
+        self._clip_seconds = 0.0
         self._started_s = 0.0
         self._held_progress = 0.0
         self._looping = looping
@@ -175,12 +175,12 @@ class KenBurns:
         self._fix_kept = False
 
     @property
-    def pace_s(self) -> float:
-        return self._pace_s
+    def clip_seconds(self) -> float:
+        return self._clip_seconds
 
     @property
     def holds_for_s(self) -> float:
-        return self._pace_s if self._hold_s is None else min(self._hold_s, self._pace_s)
+        return self._clip_seconds if self._hold_s is None else min(self._hold_s, self._clip_seconds)
 
     def hold_for(self, seconds: float | None) -> None:
         self._hold_s = seconds or None
@@ -189,18 +189,18 @@ class KenBurns:
         self.progress(now_s)
         self._looping = looping
 
-    def set_pace(self, seconds: float, now_s: float) -> None:
+    def set_clip_seconds(self, seconds: float, now_s: float) -> None:
         reached = self.progress(now_s)
         if seconds and self._move is STANDSTILL:
             self._move = self._moves.from_rest()
-        self._pace_s = seconds
+        self._clip_seconds = seconds
         if seconds:
             self._started_s = self._clock.read(now_s) - reached * seconds
         else:
             self._held_progress = reached
 
     def new_image(self, now_s: float) -> None:
-        self._move = self._moves.deal() if self._pace_s else STANDSTILL
+        self._move = self._moves.deal() if self._clip_seconds else STANDSTILL
         self._started_s = self._clock.read(now_s)
         self._held_progress = 0.0
         self._hold_s = None
@@ -232,24 +232,24 @@ class KenBurns:
         return self._move.at(reached)
 
     def ran_out(self, now_s: float) -> bool:
-        return (bool(self._pace_s) and not self._looping
-                and self.progress(now_s) * self._pace_s >= self.holds_for_s)
+        return (bool(self._clip_seconds) and not self._looping
+                and self.progress(now_s) * self._clip_seconds >= self.holds_for_s)
 
     def seek(self, progress: float, now_s: float) -> None:
         self.progress(now_s)
-        self._started_s = self._clock.read(now_s) - progress * self._pace_s
+        self._started_s = self._clock.read(now_s) - progress * self._clip_seconds
 
     def progress(self, now_s: float) -> float:
-        if not self._pace_s:
+        if not self._clip_seconds:
             return self._held_progress
-        progress = (self._clock.read(now_s) - self._started_s) / self._pace_s
+        progress = (self._clock.read(now_s) - self._started_s) / self._clip_seconds
         if self._looping and progress >= 1.0:
             progress = self._come_round(progress)
         return min(progress, 1.0)
 
     def _come_round(self, progress: float) -> float:
         rounds = math.floor(progress)
-        self._started_s += rounds * self._pace_s
+        self._started_s += rounds * self._clip_seconds
         self._move = self._next_stop()
         return progress - rounds
 

@@ -93,12 +93,12 @@ class TestApplyCommand:
         assert apply_command(f"{SHOW_FRAME}  ", controls) is False
         assert engine.swapped == []
 
-    def test_set_pace_is_how_long_an_image_holds_the_screen(self, tmp_path):
+    def test_set_clip_seconds_is_how_long_an_image_holds_the_screen(self, tmp_path):
         playback, engine = make_playback(tmp_path)
         controls = FunestraControls(playback, reload_playlist=_never_reloads)
 
         assert apply_command(f"{SET_PACE} 2.5", controls) is True
-        assert engine.pace_s == 2.5
+        assert engine.clip_seconds == 2.5
 
     def test_hold_image_is_how_long_the_image_on_screen_holds_it_short_of_its_pace(
             self, tmp_path):

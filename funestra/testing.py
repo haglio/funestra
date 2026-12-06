@@ -75,7 +75,7 @@ class FakeStation:
 class FakeEngine(RefusesSeeks):
     def __init__(self, duration_ms: float = 5_000.0) -> None:
         self.opened: list[Path] = []
-        self.opened_at_pace: list[float | None] = []
+        self.opened_at_clip_seconds: list[float | None] = []
         self.playlist: list[Path] = []
         self.playlist_pos = 0
         self.duration_ms = duration_ms
@@ -91,7 +91,7 @@ class FakeEngine(RefusesSeeks):
         self.muted = True
         self.seeks: list[float] = []
         self.speed = 1.0
-        self.pace_s: float | None = None
+        self.clip_seconds: float | None = None
         self.showing_image = False
         self.showing_video = True
         self.stations: list[FakeStation] = []
@@ -130,7 +130,7 @@ class FakeEngine(RefusesSeeks):
 
     def load(self, path: Path, start_ms: float | None = None) -> None:
         self.opened.append(path)
-        self.opened_at_pace.append(self.pace_s)
+        self.opened_at_clip_seconds.append(self.clip_seconds)
         self.playlist = [path]
         self.playlist_pos = 0
         self.position_ms = start_ms or 0.0
@@ -177,8 +177,8 @@ class FakeEngine(RefusesSeeks):
     def set_loop_file(self, loop: bool) -> None:
         self.loop_file = loop
 
-    def set_pace(self, seconds: float) -> None:
-        self.pace_s = seconds
+    def set_clip_seconds(self, seconds: float) -> None:
+        self.clip_seconds = seconds
 
     def push_still(self) -> None:
         self.pushes += 1
