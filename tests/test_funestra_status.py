@@ -90,7 +90,7 @@ class TestStatusFields:
             "loads", "asked_load", "asked_step", "idle",
         ]
 
-    def test_the_shape_of_the_item_is_published_once_the_funestra_has_measured_it(self, tmp_path):
+    def test_the_orientation_of_the_item_is_published_once_the_funestra_has_measured_it(self, tmp_path):
         playback, engine = make_playback(tmp_path)
 
         assert status_fields(playback, None)["portrait"] == ""

@@ -476,6 +476,94 @@
       ],
       "code_word": null,
       "status": "kept"
+    },
+    {
+      "id": "orientation",
+      "thing": "whether an item, a Satellite or a slideshow is portrait or landscape, as the HUD's Portrait and Landscape buttons say",
+      "screen": [
+        "Portrait",
+        "Landscape"
+      ],
+      "his_word": "orientation (2026-12-05)",
+      "code_today": [
+        "orientation"
+      ],
+      "code_word": "orientation",
+      "status": "ruled",
+      "ruled": "2026-12-05, his ruling: say orientation, never shape, for portrait or landscape",
+      "retired": [
+        "shape"
+      ],
+      "keep": [
+        "WaveformShape",
+        " WaveformShape",
+        "(WaveformShape)",
+        ".shape",
+        "shape=shape",
+        "_waveform_raw(",
+        "shape.split(",
+        "in _SHAPE_LABELS",
+        "_SHAPE_LABELS[",
+        "shape_label",
+        "shape_label(shape",
+        "learned: bool, shape: str",
+        "_WAVEFORM_FACES.get(shape",
+        "cycle_shape",
+        "next_shape",
+        "previous_shape",
+        "\"next shape\"",
+        "\"previous shape\"",
+        "message_shape",
+        "keep_shapes",
+        "kept_to_shapes",
+        "shape_words",
+        "shape_step",
+        "name=\"shape\"",
+        "name=\"shapes\"",
+        "\"SHAPES\"",
+        "shape: str = \"sine\"",
+        "\"shape\"",
+        "shape={",
+        "widest_full_height_shape",
+        "shape = video_probe",
+        "if shape is None",
+        "shape.width",
+        "the video's shape"
+      ]
+    },
+    {
+      "id": "clip_seconds",
+      "thing": "how long a slideshow holds each image on screen before moving on, set by the HUD's Clip seconds row",
+      "screen": [
+        "Clip seconds",
+        "Move on sooner",
+        "Leave each clip longer"
+      ],
+      "his_word": null,
+      "code_today": [
+        "clip seconds"
+      ],
+      "code_word": "clip seconds",
+      "status": "ruled",
+      "ruled": "2026-12-05, his ruling: \"Clip seconds\" is correct, and the code is changed to match the screen",
+      "retired": [
+        "pace",
+        "dwell"
+      ],
+      "keep": [
+        "pace_s",
+        "SET_PACE",
+        "_pace(state",
+        "_Pace(",
+        "pace: _Pace",
+        "= pace",
+        "deal, pace)",
+        "pace()",
+        "pace=lambda",
+        "wait_the_pace",
+        "\"--pace\"",
+        "args.pace"
+      ]
     }
   ]
 }

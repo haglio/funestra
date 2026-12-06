@@ -116,7 +116,7 @@ def scrub_aimed(value: str) -> tuple[float, Path] | None:
     return (ms, Path(video)) if math.isfinite(ms) and video else None
 
 
-def pace_seconds(value: str) -> float | None:
+def seconds_of(value: str) -> float | None:
     try:
         seconds = float(value)
     except ValueError:

@@ -97,9 +97,9 @@ def test_a_pan_sets_off_from_a_corner_so_it_crosses_whichever_way_the_image_has_
         (-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)}
 
 
-def paced(seconds: float = 4.0, *, now_s: float = 100.0, deals: Deals | None = None) -> KenBurns:
+def held_for_clip_seconds(seconds: float = 4.0, *, now_s: float = 100.0, deals: Deals | None = None) -> KenBurns:
     still = KenBurns(deals or Deals(DRIFT))
-    still.set_pace(seconds, now_s=now_s)
+    still.set_clip_seconds(seconds, now_s=now_s)
     still.new_image(now_s=now_s)
     return still
 
@@ -110,25 +110,25 @@ def assert_along(view: View, move: Move, progress: float) -> None:
 
 
 def test_an_image_arrives_at_the_start_of_its_move():
-    still = paced()
+    still = held_for_clip_seconds()
 
     assert_along(still.view(now_s=100.0), DRIFT, 0.0)
 
 
 def test_halfway_through_the_hold_it_is_halfway_along_its_move():
-    still = paced()
+    still = held_for_clip_seconds()
 
     assert_along(still.view(now_s=102.0), DRIFT, 0.5)
 
 
 def test_an_image_with_no_pace_is_held_whole_and_still():
-    still = paced(0.0)
+    still = held_for_clip_seconds(0.0)
 
     assert still.view(now_s=1000.0) == View()
 
 
 def test_a_frozen_room_holds_the_image_where_its_move_had_got_to():
-    still = paced()
+    still = held_for_clip_seconds()
 
     still.set_paused(True, now_s=101.0)
 
@@ -136,7 +136,7 @@ def test_a_frozen_room_holds_the_image_where_its_move_had_got_to():
 
 
 def test_the_room_thawing_carries_the_move_on_from_where_it_stopped():
-    still = paced()
+    still = held_for_clip_seconds()
     still.set_paused(True, now_s=101.0)
 
     still.set_paused(False, now_s=110.0)
@@ -145,16 +145,16 @@ def test_the_room_thawing_carries_the_move_on_from_where_it_stopped():
 
 
 def test_turning_the_pace_up_slows_the_move_instead_of_jumping_it_on():
-    still = paced()
+    still = held_for_clip_seconds()
 
-    still.set_pace(8.0, now_s=102.0)
+    still.set_clip_seconds(8.0, now_s=102.0)
 
     assert_along(still.view(now_s=102.0), DRIFT, 0.5)
     assert_along(still.view(now_s=104.0), DRIFT, 0.75)
 
 
 def test_a_room_told_again_that_it_is_frozen_holds_the_image_from_the_first_time():
-    still = paced()
+    still = held_for_clip_seconds()
     still.set_paused(True, now_s=101.0)
 
     still.set_paused(True, now_s=103.0)
@@ -163,7 +163,7 @@ def test_a_room_told_again_that_it_is_frozen_holds_the_image_from_the_first_time
 
 
 def test_an_image_stepped_to_while_the_room_is_frozen_waits_at_the_start_of_its_move():
-    still = paced()
+    still = held_for_clip_seconds()
     still.set_paused(True, now_s=101.0)
 
     still.new_image(now_s=106.0)
@@ -174,26 +174,26 @@ def test_an_image_stepped_to_while_the_room_is_frozen_waits_at_the_start_of_its_
 
 
 def test_holding_a_moving_image_keeps_it_where_its_move_had_got_to():
-    still = paced()
+    still = held_for_clip_seconds()
 
-    still.set_pace(0.0, now_s=102.0)
+    still.set_clip_seconds(0.0, now_s=102.0)
 
     assert_along(still.view(now_s=110.0), DRIFT, 0.5)
 
 
 def test_letting_a_held_image_go_carries_its_move_on_from_there():
-    still = paced()
-    still.set_pace(0.0, now_s=102.0)
+    still = held_for_clip_seconds()
+    still.set_clip_seconds(0.0, now_s=102.0)
 
-    still.set_pace(4.0, now_s=110.0)
+    still.set_clip_seconds(4.0, now_s=110.0)
 
     assert_along(still.view(now_s=111.0), DRIFT, 0.75)
 
 
 def test_an_image_held_since_it_came_up_sets_off_zooming_in_from_the_whole_image():
-    still = paced(0.0, deals=Deals(DRIFT, from_rest=CREEP))
+    still = held_for_clip_seconds(0.0, deals=Deals(DRIFT, from_rest=CREEP))
 
-    still.set_pace(4.0, now_s=110.0)
+    still.set_clip_seconds(4.0, now_s=110.0)
 
     assert_along(still.view(now_s=110.0), CREEP, 0.0)
     assert_along(still.view(now_s=112.0), CREEP, 0.5)
@@ -201,7 +201,7 @@ def test_an_image_held_since_it_came_up_sets_off_zooming_in_from_the_whole_image
 
 def test_a_new_image_is_dealt_its_own_move_from_the_start():
     deals = Deals(DRIFT)
-    still = paced(deals=deals)
+    still = held_for_clip_seconds(deals=deals)
 
     still.new_image(now_s=102.0)
 
@@ -210,23 +210,23 @@ def test_a_new_image_is_dealt_its_own_move_from_the_start():
 
 
 def test_an_image_whose_hold_has_run_out_waits_at_the_end_of_its_move_for_the_next():
-    still = paced()
+    still = held_for_clip_seconds()
 
     assert_along(still.view(now_s=104.05), DRIFT, 1.0)
 
 
 def test_an_image_has_run_out_once_its_pace_has_gone_by():
-    still = paced()
+    still = held_for_clip_seconds()
 
     assert (still.ran_out(now_s=103.9), still.ran_out(now_s=104.0)) == (False, True)
 
 
 def test_a_held_image_never_runs_out():
-    assert paced(0.0).ran_out(now_s=1000.0) is False
+    assert held_for_clip_seconds(0.0).ran_out(now_s=1000.0) is False
 
 
 def test_a_locked_image_never_runs_out():
-    still = paced()
+    still = held_for_clip_seconds()
 
     still.set_looping(True, now_s=100.0)
 
@@ -234,7 +234,7 @@ def test_a_locked_image_never_runs_out():
 
 
 def test_a_locked_image_makes_the_next_move_dealt_each_time_it_comes_round():
-    still = paced(deals=Deals(DRIFT, CREEP))
+    still = held_for_clip_seconds(deals=Deals(DRIFT, CREEP))
 
     still.set_looping(True, now_s=100.0)
 
@@ -242,7 +242,7 @@ def test_a_locked_image_makes_the_next_move_dealt_each_time_it_comes_round():
 
 
 def test_a_locked_image_keeps_one_move_the_whole_way_round():
-    still = paced(deals=Deals(DRIFT, CREEP, DRIFT))
+    still = held_for_clip_seconds(deals=Deals(DRIFT, CREEP, DRIFT))
     still.set_looping(True, now_s=100.0)
 
     views = [still.view(now_s=now) for now in (105.0, 106.0, 107.0)]
@@ -252,14 +252,14 @@ def test_a_locked_image_keeps_one_move_the_whole_way_round():
 
 
 def test_a_locked_image_counts_its_rounds_from_when_it_came_up():
-    still = paced(deals=Deals(DRIFT, CREEP))
+    still = held_for_clip_seconds(deals=Deals(DRIFT, CREEP))
     still.set_looping(True, now_s=100.0)
 
     assert_along(still.view(now_s=113.0), CREEP, 0.25)
 
 
 def test_an_image_let_go_of_its_lock_finishes_the_round_it_is_in():
-    still = paced(deals=Deals(DRIFT, CREEP))
+    still = held_for_clip_seconds(deals=Deals(DRIFT, CREEP))
     still.set_looping(True, now_s=100.0)
 
     still.set_looping(False, now_s=104.5)
@@ -269,7 +269,7 @@ def test_an_image_let_go_of_its_lock_finishes_the_round_it_is_in():
 
 
 def test_an_image_sent_back_along_its_hold_is_drawn_back_along_its_move():
-    still = paced()
+    still = held_for_clip_seconds()
 
     still.seek(0.25, now_s=103.0)
 
@@ -278,7 +278,7 @@ def test_an_image_sent_back_along_its_hold_is_drawn_back_along_its_move():
 
 
 def test_a_locked_image_sent_back_in_a_later_round_keeps_that_rounds_move():
-    still = paced(deals=Deals(DRIFT, CREEP))
+    still = held_for_clip_seconds(deals=Deals(DRIFT, CREEP))
     still.set_looping(True, now_s=100.0)
 
     still.seek(0.25, now_s=106.0)
@@ -287,8 +287,8 @@ def test_a_locked_image_sent_back_in_a_later_round_keeps_that_rounds_move():
 
 
 def test_a_held_image_sent_along_its_hold_stays_where_it_was_held():
-    still = paced()
-    still.set_pace(0.0, now_s=102.0)
+    still = held_for_clip_seconds()
+    still.set_clip_seconds(0.0, now_s=102.0)
 
     still.seek(0.75, now_s=103.0)
 
@@ -296,7 +296,7 @@ def test_a_held_image_sent_along_its_hold_stays_where_it_was_held():
 
 
 def test_a_frozen_image_sent_back_waits_there_until_the_room_thaws():
-    still = paced()
+    still = held_for_clip_seconds()
     still.set_paused(True, now_s=103.0)
 
     still.seek(0.25, now_s=104.0)
@@ -373,7 +373,7 @@ def test_a_view_at_the_end_of_its_reach_brings_the_images_edge_up_to_the_windows
 
 
 def test_an_image_held_for_less_than_its_pace_runs_out_then_on_the_move_of_the_whole_pace():
-    still = paced()
+    still = held_for_clip_seconds()
 
     still.hold_for(2.0)
 
@@ -382,7 +382,7 @@ def test_an_image_held_for_less_than_its_pace_runs_out_then_on_the_move_of_the_w
 
 
 def test_a_new_image_holds_for_its_whole_pace_again():
-    still = paced()
+    still = held_for_clip_seconds()
     still.hold_for(2.0)
 
     still.new_image(now_s=103.0)
@@ -391,7 +391,7 @@ def test_a_new_image_holds_for_its_whole_pace_again():
 
 
 def test_a_locked_image_held_for_less_than_its_pace_still_never_runs_out():
-    still = paced()
+    still = held_for_clip_seconds()
     still.hold_for(2.0)
 
     still.set_looping(True, now_s=100.0)
@@ -450,7 +450,7 @@ HAND = (0.1, 0.6, 0.3, 0.8)
 
 
 def locked_with_places(*places, deals: Deals | None = None) -> KenBurns:
-    still = paced(deals=deals)
+    still = held_for_clip_seconds(deals=deals)
     still.set_points_of_interest(places, now_s=100.0)
     still.set_looping(True, now_s=100.0)
     return still
@@ -490,7 +490,7 @@ def test_a_new_image_starts_its_round_of_places_on_the_whole_image():
 
 def test_an_image_let_go_of_its_lock_makes_its_ordinary_move_and_no_close_up():
     deals = Deals(DRIFT)
-    still = paced(deals=deals)
+    still = held_for_clip_seconds(deals=deals)
 
     still.set_points_of_interest((FACE,), now_s=100.0)
 
@@ -501,7 +501,7 @@ def test_an_image_let_go_of_its_lock_makes_its_ordinary_move_and_no_close_up():
 def test_a_close_up_is_framed_for_the_window_the_image_is_in_when_it_comes_round():
     viewport = Fit(WIDE, (832, 1216))
     still = KenBurns(Deals(DRIFT), fit=lambda: viewport)
-    still.set_pace(4.0, now_s=100.0)
+    still.set_clip_seconds(4.0, now_s=100.0)
     still.new_image(now_s=100.0)
     still.set_points_of_interest((FACE,), now_s=100.0)
     still.set_looping(True, now_s=100.0)
@@ -581,7 +581,7 @@ def test_the_whole_image_comes_round_as_often_as_all_the_places_together():
 
 
 def test_stepping_on_goes_from_the_whole_image_to_each_place_in_turn_and_round_to_it_again():
-    still = paced(deals=Deals(DRIFT, CREEP))
+    still = held_for_clip_seconds(deals=Deals(DRIFT, CREEP))
     still.set_points_of_interest((FACE, HAND), now_s=100.0)
     framed = Fit((0, 0), (0, 0)).framing
 
@@ -594,7 +594,7 @@ def test_stepping_on_goes_from_the_whole_image_to_each_place_in_turn_and_round_t
 
 
 def test_an_image_with_no_places_keeps_its_move_when_stepped():
-    still = paced(deals=Deals(DRIFT, CREEP))
+    still = held_for_clip_seconds(deals=Deals(DRIFT, CREEP))
 
     still.step_fix(1, now_s=101.0)
 
@@ -602,7 +602,7 @@ def test_an_image_with_no_places_keeps_its_move_when_stepped():
 
 
 def test_stepping_back_from_the_whole_image_goes_to_its_last_place():
-    still = paced(deals=Deals(DRIFT))
+    still = held_for_clip_seconds(deals=Deals(DRIFT))
     still.set_points_of_interest((FACE, HAND), now_s=100.0)
 
     still.step_fix(-1, now_s=101.0)
@@ -651,7 +651,7 @@ def test_a_new_image_goes_back_to_picking_its_stops():
 
 
 def test_a_step_leaves_the_image_its_time_so_an_unlocked_one_moves_on_when_it_would_have():
-    still = paced(deals=Deals(DRIFT))
+    still = held_for_clip_seconds(deals=Deals(DRIFT))
     still.set_points_of_interest((FACE,), now_s=100.0)
 
     still.step_fix(1, now_s=103.0)

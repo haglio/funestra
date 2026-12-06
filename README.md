@@ -98,7 +98,7 @@ and a reader in one module — so the two sides cannot spell a thing differently
 | --- | --- | --- |
 | a playlist: one `PlaylistItem` per line, a video and its funscript, or an image | `playlist` (`write_playlist` / `read_playlist`; `item_line` / `item_from_line` is the line, and `PLAY_FILE`'s value) | |
 | verbs on its command file, spelled in `funestra_verbs` | `file_channel` (`append_command` / `consume_command_file`); the Funestra answers the ones it declares in a `control_registry` | |
-| the pace an image holds the screen for: `SET_PACE <seconds>`, 0 holding it | `funestra_verbs.pace_seconds` reads the value, `set_pace` hands it to mpv | |
+| the clip seconds an image holds the screen for: `SET_PACE <seconds>`, 0 holding it | `funestra_verbs.seconds_of` reads the value, `set_clip_seconds` hands it to mpv | |
 | the paused flag | `app_support.file_channel.write_flag` / `file_channel.read_paused_state` | |
 | its HUD: a `HudModel` for a satellite, a `MainHudModel` for the main place, each carrying the buttons the source declares — rows of `hud_button.Button`: the verb a press posts, the face, the tooltip, lit or dim, where a group starts | `satellite_hud` (`hud_text` / `parse_hud`), `console` (`console_text` / `parse_main_hud`) | |
 | | `status` (`status_fields` / `parse_status`, published by `StatusWriter`) | a `FunestraStatus`: the item on screen, the playhead, paused, locked, the rate it plays at, whether the item is an image — and after those seven lines, whatever that Funestra adds of its own |
@@ -110,10 +110,10 @@ whose number only the drawing host knows (the video's rate, a flick's pace)
 names it in `host_value` and the painter fills it in. A HUD declaring no
 buttons is drawn with none.
 
-An image is shown by libmpv itself: it holds the frame for the pace and then
+An image is shown by libmpv itself: it holds the frame for its clip seconds and then
 ends the file the way a finished video ends, so an image moves on, holds under
 a lock and waits out a pause exactly as a video does, and a Funestra opens at 4
-seconds until a source sets a pace. Whether an item is an image is mpv's to
+seconds until a source sets its clip seconds. Whether an item is an image is mpv's to
 say once the file is open (`showing_image`), so a playlist line carries no
 kind; the image a HUD map draws for one is its cell's `thumb`, as for a video.
 While it holds, an image makes one slow move, carried on a frame at a time by
