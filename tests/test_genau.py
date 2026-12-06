@@ -14,7 +14,14 @@ from app_support import haglio_settings
 
 from funestra import genau_engine
 from funestra.flick_folder import move_to_trash, scan_flicks
-from funestra.genau import Genau, GenauOutputs, NarrowSaying, Opening
+from funestra.genau import (
+    STANDARD_SEAMS,
+    Genau,
+    GenauOutputs,
+    NarrowSaying,
+    Opening,
+    seams_that_zoom,
+)
 from funestra.genau_engine import EngineSeams, GenauChannels
 from funestra.genau_refresh import SEND_THREAD
 from funestra.genau_settings import GenauSettings
@@ -602,3 +609,19 @@ def test_it_answers_the_apps_volume_though_it_draws_no_volume_control_since_an_u
 
     assert [record.getMessage() for record in caplog.records
             if record.levelno >= logging.WARNING] == []
+
+
+def test_genau_decodes_a_flick_inside_its_margins_with_its_standard_seams(monkeypatch):
+    shown_part = object()
+    decoded: list[tuple[Path, object]] = []
+    monkeypatch.setattr(genau_engine, "load_flick_frames",
+                        lambda path, part=None: decoded.append((path, part)) or [])
+
+    class ZoomsToItsShownPart:
+        @staticmethod
+        def picture_now(_flick: Path) -> object:
+            return shown_part
+
+    seams_that_zoom(ZoomsToItsShownPart(), STANDARD_SEAMS).decode(Path("made-up flick.mp4"))
+
+    assert decoded == [(Path("made-up flick.mp4"), shown_part)]

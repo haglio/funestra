@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from app_support.black_margins import Picture as ShownPart
 from app_support.threading_utils import start_daemon_thread
 
 from .broker_feed import BrokerFeed, UdpListener, udp_reader
@@ -123,11 +124,19 @@ class GenauHost:
     set_volume: Callable[[int, bool], None] | None = None
 
 
+def decode_from_this_disk(flick: Path, shown_part: ShownPart | None = None) -> list:
+    return load_flick_frames(on_this_disk(flick), shown_part)
+
+
+def frame_rate_from_this_disk(flick: Path) -> float:
+    return read_frames_per_second(on_this_disk(flick))
+
+
 @dataclass(frozen=True)
 class EngineSeams:
     stop_event: threading.Event | None = None
-    decode: Callable[[Path], list] = lambda path: load_flick_frames(on_this_disk(path))
-    frame_rate: Callable[[Path], float] = lambda path: read_frames_per_second(on_this_disk(path))
+    decode: Callable[..., list] = decode_from_this_disk
+    frame_rate: Callable[[Path], float] = frame_rate_from_this_disk
     start_thread: Callable = start_daemon_thread
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
