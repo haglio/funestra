@@ -10,22 +10,22 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-from app_support import video_probe
 from app_support.black_margins import ShownPart
 from app_support.subprocess_utils import hidden_subprocess_kwargs
+from app_support.video_probe import WHILE_HE_WAITS as the_flick_waited_on
 
 
 def _frame_size(path: Path, shown_part: ShownPart | None) -> tuple[int, int]:
     if shown_part is not None:
         return shown_part.width, shown_part.height
-    shape = video_probe.geometry(path)
+    shape = the_flick_waited_on.geometry(path)
     if shape is None:
         raise RuntimeError(f"Could not read the size of: {path}")
     return shape.width, shape.height
 
 
 def read_frames_per_second(path: Path) -> float:
-    frames, _, seconds = video_probe.stream_entries(path, "stream=avg_frame_rate").partition("/")
+    frames, _, seconds = the_flick_waited_on.stream_entries(path, "stream=avg_frame_rate").partition("/")
     return float(frames) / float(seconds or 1)
 
 
@@ -88,10 +88,10 @@ def _start_ffmpeg(cmd: list[str]):
 
 
 def _frame_count(path: Path) -> int:
-    counted = video_probe.stream_entries(path, "stream=nb_frames")
+    counted = the_flick_waited_on.stream_entries(path, "stream=nb_frames")
     if counted.isdigit():
         return int(counted)
-    return max(1, math.ceil((video_probe.duration_seconds(path) or 0.0) * read_frames_per_second(path)))
+    return max(1, math.ceil((the_flick_waited_on.duration_seconds(path) or 0.0) * read_frames_per_second(path)))
 
 
 def _largest_size_that_fits(width: int, height: int, frames: int) -> tuple[int, int]:

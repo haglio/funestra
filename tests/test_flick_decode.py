@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -276,3 +277,17 @@ def test_a_too_big_flick_with_black_margins_is_shrunk_from_the_image_inside_them
 
     assert [frame.shape for frame in frames] == [(2, 4, 3)] * 4
     assert commands[-1][commands[-1].index("-vf") + 1] == "crop=8:4:4:0,scale=4:2"
+
+
+def test_every_question_asked_about_a_flick_runs_ahead_of_background_work_since_the_flick_is_waited_on(monkeypatch, answering):
+    _too_big_to_hold_whole(monkeypatch, answering, frames=4, counted="N/A")
+    probes = answering({GEOMETRY: "8,4", "stream=nb_frames": "N/A",
+                        "stream=avg_frame_rate": "2/1", "format=duration": "2"})
+
+    load_flick_frames(Path("scene one.mkv"))
+    flick_decode.read_frames_per_second(Path("scene one.mkv"))
+
+    lowered = subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.IDLE_PRIORITY_CLASS
+    asked = [call.args[0][call.args[0].index("-show_entries") + 1] for call in probes.call_args_list]
+    assert {"stream=nb_frames", "format=duration", "stream=avg_frame_rate", GEOMETRY} <= set(asked)
+    assert not [call for call in probes.call_args_list if call.kwargs["creationflags"] & lowered]
