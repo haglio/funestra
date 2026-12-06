@@ -14,7 +14,6 @@ from .funestra_verbs import (
     HOLD_IMAGE,
     HOLD_OFF,
     HOLD_ON,
-    HOLD_PICTURE,
     JUMP_TO_FUNSCRIPT,
     LET_GO,
     LOCK_OFF,
@@ -322,8 +321,7 @@ CONTROLS: tuple[Control, ...] = (
                Verb(NEXT_FUNSCRIPTED, _next_funscripted)),
     ),
     Control(name="pace", verbs=(Verb(SET_PACE, _set_pace, takes_a_value=True),
-                                Verb(HOLD_IMAGE, _hold_image, takes_a_value=True),
-                                Verb(HOLD_PICTURE, _hold_image, takes_a_value=True))),
+                                Verb(HOLD_IMAGE, _hold_image, takes_a_value=True))),
     Control(name="fix", verbs=(Verb(NEXT_FIX, _fix_stepper(1)), Verb(PREV_FIX, _fix_stepper(-1)))),
     Control(
         name="frame",

@@ -15,7 +15,6 @@ from funestra.funestra_verbs import (
     HOLD_IMAGE,
     HOLD_OFF,
     HOLD_ON,
-    HOLD_PICTURE,
     JUMP_TO_FUNSCRIPT,
     LET_GO,
     LOCK_OFF,
@@ -107,13 +106,6 @@ class TestApplyCommand:
         controls = FunestraControls(playback, reload_playlist=_never_reloads)
 
         assert apply_command(f"{HOLD_IMAGE} 2", controls) is True
-        assert engine.held_for == 2.0
-
-    def test_hold_picture_still_holds_the_image_until_origenerator_sends_hold_image(self, tmp_path):
-        playback, engine = make_playback(tmp_path)
-        controls = FunestraControls(playback, reload_playlist=_never_reloads)
-
-        assert apply_command("HOLD_PICTURE 2", controls) is True
         assert engine.held_for == 2.0
 
     def test_next_and_prev_fix_step_the_image_on_screen_through_its_fixes(self, tmp_path):
@@ -508,7 +500,7 @@ def test_every_verb_a_funestra_answers_is_spelled_in_the_familys_vocabulary():
     assert set(VERBS) == {
         NEXT, PREV, LOCK_ON, LOCK_OFF, TOGGLE_LOCK, HOLD_ON, HOLD_OFF, TRASH, LET_GO, NEXT_VERSION, PREV_VERSION, FORGET_VERSIONS,
         SEEK_FWD, SEEK_BACK, SCRUB_TO, SCRUB_DONE, SPEED_UP, SPEED_DOWN, SET_SPEED, PLAY_FILE, PLAY_NEXT,
-        RELOAD_PLAYLIST, SET_PACE, HOLD_IMAGE, HOLD_PICTURE, NEXT_FIX, PREV_FIX, SHOW_FRAME, CLEAR_FRAME, QUIT,
+        RELOAD_PLAYLIST, SET_PACE, HOLD_IMAGE, NEXT_FIX, PREV_FIX, SHOW_FRAME, CLEAR_FRAME, QUIT,
         SET_TCODE_ENABLED, SET_FILL_HEIGHT,
         SET_MAX_INTENSITY, SET_VOLUME, SHOW,
         JUMP_TO_FUNSCRIPT, NEXT_FUNSCRIPTED,

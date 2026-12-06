@@ -358,11 +358,6 @@
         "picture"
       ],
       "keep": [
-        "HOLD_PICTURE",
-        "picture = shown_part",
-        "picture_now = shown_part_now",
-        "\"picture\": _flag",
-        "fields.get(\"picture\")",
         "decode picture",
         "reference picture"
       ]

@@ -162,8 +162,3 @@ def test_a_video_redated_since_it_was_measured_is_measured_again(tmp_path):
 
     assert _zoom(tmp_path).shown_part(video) is None
 
-
-def test_the_old_names_still_answer_until_origenerator_has_moved_to_the_new_ones():
-    assert ZoomToFit.picture is ZoomToFit.shown_part
-    assert ZoomToFit.picture_now is ZoomToFit.shown_part_now
-    assert type(ZOOMS_NOTHING).picture_now is type(ZOOMS_NOTHING).shown_part_now
