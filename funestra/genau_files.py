@@ -17,6 +17,7 @@ class GenauFiles:
     paused: Path
     status: Path | None = None
     drive: Path | None = None
+    beat: Path | None = None
 
     def commands(self, logger: logging.Logger) -> list[str]:
         return self._inbox.take(logger=logger, uppercase=False)

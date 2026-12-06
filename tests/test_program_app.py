@@ -214,7 +214,7 @@ def test_launched_with_genaus_files_it_opens_with_kino_first_and_genau_beside_it
                       genau_paused_file=str(tmp_path / "gp.txt"),
                       genau_status_file=str(tmp_path / "gs.txt"),
                       genau_drive_file=str(tmp_path / "gd.txt"),
-                      genau_flicks_file=str(tmp_path / "flicks.tsv"), genau_beat_port="50601")
+                      genau_flicks_file=str(tmp_path / "flicks.tsv"))
 
     _code, opens, _fake = _run_loop(tmp_path, args)
 
@@ -363,8 +363,7 @@ def test_a_funestra_waiting_for_its_list_reads_it_when_its_bell_rings_never_on_a
 
 def _genau_args(tmp_path: Path) -> dict[str, str]:
     return {f"genau_{name}_file": str(tmp_path / f"genau_{name}.txt")
-            for name in ("command", "paused", "status", "drive", "flicks")} | {
-        "genau_beat_port": "50601"}
+            for name in ("command", "paused", "status", "drive", "flicks")}
 
 
 def test_a_funestra_launched_with_genau_on_no_list_opens_once_the_app_writes_its_flicks(tmp_path):

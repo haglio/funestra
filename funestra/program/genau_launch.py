@@ -14,7 +14,6 @@ class GenauLaunch:
     status: Path
     drive: Path
     flicks: Path
-    beat_port: int
 
 
 _MANIFEST = ChannelManifest(GenauLaunch, prefix="genau")

@@ -17,6 +17,25 @@ open, save and tell it. The two HUD models read and write those three fields
 through it. The drawing geometry that had the name, in `hud_corners`, is now
 `HudAnchor`, and the painters' `hud_place` is `hud_anchor`; no app read either.
 
+## 2026-12-06 — One beat for every OSR2 control, told in a file
+
+Whichever OSR2 controls are driving tell their beat in `osr2_beat.the_beat_file()`
+(`~/.haglio/osr2_beat.json`): an `Osr2Beat` with who told it, the phase, the
+wall-clock time and the seconds a loop takes (0 while they stand, below 0 for a
+flick playing forward on its own), told again at least every half second and
+heard for one second. `BeatTeller` tells it and `heard_beat` hears it. Genau
+follows a beat other controls tell, and tells its own controls' beat while they
+drive; `GenauChannels.beat` names the file, and is that file unless a host says
+otherwise. `moment_the_beat_shows` says which moment of a flick a beat shows,
+and `the_phase_showing` the phase that shows a given moment.
+
+So the beat that came over UDP is gone: `broker_feed` (`BrokerFeed`,
+`BeatSender`, `UdpListener`), `GenauSettings.udp_host`, `udp_port` and
+`sync_strength`, `GenauLaunch.beat_port`, and the sync pulse of
+`robot_hand_beat`. `GenauStatus.moment` and `FlickMoment`'s place in
+`genau_status` went with the beat too: Genau's status tells the flick's
+`frame_count` and `frames_per_second` in its place.
+
 ## 2026-12-06 — The old names other repos spoke are gone
 
 Origenerator sends `HOLD_IMAGE` and reads the zoom's `shown_part`, and Fun Time

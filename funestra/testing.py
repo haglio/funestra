@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from .genau_engine import UDP_READER_THREAD
 from .genau_refresh import SEND_THREAD
 from .tcode import POSITION_MAX
 
@@ -249,7 +248,7 @@ class FakeEngine(RefusesSeeks):
         return tail[0] if tail else None
 
 
-RUN_FOR_GOOD = (UDP_READER_THREAD, SEND_THREAD)
+RUN_FOR_GOOD = (SEND_THREAD,)
 
 
 def every_thread_now_but_the_ones_that_run_for_good(*, target, args=(), name=""):

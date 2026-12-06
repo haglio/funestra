@@ -19,13 +19,6 @@ def _flag_or_unknown(flag: bool | None) -> str:
 
 
 @dataclass(frozen=True)
-class FlickMoment:
-    position_ms: int
-    speed: float
-    read_at: float
-
-
-@dataclass(frozen=True)
 class FlickOnScreen:
     path: Path | None = None
     flipped: bool = False
@@ -33,20 +26,20 @@ class FlickOnScreen:
     up_at: float | None = None
     whole: bool = False
     unreadable: bool = False
-    moment: FlickMoment | None = None
     coming: Path | None = None
+    frame_count: int = 0
+    frames_per_second: float = 0.0
 
 
 def _up_at(on_screen: FlickOnScreen) -> str:
     return "" if on_screen.up_at is None else f"{on_screen.up_at:.3f}"
 
 
-def _moment_lines(moment: FlickMoment | None) -> str:
-    if moment is None:
+def _frames_lines(on_screen: FlickOnScreen) -> str:
+    if not on_screen.frame_count:
         return ""
-    return (f"position_ms={moment.position_ms}\n"
-            f"speed={moment.speed:.3f}\n"
-            f"read_at={moment.read_at:.3f}\n")
+    return (f"frames={on_screen.frame_count}\n"
+            f"frames_per_second={on_screen.frames_per_second:.3f}\n")
 
 
 def build_status_text(
@@ -80,7 +73,7 @@ def build_status_text(
         f"playing={'1' if hand.playing else '0'}\n"
         f"interval={advance.interval}\n"
         f"max_intensity={hand.max_intensity}\n"
-        f"{_moment_lines(on_screen.moment)}"
+        f"{_frames_lines(on_screen)}"
     )
 
 
@@ -110,7 +103,8 @@ class GenauStatus:
     unreadable: bool = False
     coming: str = ""
     interval: int = DEFAULT_INTERVAL_S
-    moment: FlickMoment | None = None
+    frame_count: int = 0
+    frames_per_second: float = 0.0
 
 
 def _on(values: dict[str, str], key: str, *, at_rest: bool = False) -> bool:
@@ -133,15 +127,15 @@ def _whole_seconds(values: dict[str, str], key: str, at_rest: int) -> int:
     return int(said) if said.isdigit() else at_rest
 
 
-def _moment(values: dict[str, str]) -> FlickMoment | None:
+def _frames(values: dict[str, str]) -> tuple[int, float]:
     try:
-        return FlickMoment(position_ms=int(values["position_ms"]), speed=float(values["speed"]),
-                           read_at=float(values["read_at"]))
+        return int(values["frames"]), float(values["frames_per_second"])
     except (KeyError, ValueError):
-        return None
+        return 0, 0.0
 
 
 def genau_status_from(values: dict[str, str]) -> GenauStatus:
+    frame_count, frames_per_second = _frames(values)
     return GenauStatus(
         learned_active=_on(values, "learned"),
         robot_hand_off=_on(values, "robot_hand_off"),
@@ -155,5 +149,6 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         unreadable=_on(values, "unreadable"),
         coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
-        moment=_moment(values),
+        frame_count=frame_count,
+        frames_per_second=frames_per_second,
     )
