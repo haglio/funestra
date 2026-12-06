@@ -9,6 +9,14 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-06 — The names other repos spoke in picture are gone
+
+Origenerator sends `HOLD_IMAGE` and reads the zoom's `shown_part`, and Fun Time
+reads a status through this package, so the `HOLD_PICTURE` verb, the status
+file's `picture` field and `ZoomToFit.picture` and `picture_now` (and
+`ZoomsNothing`'s) are taken out. A status written without `image` now reads as
+no image.
+
 ## 2026-12-05 — Genau tells the moment of its flick, and a host can scrub it
 
 `GenauStatus.moment` is new, a `genau_status.FlickMoment` (`position_ms`,

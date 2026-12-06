@@ -85,7 +85,7 @@ class TestStatusFields:
 
         assert list(status_fields(Stub(), None)) == [
             "video", "position_ms", "duration_ms", "paused", "locked",
-            "speed", "image", "picture", "read_at", "showing", "playlist_length",
+            "speed", "image", "read_at", "showing", "playlist_length",
             "has_funscript", "funscript_resting", "handoff_touch_ms", "portrait",
             "loads", "asked_load", "asked_step", "idle",
         ]

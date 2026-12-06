@@ -26,9 +26,6 @@ class ZoomsNothing:
     def measure_later(self, video: Path) -> None:
         pass
 
-    picture = shown_part
-    picture_now = shown_part_now
-
 
 ZOOMS_NOTHING = ZoomsNothing()
 
@@ -83,9 +80,6 @@ class ZoomToFit:
             self._margins.measure(video)
             with self._lock:
                 del self._waiting[video]
-
-    picture = shown_part
-    picture_now = shown_part_now
 
 
 def zoom_for_the_library(library: Path | None, **how) -> ZoomToFit | ZoomsNothing:
