@@ -47,7 +47,7 @@ class Standalone:
         launch = GenauLaunch(
             command=tmp_path / "genau_cmd.txt", paused=tmp_path / "genau_paused.txt",
             status=tmp_path / "genau_status.txt", drive=tmp_path / "genau_drive.txt",
-            flicks=self.flicks, beat_port=50601)
+            flicks=self.flicks)
         self.funestra = Funestra(self.engine, FunestraSetup(
             channels=Channels(command=self.command, playlist=self.playlist, status=self.status,
                               **self._huds(tmp_path) if hud else {}),

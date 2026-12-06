@@ -27,7 +27,7 @@ def kino_and_genau(launch: GenauLaunch, *, notice: Path | None,
 
 def _genau(launch: GenauLaunch, messages: MessageWriter, seams: EngineSeams,
            flicks: FlickList) -> Genau:
-    return Genau(flicks, settings=GenauSettings(udp_port=launch.beat_port),
+    return Genau(flicks, settings=GenauSettings(),
                  channels=GenauChannels(command=launch.command, paused=launch.paused,
                                         status=launch.status, drive=launch.drive),
                  outputs=GenauOutputs(notifier=TellsNobody(), tcode_sink=SendsNowhere(),

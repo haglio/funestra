@@ -12,8 +12,8 @@ class TestUpdateEngine:
         returned = advance_beat(
             engine,
             Beat(robot_hand_active=True, auto_active=False, raw_bpm=120.0,
-                 paused=False, sync_pulse_id=0),
-            BeatTuning(4.0, 0.2, 0.35),
+                 paused=False),
+            BeatTuning(4.0, 0.2),
             now=100.05,
         )
 
@@ -27,8 +27,8 @@ class TestUpdateEngine:
         advance_beat(
             engine,
             Beat(robot_hand_active=True, auto_active=False, raw_bpm=130.0,
-                 paused=False, sync_pulse_id=0),
-            BeatTuning(4.0, 0.25, 0.35),
+                 paused=False),
+            BeatTuning(4.0, 0.25),
             now=100.05,
         )
 
@@ -41,8 +41,8 @@ class TestUpdateEngine:
         returned = advance_beat(
             engine,
             Beat(robot_hand_active=True, auto_active=True, raw_bpm=None,
-                 paused=False, sync_pulse_id=0),
-            BeatTuning(4.0, 0.2, 0.35),
+                 paused=False),
+            BeatTuning(4.0, 0.2),
             now=100.05,
         )
 
@@ -55,41 +55,13 @@ class TestUpdateEngine:
         returned = advance_beat(
             engine,
             Beat(robot_hand_active=True, auto_active=True, raw_bpm=None,
-                 paused=True, sync_pulse_id=0),
-            BeatTuning(4.0, 0.2, 0.35),
+                 paused=True),
+            BeatTuning(4.0, 0.2),
             now=100.05,
         )
 
         assert returned is None
         assert engine.phase == pytest.approx(0.4)
-
-    def test_a_sync_pulse_never_pulls_the_phase_backward_since_a_video_is_scrubbed_by_it_and_must_never_run_backward(self):
-        engine = BeatEngine(last_tick=100.0, phase=0.4, seen_sync_pulse_id=1)
-
-        advance_beat(
-            engine,
-            Beat(robot_hand_active=True, auto_active=False, raw_bpm=None,
-                 paused=False, sync_pulse_id=2),
-            BeatTuning(4.0, 0.2, 0.5),
-            now=100.01,
-        )
-
-        assert engine.seen_sync_pulse_id == 2
-        assert engine.phase == pytest.approx(0.4)
-
-    def test_a_sync_pulse_pulls_a_lagging_phase_forward(self):
-        engine = BeatEngine(last_tick=100.0, phase=0.8, seen_sync_pulse_id=1)
-
-        advance_beat(
-            engine,
-            Beat(robot_hand_active=True, auto_active=False, raw_bpm=None,
-                 paused=False, sync_pulse_id=2),
-            BeatTuning(4.0, 0.2, 0.5),
-            now=100.01,
-        )
-
-        assert engine.seen_sync_pulse_id == 2
-        assert engine.phase == pytest.approx(0.9)
 
     def test_dt_is_clamped_to_avoid_large_phase_jumps(self):
         engine = BeatEngine(last_tick=100.0, estimated_bpm=120.0, target_bpm=120.0, phase=0.0)
@@ -97,8 +69,8 @@ class TestUpdateEngine:
         advance_beat(
             engine,
             Beat(robot_hand_active=True, auto_active=True, raw_bpm=None,
-                 paused=False, sync_pulse_id=0),
-            BeatTuning(4.0, 0.2, 0.35),
+                 paused=False),
+            BeatTuning(4.0, 0.2),
             now=101.0,
         )
 
@@ -107,8 +79,8 @@ class TestUpdateEngine:
 
 class TestAdvancingThePhaseBetweenPasses:
     _PLAYING = Beat(robot_hand_active=True, auto_active=True, raw_bpm=130.0,
-                    paused=False, sync_pulse_id=0)
-    _TUNING = BeatTuning(4.0, 0.25, 0.35)
+                    paused=False)
+    _TUNING = BeatTuning(4.0, 0.25)
 
     def test_the_phase_turns_by_the_time_since_the_last_tick(self):
         engine = BeatEngine(last_tick=100.0, estimated_bpm=120.0, target_bpm=120.0, phase=0.1)
@@ -127,7 +99,7 @@ class TestAdvancingThePhaseBetweenPasses:
     def test_a_pass_that_follows_turns_the_phase_only_by_the_time_since(self):
         engine = BeatEngine(last_tick=100.0, estimated_bpm=120.0, target_bpm=120.0, phase=0.1)
         steady = Beat(robot_hand_active=True, auto_active=True, raw_bpm=120.0,
-                      paused=False, sync_pulse_id=0)
+                      paused=False)
 
         advance_phase(engine, steady, self._TUNING, now=100.03)
         advance_beat(engine, steady, self._TUNING, now=100.05)
@@ -137,7 +109,7 @@ class TestAdvancingThePhaseBetweenPasses:
     def test_a_paused_hand_s_phase_stands_still(self):
         engine = BeatEngine(last_tick=100.0, estimated_bpm=120.0, target_bpm=120.0, phase=0.1)
         paused = Beat(robot_hand_active=True, auto_active=False, raw_bpm=120.0,
-                      paused=True, sync_pulse_id=0)
+                      paused=True)
 
         advance_phase(engine, paused, self._TUNING, now=100.05)
 

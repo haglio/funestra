@@ -9,10 +9,8 @@ from unittest.mock import MagicMock
 import pytest
 from app_support.file_channel import read_key_values
 from app_support.osr2_hold import HOLD_MOVE_MS, PARK, RETRACT
-from funestra_fakes import holds_of_the_lock
 from genau_fakes import FakeLoader, FakeNotifier, FakeRenderer, FakeSelection, FakeTCodeSender
 
-from funestra.broker_feed import BrokerFeed
 from funestra.file_channel import append_command
 from funestra.flag import Flag
 from funestra.flick_advance import FlickAdvanceState
@@ -26,6 +24,7 @@ from funestra.genau_refresh import SEND_THREAD, GenauRefreshController
 from funestra.genau_status import GENAU_STATUS_FILENAME, genau_status_from
 from funestra.learned_model import LearnedModel, Phrase, classify
 from funestra.learned_motion import LearnedMotionState
+from funestra.osr2_beat import Osr2Beat, heard_beat, moment_the_beat_shows, publish_beat
 from funestra.robot_hand import RobotHandState, position_fraction
 from funestra.robot_hand_beat import BeatEngine, BeatTuning
 from funestra.robot_hand_driver import RobotHandTCodeDriver
@@ -70,6 +69,7 @@ class _Files:
     command_file: Path | None = None
     status_file: Path | None = None
     drive_file: Path | None = None
+    beat_file: Path | None = None
 
 
 def _taken(kind, choices):
@@ -77,13 +77,20 @@ def _taken(kind, choices):
                    if name in choices})
 
 
-def _build_controller(*, broker: BrokerFeed | None = None,
+_OTHER_CONTROLS = Osr2Beat("origenerator", phase=0.25, at=1000.0, loop_seconds=2.0)
+
+
+def _build_controller(*, told: Osr2Beat | None = None,
                       tcode_sender: FakeTCodeSender | None = None, now_source=None,
-                      start_thread=None, **choices):
+                      start_thread=None, wall_clock=None, **choices):
     screen = _taken(_OnScreen, choices)
     said = _taken(_Commands, choices)
     hands = _taken(_HandsOn, choices)
     files = _taken(_Files, choices)
+    beat_file = files.beat_file
+    if told is not None:
+        beat_file = beat_file or _COMMAND_DIR / "osr2_beat.json"
+        publish_beat(told, beat_file)
     assert not choices, choices
     loading_texts: list[str | None] = []
     command_file = files.command_file or _COMMAND_DIR / "command.txt"
@@ -119,13 +126,14 @@ def _build_controller(*, broker: BrokerFeed | None = None,
     controller = GenauRefreshController(
         controls,
         FlicksOnScreen(loader, renderer, selection, notifier, loading_texts.append),
-        broker=broker or BrokerFeed(),
-        files=GenauFiles(command_file, paused_file, files.status_file, files.drive_file),
-        tuning=BeatTuning(beats_per_loop=4.0, bpm_smoothing=0.5, sync_strength=0.5),
+        files=GenauFiles(command_file, paused_file, files.status_file, files.drive_file,
+                         beat_file),
+        tuning=BeatTuning(beats_per_loop=4.0, bpm_smoothing=0.5),
         tcode_sender=tcode_sender,
         logger=logger,
         now_source=now_source or (lambda: 5.0),
         start_thread=start_thread,
+        wall_clock=wall_clock or (lambda: 1000.0),
     )
     return {
         "controller": controller,
@@ -140,20 +148,9 @@ def _build_controller(*, broker: BrokerFeed | None = None,
     }
 
 
-def test_a_tick_reads_the_broker_s_feed_in_one_hold_of_its_lock_never_a_field_at_a_time():
-    state = BrokerFeed(auto_active=True, raw_bpm=120.0)
-    held = holds_of_the_lock(state)
-    built = _build_controller(broker=state, entry={"frames": [object() for _ in range(8)]})
-
-    built["controller"].refresh()
-
-    assert held == ["taken", "given back"]
-
-
 def test_refresh_displays_active_frame():
-    state = BrokerFeed(auto_active=True, raw_bpm=120.0)
     entry = {"frames": [object() for _ in range(8)]}
-    built = _build_controller(broker=state, entry=entry)
+    built = _build_controller(told=_OTHER_CONTROLS, entry=entry)
 
     built["controller"].refresh()
 
@@ -163,12 +160,11 @@ def test_refresh_displays_active_frame():
     assert built["selection"].prefetch_calls == 1
 
 
-def test_under_the_broker_the_line_is_the_device_s_own_swing():
-    state = BrokerFeed(auto_active=True, raw_bpm=120.0)
+def test_under_other_controls_the_line_is_the_device_s_own_swing():
     entry = {"frames": [object() for _ in range(8)]}
     clock = [5.0]
-    built = _build_controller(broker=state, entry=entry,
-                              now_source=lambda: clock[0])
+    built = _build_controller(told=_OTHER_CONTROLS, entry=entry,
+                              now_source=lambda: clock[0], wall_clock=lambda: 995.0 + clock[0])
 
     built["controller"].refresh()
     first = built["controller"].visualizer.drive
@@ -200,7 +196,7 @@ def test_refresh_applies_runtime_commands_through_selection_step():
 def test_refresh_reads_paused_state_file_each_tick():
     entry = {"frames": [object() for _ in range(4)]}
     built = _build_controller(
-        broker=BrokerFeed(auto_active=True), entry=entry, paused_state=True)
+        told=_OTHER_CONTROLS, entry=entry, paused_state=True)
 
     built["controller"].refresh()
 
@@ -340,7 +336,7 @@ def test_a_hand_whose_output_is_switched_off_lets_the_osr2_go():
 
 def test_the_osr2_running_itself_leaves_the_hand_off_it():
     tcode = FakeTCodeSender()
-    built = _build_controller(broker=BrokerFeed(auto_active=True, raw_bpm=120.0),
+    built = _build_controller(told=_OTHER_CONTROLS,
                               entry={"frames": [object() for _ in range(8)]},
                               robot_hand=RobotHandState(playing=True, bpm=120.0), tcode_sender=tcode)
 
@@ -474,7 +470,9 @@ def test_the_flick_is_held_while_the_room_is_paused():
 
 
 def _play_without_the_osr2(*, seconds: float, frames: int = 8, frames_per_second: float = 4.0,
-                           locked: bool = True, status_file: Path | None = None):
+                           locked: bool = True, status_file: Path | None = None,
+                           beat_file: Path | None = None):
+    clock = [5.0]
     rates = FlickFrameRates(read=lambda _flick: frames_per_second)
     rates.read_ahead(Path("demo.mp4"))
     tcode = FakeTCodeSender()
@@ -483,29 +481,24 @@ def _play_without_the_osr2(*, seconds: float, frames: int = 8, frames_per_second
         entry={"frames": [object() for _ in range(frames)]},
         robot_hand=RobotHandState(playing=False, bpm=120.0), tcode_sender=tcode,
         flick_advance=FlickAdvanceState(locked=locked, interval=10), frame_rates=rates,
-        command=f"{PLAY_WITHOUT_THE_OSR2} 1", status_file=status_file)
+        command=f"{PLAY_WITHOUT_THE_OSR2} 1", status_file=status_file,
+        beat_file=beat_file, now_source=lambda: clock[0], wall_clock=lambda: clock[0])
     for step in range(round(seconds / 0.05) + 1):
-        built["controller"].now_source = lambda t=step * 0.05: 5.0 + t
+        clock[0] = 5.0 + step * 0.05
         built["controller"].refresh()
     return built
 
 
-def _moment_told(status_file: Path):
-    return genau_status_from(read_key_values(status_file)).moment
-
-
-def test_genau_tells_the_moment_of_the_flick_it_shows_and_that_it_plays_at_the_flick_s_own_speed(
+def test_playing_without_the_osr2_genau_tells_the_beat_of_its_stroke_playing_at_its_own_speed(
         tmp_path):
-    status_file = tmp_path / GENAU_STATUS_FILENAME
+    beat_file = tmp_path / "osr2_beat.json"
 
-    _play_without_the_osr2(seconds=1.6, frames=60, frames_per_second=30.0,
-                           status_file=status_file)
+    _play_without_the_osr2(seconds=1.6, frames=60, frames_per_second=30.0, beat_file=beat_file)
 
-    moment = _moment_told(status_file)
-    began_at, one_frame_ms = 5.0, 1000 / 30
-    assert moment.read_at > 6.5
-    assert moment.position_ms == pytest.approx((moment.read_at - began_at) * 1000, abs=one_frame_ms)
-    assert moment.speed == pytest.approx(1.0, abs=0.1)
+    moment = moment_the_beat_shows(heard_beat(beat_file, now=6.6), 6.6, frame_count=60,
+                                   frames_per_second=30.0, flipped=False)
+    assert moment.position_ms == pytest.approx(1600, abs=1000 / 30)
+    assert moment.speed == pytest.approx(1.0)
 
 
 def _frames_in_turn(display_calls: list[int]) -> list[int]:
@@ -568,7 +561,7 @@ def test_a_flick_the_beat_drives_goes_on_from_the_frame_the_host_let_go_at(flipp
     rates = FlickFrameRates(read=lambda _flick: 4.0)
     rates.read_ahead(Path("demo.mp4"))
     built = _build_controller(
-        broker=BrokerFeed(auto_active=True, raw_bpm=120.0), flick_flip=flip,
+        told=_OTHER_CONTROLS, flick_flip=flip,
         entry={"frames": [object() for _ in range(8)]}, frame_rates=rates,
         commands=[scrub_to(1_000, "demo.mp4"), SCRUB_DONE])
 
@@ -577,58 +570,44 @@ def test_a_flick_the_beat_drives_goes_on_from_the_frame_the_host_let_go_at(flipp
     assert built["renderer"].display_calls == [4]
 
 
-def test_broker_auto_uses_broker_bpm_for_phase():
+def test_under_other_controls_the_stroke_goes_on_at_the_pace_of_their_beat():
     dc = RobotHandState(playing=False, bpm=60.0)
-    state = BrokerFeed(auto_active=True, raw_bpm=120.0)
     entry = {"frames": [object() for _ in range(8)]}
-    built = _build_controller(broker=state, entry=entry, robot_hand=dc)
-    built["controller"].now_source = lambda: 5.05
+    built = _build_controller(told=_OTHER_CONTROLS, entry=entry, robot_hand=dc,
+                              wall_clock=lambda: 1000.05)
 
     built["controller"].refresh()
 
     assert abs(built["engine"].phase - 0.275) < 0.001
 
 
-def test_broker_auto_does_not_send_tcode():
+def test_under_other_controls_genau_sends_the_osr2_nothing():
     dc = RobotHandState(playing=True, bpm=120.0)
-    state = BrokerFeed(auto_active=True, raw_bpm=120.0)
     tcode = FakeTCodeSender()
     entry = {"frames": [object() for _ in range(8)]}
-    built = _build_controller(broker=state, entry=entry, robot_hand=dc, tcode_sender=tcode)
+    built = _build_controller(told=_OTHER_CONTROLS, entry=entry, robot_hand=dc, tcode_sender=tcode)
 
     built["controller"].refresh()
 
     assert tcode.sends == []
 
 
-def test_broker_auto_uses_linear_display_phase():
+def test_under_other_controls_the_frame_follows_their_beat_straight():
     dc = RobotHandState(playing=False, bpm=60.0)
-    state = BrokerFeed(auto_active=True, raw_bpm=120.0)
     entry = {"frames": [object() for _ in range(8)]}
-    built = _build_controller(broker=state, entry=entry, robot_hand=dc)
+    built = _build_controller(told=_OTHER_CONTROLS, entry=entry, robot_hand=dc)
 
     built["controller"].refresh()
 
     assert built["renderer"].display_calls == [5]
 
 
-def test_broker_auto_sync_pulses_never_move_the_cursor_backward():
-    dc = RobotHandState(playing=False, bpm=60.0)
-    state = BrokerFeed(auto_active=True, raw_bpm=120.0, sync_pulse_id=1)
-    entry = {"frames": [object() for _ in range(8)]}
-    built = _build_controller(broker=state, entry=entry, robot_hand=dc)
-
-    built["controller"].refresh()
-
-    assert built["engine"].phase >= 0.25
-
-
-def test_broker_auto_cleared_resumes_direct_control():
+def test_once_other_controls_stop_telling_their_beat_genau_s_own_controls_drive_again():
     dc = RobotHandState(playing=True, bpm=120.0)
-    state = BrokerFeed(auto_active=False, raw_bpm=0.0)
     tcode = FakeTCodeSender()
     entry = {"frames": [object() for _ in range(8)]}
-    built = _build_controller(broker=state, entry=entry, robot_hand=dc, tcode_sender=tcode)
+    built = _build_controller(told=Osr2Beat("origenerator", 0.25, at=998.0, loop_seconds=2.0),
+                              entry=entry, robot_hand=dc, tcode_sender=tcode)
 
     built["controller"].refresh()
 
@@ -664,14 +643,15 @@ def test_the_flick_is_heard_only_while_it_has_the_main_screen(hud_on, heard):
 
 
 @pytest.mark.parametrize(("hud_on", "told"), [(True, False), (False, True)])
-def test_the_moment_of_the_flick_is_told_only_while_it_has_the_main_screen(tmp_path, hud_on, told):
+def test_the_frames_of_the_flick_are_told_only_while_it_has_the_main_screen(
+        tmp_path, hud_on, told):
     status_file = tmp_path / GENAU_STATUS_FILENAME
     built = _build_controller(entry={"frames": [object() for _ in range(8)]},
                               current_frame_index=3, hud=Flag(on=hud_on), status_file=status_file)
 
     built["controller"].refresh()
 
-    assert (_moment_told(status_file) is not None) is told
+    assert bool(genau_status_from(read_key_values(status_file)).frame_count) is told
 
 
 def test_no_flick_read_ahead_is_adopted_drawn_or_fetched_while_a_video_has_the_main_screen():
@@ -1169,10 +1149,10 @@ class TestAFlippedFlick:
 
         assert built["renderer"].display_calls[-1] == 1
 
-    def test_under_the_broker_it_is_half_a_loop_over_from_the_beat(self, tmp_path):
+    def test_under_other_controls_it_is_half_a_loop_over_from_their_beat(self, tmp_path):
         built = _build_controller(
             path=str(self._flick(tmp_path)),
-            broker=BrokerFeed(auto_active=True, raw_bpm=120.0),
+            told=_OTHER_CONTROLS,
             entry={"frames": [object() for _ in range(8)]},
             robot_hand=RobotHandState(playing=False, bpm=60.0),
             flick_flip=self._flip(tmp_path),
@@ -1280,7 +1260,7 @@ def test_the_controller_refuses_to_be_built_without_the_hands_state_so_no_hand_l
         engine=BeatEngine(phase=0.0, last_tick=0.0), paused=Flag(), step_flick=lambda _step: None)
 
     with pytest.raises(ValueError, match="hand"):
-        GenauRefreshController(hand_less, built.flicks, broker=built.broker, files=built.files,
+        GenauRefreshController(hand_less, built.flicks, files=built.files,
                                tuning=built.tuning, logger=built.logger)
 
 
@@ -1313,6 +1293,7 @@ def _sending_between_passes(clock: list[float], **choices):
     hand = RobotHandState(playing=True, bpm=120.0)
     tcode = FakeTCodeSender()
     threads = _ThreadsStarted()
+    choices.setdefault("beat_file", _COMMAND_DIR / "osr2_beat.json")
     built = _build_controller(entry={"frames": [object() for _ in range(8)]}, robot_hand=hand,
                               tcode_sender=tcode, now_source=lambda: clock[0],
                               start_thread=threads, **choices)
@@ -1372,7 +1353,7 @@ def test_before_the_first_pass_and_while_the_osr2_runs_itself_the_send_clock_sen
     controller, tcode, _threads, _hand = _sending_between_passes(clock)
 
     controller.send_between_passes(5.01)
-    controller.broker.auto_active = True
+    publish_beat(_OTHER_CONTROLS, controller.files.beat)
     controller.refresh()
     controller.send_between_passes(5.03)
 
@@ -1435,3 +1416,27 @@ def test_the_status_says_when_the_flick_named_could_not_be_read_so_a_reader_stop
     built["loader"].undecodable.add(Path("broken.mp4"))
     built["controller"].refresh()
     assert "unreadable=1\n" in status.read_text(encoding="utf-8")
+
+
+def test_genau_tells_the_beat_of_its_own_osr2_controls_while_they_drive(tmp_path):
+    beat_file = tmp_path / "osr2_beat.json"
+    built = _build_controller(entry={"frames": [object() for _ in range(8)]},
+                              robot_hand=RobotHandState(playing=True, bpm=120.0),
+                              beat_file=beat_file)
+
+    built["controller"].refresh()
+
+    told = heard_beat(beat_file, now=1000.0)
+    assert (told.by, told.phase, told.loop_seconds) == ("genau", built["engine"].phase, 2.0)
+
+
+def test_genau_shows_the_stroke_where_the_beat_other_osr2_controls_tell_has_got_to(tmp_path):
+    beat_file = tmp_path / "osr2_beat.json"
+    publish_beat(Osr2Beat(by="origenerator", phase=0.5, at=999.75, loop_seconds=1.0), beat_file)
+    built = _build_controller(entry={"frames": [object() for _ in range(8)]},
+                              beat_file=beat_file)
+
+    built["controller"].refresh()
+
+    assert built["engine"].phase == 0.75
+    assert heard_beat(beat_file, now=1000.0).by == "origenerator"

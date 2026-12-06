@@ -12,7 +12,6 @@ from genau_fakes import (
     FakeTCodeSender,
 )
 
-from funestra.broker_feed import BrokerFeed
 from funestra.flag import Flag
 from funestra.flick_advance import FlickAdvanceState
 from funestra.flicks_on_screen import FlicksOnScreen
@@ -85,9 +84,8 @@ class Seam:
             ),
             FlicksOnScreen(FakeLoader(), FakeRenderer(path=tmp_path / "flicks" / "example.mp4"),
                            self.selection, FakeNotifier(), lambda _text: None),
-            broker=BrokerFeed(),
             files=GenauFiles(self.command_file, tmp_path / "genau_paused.txt"),
-            tuning=BeatTuning(beats_per_loop=4.0, bpm_smoothing=0.5, sync_strength=0.5),
+            tuning=BeatTuning(beats_per_loop=4.0, bpm_smoothing=0.5),
             logger=MagicMock(),
             now_source=lambda: NOW_FROZEN_SO_ONLY_A_VERB_MOVES_THE_PHASE,
             tcode_sender=self.tcode,

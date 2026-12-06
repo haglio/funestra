@@ -5,7 +5,6 @@ from pathlib import Path
 from funestra import genau_status
 from funestra.flick_advance import FlickAdvanceState
 from funestra.genau_status import (
-    FlickMoment,
     FlickOnScreen,
     StatusFile,
     build_status_text,
@@ -259,16 +258,15 @@ def test_nothing_written_yet_reads_as_genau_as_it_opens():
         True, "", FlickAdvanceState().interval)
 
 
-def test_what_genau_writes_reads_back_as_the_moment_of_the_flick_it_shows_and_how_fast_it_moves():
-    moment = FlickMoment(position_ms=1250, speed=-1.5, read_at=40.25)
+def test_what_genau_writes_reads_back_as_the_frames_of_the_stroke_on_its_main_screen():
+    heard = _read_back(build_status_text(
+        RobotHandState(), on_screen=FlickOnScreen(frame_count=60, frames_per_second=30.0)))
 
-    heard = _read_back(build_status_text(RobotHandState(), on_screen=FlickOnScreen(moment=moment)))
-
-    assert heard.moment == moment
+    assert (heard.frame_count, heard.frames_per_second) == (60, 30.0)
 
 
-def test_a_genau_with_no_flick_up_tells_no_moment():
-    assert _read_back(build_status_text(RobotHandState())).moment is None
+def test_a_genau_with_no_stroke_on_its_main_screen_tells_no_frames():
+    assert _read_back(build_status_text(RobotHandState())).frame_count == 0
 
 
 def test_the_flick_coming_next_crosses_the_status_file():

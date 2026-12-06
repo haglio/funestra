@@ -4,14 +4,13 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
 from app_support.black_margins import ShownPart
 from app_support.threading_utils import start_daemon_thread
 
-from .broker_feed import BrokerFeed, UdpListener, udp_reader
 from .cloud_playback import on_this_disk
 from .flag import Flag
 from .flick_advance import FlickAdvanceState
@@ -32,6 +31,7 @@ from .genau_settings import GenauSettings
 from .inclusion_pair import PROJECTION
 from .learned_motion import LearnedMotionState, load_default_model
 from .off_the_loop import AtOnce, OffTheLoop
+from .osr2_beat import the_beat_file
 from .robot_hand import RobotHandState, bpm_for_speed
 from .robot_hand_beat import BeatEngine, BeatTuning
 from .robot_hand_driver import RobotHandTCodeDriver
@@ -40,7 +40,6 @@ logger = logging.getLogger(__name__)
 
 CONDEMN_RETRY_S = 0.25
 CONDEMN_PATIENCE_S = 30.0
-UDP_READER_THREAD = "genau-udp"
 
 Rescan = Callable[[bool], list[Path]]
 Narrow = Callable[[bool, bool], list[Path]]
@@ -95,6 +94,7 @@ class GenauChannels:
     paused: Path
     status: Path
     drive: Path
+    beat: Path | None = field(default_factory=the_beat_file)
 
 
 @dataclass(frozen=True)
@@ -184,13 +184,6 @@ def build_genau_engine(
     robot_hand = RobotHandState(playing=False, speed=50, bpm=bpm_for_speed(50))
     learned = LearnedMotionState(model=load_default_model())
     driver = RobotHandTCodeDriver(host.tcode_sink, robot_hand=robot_hand, learned=learned)
-    broker = BrokerFeed()
-    start_thread(
-        target=udp_reader,
-        args=(UdpListener(settings.udp_host, settings.udp_port, broker,
-                          stop_event or threading.Event(), log),),
-        name=UDP_READER_THREAD,
-    )
     controls = GenauControls(
         engine=BeatEngine(last_tick=clock()),
         paused=Flag(),
@@ -214,11 +207,9 @@ def build_genau_engine(
     controller = GenauRefreshController(
         controls,
         FlicksOnScreen(loader, renderer, selection, host.notifier, host.set_loading_text),
-        broker=broker,
         files=GenauFiles(Path(channels.command), Path(channels.paused), channels.status,
-                         Path(channels.drive)),
-        tuning=BeatTuning(settings.beats_per_loop, settings.bpm_smoothing,
-                          settings.sync_strength),
+                         Path(channels.drive), channels.beat),
+        tuning=BeatTuning(settings.beats_per_loop, settings.bpm_smoothing),
         tcode_sender=driver,
         logger=log,
         now_source=clock,

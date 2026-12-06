@@ -6,10 +6,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from .broker_feed import BrokerFeed, snapshot
 from .file_channel import publish_whole
 from .flick_advance import set_elapsed
-from .flick_moment import FlickMomentMeter
 from .flick_renderer import phase_showing
 from .flick_under_the_device import FlickUnderTheDevice
 from .flicks_on_screen import FlicksOnScreen
@@ -18,11 +16,13 @@ from .genau_files import GenauFiles
 from .genau_status import FlickOnScreen, StatusFile, build_status_text
 from .genau_visualizer import AutoMotion, GenauVisualizer
 from .hands_device import HandsDevice
+from .osr2_beat import BeatTeller, Osr2Beat, heard_beat
 from .robot_hand_beat import Beat, BeatTuning, advance_beat, advance_phase
 from .send_clock import SendClock
 from .tick_failures import TickFailures
 
 SEND_THREAD = "genau-osr2-send"
+BEAT_TOLD_BY = "genau"
 
 
 def _what_is_read_beside_the_frames(controls: GenauControls) -> Callable[[Path], None]:
@@ -48,26 +48,28 @@ class FlickOnItsOwn:
 
 
 class GenauRefreshController:
-    def __init__(self, controls: GenauControls, flicks: FlicksOnScreen, *, broker: BrokerFeed,
+    def __init__(self, controls: GenauControls, flicks: FlicksOnScreen, *,
                  files: GenauFiles, tuning: BeatTuning, tcode_sender=None,
                  logger: logging.Logger, now_source: Callable[[], float] = time.monotonic,
                  start_thread: Callable | None = None,
-                 publish: Callable[[Path, str], bool] = publish_whole):
+                 publish: Callable[[Path, str], bool] = publish_whole,
+                 wall_clock: Callable[[], float] = time.time):
         if controls.robot_hand is None:
             raise ValueError("Genau runs with the hand's state and no hand-less mode")
         self.controls = controls
         self.flicks = flicks
         flicks.read_on_the_decode_thread(_what_is_read_beside_the_frames(controls))
-        self.broker = broker
         self.files = files
         self._status = StatusFile(files.status_file)
         self.tuning = tuning
         self.logger = logger
         self.failures = TickFailures(logger)
         self.now_source = now_source
+        self._wall_clock = wall_clock
+        self._beat_teller = (None if files.beat is None
+                             else BeatTeller(BEAT_TOLD_BY, files.beat, clock=wall_clock))
         self._up: tuple[object, float | None] = (None, None)
         self._on_its_own = FlickOnItsOwn()
-        self._moment = FlickMomentMeter()
         self.motion = controls.hand_motion
         self._the_motion_s_turn = threading.RLock()
         self._hand_driving: Beat | None = None
@@ -116,12 +118,16 @@ class GenauRefreshController:
             self.controls.flick_flip.follow(self.flicks.path)
         self._drain_commands()
 
-        beat = self._who_is_driving(now)
+        wall = self._wall_clock()
+        told = self._beat_other_controls_tell(wall)
+        beat = self._who_is_driving(now, told)
 
         self.flicks.heard(not self._over_a_video)
 
         with self._the_motion_s_turn:
             advance_beat(engine, beat, self.tuning, now=now)
+            if told is not None:
+                engine.phase = told.phase_at(wall)
             self.device.drive(engine.phase, now, the_hand_has_it=beat.robot_hand_active)
             self._hand_driving = beat if beat.robot_hand_active else None
 
@@ -131,6 +137,7 @@ class GenauRefreshController:
             self.visualizer.update(now, AutoMotion(
                 phase=engine.phase, bpm=engine.estimated_bpm or 0.0))
 
+        self._tell_the_beat(beat, now)
         self.under_the_device.follow_the_room_hold(now)
         if not self._over_a_video:
             self._show_the_frame(beat, now)
@@ -144,17 +151,44 @@ class GenauRefreshController:
             for cmd in commands:
                 apply_runtime_command(cmd, self.controls)
 
-    def _who_is_driving(self, now: float) -> Beat:
+    def _beat_other_controls_tell(self, wall: float) -> Osr2Beat | None:
+        if self.files.beat is None:
+            return None
+        told = heard_beat(self.files.beat, now=wall)
+        return told if told is not None and told.by != BEAT_TOLD_BY else None
+
+    def _tell_the_beat(self, beat: Beat, now: float) -> None:
+        if self._beat_teller is None:
+            return
+        if not beat.robot_hand_active:
+            self._beat_teller.stop()
+            return
+        phase, loop_seconds = self._the_beat_genau_plays(now)
+        self._beat_teller.tell(phase, loop_seconds=loop_seconds)
+
+    def _the_beat_genau_plays(self, now: float) -> tuple[float, float]:
+        frame_count = self.flicks.frame_count
+        if self.controls.plays_without_the_osr2.on and frame_count:
+            path = self.flicks.path
+            frames_per_second = self.controls.flick_frame_rates.of(path)
+            frame = self._on_its_own.frame_at(path, now, frame_count, frames_per_second)
+            return (self.controls.flick_flip.applied_to(phase_showing(frame, frame_count)),
+                    -frame_count / frames_per_second)
         hand = self.controls.robot_hand
-        shared = snapshot(self.broker)
-        if shared.auto_active:
+        loop_seconds = (60.0 * self.tuning.beats_per_loop / hand.bpm
+                        if hand.playing and hand.bpm > 0 else 0.0)
+        return self.controls.engine.phase, loop_seconds
+
+    def _who_is_driving(self, now: float, told: Osr2Beat | None) -> Beat:
+        hand = self.controls.robot_hand
+        if told is not None:
             self.controls.paused.on = self.files.room_is_paused()
             return Beat(
                 robot_hand_active=False,
-                auto_active=shared.auto_active,
-                raw_bpm=shared.raw_bpm,
-                paused=self.controls.paused.on,
-                sync_pulse_id=shared.sync_pulse_id,
+                auto_active=True,
+                raw_bpm=(60.0 * self.tuning.beats_per_loop / told.loop_seconds
+                         if told.loop_seconds > 0 else None),
+                paused=self.controls.paused.on or told.loop_seconds <= 0,
             )
         self._tick_the_hand(now)
         return Beat(
@@ -162,7 +196,6 @@ class GenauRefreshController:
             auto_active=hand.playing,
             raw_bpm=hand.bpm,
             paused=not hand.playing,
-            sync_pulse_id=0,
         )
 
     def _tick_the_hand(self, now: float) -> None:
@@ -222,9 +255,7 @@ class GenauRefreshController:
 
     def _publish_status(self, now: float) -> None:
         path = self.flicks.path
-        shown = None if self._over_a_video else self.flicks.frame_index
-        moment = self._moment.moment(path, shown, self.flicks.frame_count,
-                                     self.controls.flick_frame_rates.of(path), now)
+        frame_count = 0 if self._over_a_video else self.flicks.frame_count
         self._status.write(build_status_text(
             self.controls.robot_hand,
             learned=self.controls.learned_motion_state,
@@ -232,8 +263,10 @@ class GenauRefreshController:
             on_screen=FlickOnScreen(
                 self.flicks.path, self.controls.flick_flip.on, self.flicks.portrait,
                 self._went_up_at(now), whole=bool(self.flicks.frame_count),
-                unreadable=self.flicks.unreadable, moment=moment,
-                coming=self.flicks.coming),
+                unreadable=self.flicks.unreadable, coming=self.flicks.coming,
+                frame_count=frame_count,
+                frames_per_second=(self.controls.flick_frame_rates.of(path)
+                                   if frame_count else 0.0)),
         ))
 
     def seek_the_time_on_screen(self, seconds: float) -> None:
