@@ -45,8 +45,8 @@ from .funestra_verbs import (
     SPEED_UP,
     TOGGLE_LOCK,
     TRASH,
-    pace_seconds,
     scrub_aimed,
+    seconds_of,
     version_items,
 )
 from .playback import Playback
@@ -218,16 +218,16 @@ def _set_max_intensity(controls: FunestraControls, value: str) -> bool:
     return True
 
 
-def _set_pace(controls: FunestraControls, value: str) -> bool:
-    seconds = pace_seconds(value)
+def _set_clip_seconds(controls: FunestraControls, value: str) -> bool:
+    seconds = seconds_of(value)
     if seconds is None:
         return False
-    controls.playback.set_pace(seconds)
+    controls.playback.set_clip_seconds(seconds)
     return True
 
 
 def _hold_image(controls: FunestraControls, value: str) -> bool:
-    seconds = pace_seconds(value)
+    seconds = seconds_of(value)
     if seconds is None:
         return False
     controls.playback.hold_image_for(seconds)
@@ -320,8 +320,8 @@ CONTROLS: tuple[Control, ...] = (
         verbs=(Verb(JUMP_TO_FUNSCRIPT, _jump_to_funscript),
                Verb(NEXT_FUNSCRIPTED, _next_funscripted)),
     ),
-    Control(name="pace", verbs=(Verb(SET_PACE, _set_pace, takes_a_value=True),
-                                Verb(HOLD_IMAGE, _hold_image, takes_a_value=True))),
+    Control(name="clip_seconds", verbs=(Verb(SET_PACE, _set_clip_seconds, takes_a_value=True),
+                                        Verb(HOLD_IMAGE, _hold_image, takes_a_value=True))),
     Control(name="fix", verbs=(Verb(NEXT_FIX, _fix_stepper(1)), Verb(PREV_FIX, _fix_stepper(-1)))),
     Control(
         name="frame",

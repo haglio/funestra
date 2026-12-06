@@ -23,7 +23,7 @@ ONE, TWO, THREE = Path("one.mp4"), Path("two.mp4"), Path("three.mp4")
 def test_a_new_engine_holds_nothing_and_opens_muted_at_full_volume():
     engine = FakeEngine()
 
-    assert (engine.opened, engine.opened_at_pace, engine.playlist, engine.playlist_pos) == ([], [], [], 0)
+    assert (engine.opened, engine.opened_at_clip_seconds, engine.playlist, engine.playlist_pos) == ([], [], [], 0)
     assert (engine.duration_ms, engine.position_ms, engine.frame_rate) == (5_000.0, 0.0, 25.0)
     assert (engine.volume, engine.muted, engine.speed) == (100, True, 1.0)
     assert (engine.paused, engine.loop_file, engine.closed, engine.idle) == (False,) * 4
@@ -36,12 +36,12 @@ def test_its_length_is_its_first_argument_or_a_keyword():
 
 def test_a_load_goes_back_to_the_start_and_notes_the_pace():
     engine = FakeEngine()
-    engine.set_pace(3.0)
+    engine.set_clip_seconds(3.0)
     engine.seek_ms(1_000.0)
 
     engine.load(ONE)
 
-    assert (engine.opened, engine.opened_at_pace) == ([ONE], [3.0])
+    assert (engine.opened, engine.opened_at_clip_seconds) == ([ONE], [3.0])
     assert (engine.playlist, engine.position_ms) == ([ONE], 0.0)
 
 
@@ -173,7 +173,7 @@ def test_each_setting_is_held_as_given():
 
     engine.set_paused(True)
     engine.set_loop_file(True)
-    engine.set_pace(3.0)
+    engine.set_clip_seconds(3.0)
     engine.set_volume(40)
     engine.set_muted(False)
     engine.set_speed(2.0)
@@ -181,7 +181,7 @@ def test_each_setting_is_held_as_given():
     engine.tile_to_fill(640, 480)
     engine.set_points_of_interest((1, 2))
 
-    assert (engine.paused, engine.loop_file, engine.pace_s) == (True, True, 3.0)
+    assert (engine.paused, engine.loop_file, engine.clip_seconds) == (True, True, 3.0)
     assert (engine.volume, engine.muted, engine.speed, engine.ab_loop) == (40, False, 2.0, (1.0, 2.0))
     assert (engine.tiled_to, engine.points_told) == ([(640, 480)], [(1, 2)])
     engine.clear_ab_loop()

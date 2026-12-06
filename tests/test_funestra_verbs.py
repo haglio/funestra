@@ -48,13 +48,13 @@ def test_a_verb_naming_an_item_carries_it_as_the_playlist_would(spell, verb):
 
 
 def test_a_pace_is_read_as_the_seconds_it_names():
-    assert funestra_verbs.pace_seconds("2.5") == 2.5
-    assert funestra_verbs.pace_seconds("0") == 0.0
+    assert funestra_verbs.seconds_of("2.5") == 2.5
+    assert funestra_verbs.seconds_of("0") == 0.0
 
 
 @pytest.mark.parametrize("value", ["-1", "soon", "", "inf", "nan"])
 def test_a_value_that_names_no_pace_is_refused(value):
-    assert funestra_verbs.pace_seconds(value) is None
+    assert funestra_verbs.seconds_of(value) is None
 
 
 class TestAStepToAnotherVersionOfTheItemOnScreen:

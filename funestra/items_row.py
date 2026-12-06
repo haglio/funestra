@@ -30,9 +30,9 @@ class ItemsRow:
         self.strip.update(playback.showing, playback.current_funscript,
                           playback.duration_ms, track_width, follow)
         if playback.showing_image:
-            elapsed_ms, pace_ms = engine.image_time or (0.0, 0.0)
-            return RowHud(position_ms=elapsed_ms, duration_ms=pace_ms, volume=volume,
-                          playhead=time_playhead(elapsed_ms, pace_ms))
+            elapsed_ms, clip_ms = engine.image_time or (0.0, 0.0)
+            return RowHud(position_ms=elapsed_ms, duration_ms=clip_ms, volume=volume,
+                          playhead=time_playhead(elapsed_ms, clip_ms))
         start_ms, end_ms = self.strip.window
         bounds = playback.ab_loop
         return RowHud(

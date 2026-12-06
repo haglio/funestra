@@ -235,10 +235,10 @@ def moved_on(mpv: FakeMpv) -> int:
     return sum(1 for call in mpv.calls if call == ("command", "playlist-next"))
 
 
-def an_image_with_the_next_staged(pace_s: float = 4.0, **control) -> tuple[FakeMpv, Control]:
+def an_image_with_the_next_staged(clip_seconds: float = 4.0, **control) -> tuple[FakeMpv, Control]:
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, **control)
-    control.set_pace(pace_s)
+    control.set_clip_seconds(clip_seconds)
     show_an_image(control, mpv)
     control.stage_next(Path("made-up-next.png"))
     return mpv, control
@@ -291,7 +291,7 @@ def test_the_engine_hands_mpv_the_address_each_file_plays_from_whether_it_opens_
 def test_an_image_played_from_its_address_still_moves_on_once_its_pace_has_gone_by_since_mpv_names_it_by_that_address():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, playable=_from_the_loopback)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     control.load(Path("made-up-scene.png"))
     mpv.report("path", _from_the_loopback(Path("made-up-scene.png")))
     mpv.report("current-tracks/video/image", True)
@@ -689,7 +689,7 @@ def test_a_radio_station_the_engine_opens_sounds_where_the_engine_does(monkeypat
 def test_an_image_is_drawn_closer_as_its_hold_runs_out():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.now = 102.0
@@ -701,7 +701,7 @@ def test_an_image_is_drawn_closer_as_its_hold_runs_out():
 def test_an_image_s_move_is_drawn_without_waiting_on_mpv():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.now = 102.0
@@ -715,7 +715,7 @@ def test_an_image_s_move_waits_while_mpv_has_not_answered_the_last_one():
     mpv = FakeMpv()
     mpv.sets_to_answer = []
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.now = 101.0
     control.push_still()
@@ -730,7 +730,7 @@ def test_an_image_s_move_catches_up_once_mpv_has_answered():
     mpv = FakeMpv()
     mpv.sets_to_answer = []
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.now = 101.0
     control.push_still()
@@ -746,7 +746,7 @@ def test_an_image_s_move_catches_up_once_mpv_has_answered():
 def test_a_clip_after_an_image_is_drawn_as_it_comes():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(DRIFT))
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.now = 101.0
     control.push_still()
@@ -761,7 +761,7 @@ def test_a_clip_after_an_image_is_drawn_as_it_comes():
 def test_a_frozen_room_holds_the_image_where_its_move_had_got_to():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.now = 101.0
@@ -775,7 +775,7 @@ def test_a_frozen_room_holds_the_image_where_its_move_had_got_to():
 def test_a_pan_reaches_mpv_as_how_far_the_image_leans_each_way():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(DRIFT))
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.push_still()
@@ -919,7 +919,7 @@ def test_a_looping_engine_repeats_its_file_and_another_walks_on():
 def test_a_zoom_about_the_middle_asks_mpv_for_the_zoom_alone():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.now = 102.0
 
@@ -931,7 +931,7 @@ def test_a_zoom_about_the_middle_asks_mpv_for_the_zoom_alone():
 def test_an_image_that_has_not_moved_since_the_last_frame_asks_mpv_for_nothing():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(DRIFT))
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.push_still()
     asked = list(mpv.calls)
@@ -945,7 +945,7 @@ def test_a_still_swapped_in_carries_on_the_move_of_the_image_it_replaced():
     mpv = FakeMpv()
     deals = Deals(CREEP)
     control = Control(mpv, now=100.0, deals=deals)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.now = 102.0
 
@@ -966,7 +966,7 @@ def swapped_in(mpv: FakeMpv, control: Control, at: float, name: str = "made-up-f
 def test_swapping_a_still_in_hands_mpv_no_clock_to_end_it_on():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     swapped_in(mpv, control, at=102.0)
@@ -987,7 +987,7 @@ def test_a_swapped_in_still_runs_out_when_the_image_it_replaced_would_have():
 def test_an_image_mpv_rolled_onto_by_itself_stays_up_until_the_funestra_follows_the_roll():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     control.load(Path("made-up-clip.mp4"))
     mpv.report("path", "made-up-clip.mp4")
     mpv.report("current-tracks/video/image", False)
@@ -1006,7 +1006,7 @@ def test_an_image_mpv_rolled_onto_by_itself_stays_up_until_the_funestra_follows_
 def test_a_still_swapped_in_keeps_the_next_clip_staged_after_it():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.stage_next(Path("made-up-next.png"))
     mpv.calls.clear()
@@ -1020,7 +1020,7 @@ def test_a_still_swapped_in_keeps_the_next_clip_staged_after_it():
 def test_a_still_swapped_in_after_the_engine_rolled_onto_its_staged_clip_stages_nothing():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     control.stage_next(Path("made-up-next.png"))
     control.settle_on_the_next()
     mpv.calls.clear()
@@ -1050,7 +1050,7 @@ def test_a_pace_set_while_a_still_is_swapped_in_times_it_from_then_on():
     mpv, control = an_image_with_the_next_staged(4.0)
     swapped_in(mpv, control, at=102.0)
 
-    control.set_pace(8.0)
+    control.set_clip_seconds(8.0)
 
     pushed_at(control, 105.9)
     assert moved_on(mpv) == 0
@@ -1069,7 +1069,7 @@ def test_an_image_says_how_far_into_its_pace_it_is():
 def test_a_video_has_no_image_time():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     mpv.report("path", "made-up-scene.mp4")
     mpv.report("current-tracks/video/image", False)
 
@@ -1153,7 +1153,7 @@ def test_a_file_opened_is_dealt_a_move_of_its_own_though_it_was_once_swapped_in(
     mpv = FakeMpv()
     deals = Deals(CREEP)
     control = Control(mpv, now=100.0, deals=deals)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     swapped_in(mpv, control, at=101.0, name="made-up-scene.png")
 
@@ -1166,7 +1166,7 @@ def test_a_file_opened_is_dealt_a_move_of_its_own_though_it_was_once_swapped_in(
 def test_an_image_opened_again_after_its_hold_makes_its_move_again():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.now = 104.5
@@ -1180,7 +1180,7 @@ def test_every_image_opened_is_dealt_one_move_whatever_mpv_reports_between():
     mpv = FakeMpv()
     deals = Deals(CREEP)
     control = Control(mpv, now=100.0, deals=deals)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.load(Path("made-up-scene.png"))
@@ -1196,7 +1196,7 @@ def test_every_image_opened_is_dealt_one_move_whatever_mpv_reports_between():
 def test_an_image_the_engine_settles_on_after_coming_round_to_itself_makes_a_new_move():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(CREEP, DRIFT))
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.stage_next(Path("made-up-scene.png"))
 
@@ -1211,7 +1211,7 @@ def test_an_image_the_engine_settles_on_is_dealt_one_move_though_mpv_reports_it_
     mpv = FakeMpv()
     deals = Deals(CREEP)
     control = Control(mpv, now=100.0, deals=deals)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.stage_next(Path("made-up-next.png"))
 
@@ -1226,7 +1226,7 @@ def test_an_image_settled_on_from_under_a_still_swapped_in_over_it_is_dealt_one_
     mpv = FakeMpv()
     deals = Deals(CREEP)
     control = Control(mpv, now=100.0, deals=deals)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.stage_next(Path("made-up-scene.png"))
     swapped_in(mpv, control, at=102.0)
@@ -1252,7 +1252,7 @@ def test_a_still_swapped_in_on_a_locked_engine_never_runs_out():
 def test_a_still_swapped_in_after_the_engine_let_go_of_its_file_stages_nothing():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     control.stage_next(Path("made-up-next.png"))
     control.stop()
     mpv.calls.clear()
@@ -1271,7 +1271,7 @@ def drawn_at(control: Control, mpv: FakeMpv, now: float) -> tuple[float, float, 
 def test_an_unlocked_image_past_its_hold_stays_where_its_move_ended():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     assert drawn_at(control, mpv, 104.05) == pytest.approx(CREEP.at(1.0).placement())
@@ -1280,7 +1280,7 @@ def test_an_unlocked_image_past_its_hold_stays_where_its_move_ended():
 def test_locking_an_image_has_it_make_a_new_move_each_time_it_repeats():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(CREEP, DRIFT))
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.set_loop_file(True)
@@ -1291,7 +1291,7 @@ def test_locking_an_image_has_it_make_a_new_move_each_time_it_repeats():
 def test_a_engine_opened_locked_has_its_images_make_a_new_move_each_time_they_repeat():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(CREEP, DRIFT), looping=True)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     assert drawn_at(control, mpv, 105.0) == pytest.approx(DRIFT.at(0.25).placement())
@@ -1300,7 +1300,7 @@ def test_a_engine_opened_locked_has_its_images_make_a_new_move_each_time_they_re
 def test_unlocking_an_image_has_it_finish_the_move_it_is_making():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(CREEP, DRIFT), looping=True)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
 
     control.now = 104.5
@@ -1312,7 +1312,7 @@ def test_unlocking_an_image_has_it_finish_the_move_it_is_making():
 def test_between_two_files_a_still_is_left_where_its_move_had_got_to():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(DRIFT))
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv)
     control.now = 101.0
     control.push_still()
@@ -1544,7 +1544,7 @@ FACE = (0.4, 0.1, 0.6, 0.3)
 def test_a_locked_image_with_places_is_drawn_on_the_close_up_its_window_frames():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, viewport=WIDE, deals=Deals(CREEP), looping=True)
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv, (832, 1216))
 
     control.set_points_of_interest((FACE,))
@@ -1556,7 +1556,7 @@ def test_a_locked_image_with_places_is_drawn_on_the_close_up_its_window_frames()
 def test_an_image_stepped_to_its_fix_is_drawn_on_that_fixs_close_up_at_once():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, viewport=WIDE, deals=Deals(CREEP))
-    control.set_pace(4.0)
+    control.set_clip_seconds(4.0)
     show_an_image(control, mpv, (832, 1216))
     control.set_points_of_interest((FACE,))
 
@@ -1761,10 +1761,10 @@ def placing(mpv: FakeMpv) -> tuple[float, float, float]:
     return mpv.video_zoom, mpv.video_align_x, mpv.video_align_y
 
 
-def zoomed_on_an_image(pace_s: float = 0.0, **control) -> tuple[FakeMpv, Control]:
+def zoomed_on_an_image(clip_seconds: float = 0.0, **control) -> tuple[FakeMpv, Control]:
     mpv = FakeMpv()
     control = Control(mpv, viewport=WIDE, **control)
-    control.set_pace(pace_s)
+    control.set_clip_seconds(clip_seconds)
     show_an_image(control, mpv)
     control.zoom_at(960, 540, steps=1)
     control.push_still()
@@ -1820,7 +1820,7 @@ def test_the_next_item_comes_on_at_normal_size():
 
 
 def test_a_zoomed_image_goes_on_drifting_under_the_zoom():
-    mpv, control = zoomed_on_an_image(pace_s=4.0, now=100.0)
+    mpv, control = zoomed_on_an_image(clip_seconds=4.0, now=100.0)
 
     control.now = 102.0
     control.push_still()
@@ -1829,7 +1829,7 @@ def test_a_zoomed_image_goes_on_drifting_under_the_zoom():
 
 
 def test_a_zoomed_image_still_moves_on_when_its_time_is_up():
-    mpv, control = an_image_with_the_next_staged(pace_s=4.0, viewport=WIDE)
+    mpv, control = an_image_with_the_next_staged(clip_seconds=4.0, viewport=WIDE)
     control.zoom_at(960, 540, steps=1)
 
     pushed_at(control, 105.0)
@@ -1838,7 +1838,7 @@ def test_a_zoomed_image_still_moves_on_when_its_time_is_up():
 
 
 def test_the_image_after_a_zoomed_one_drifts():
-    mpv, control = zoomed_on_an_image(pace_s=4.0, now=100.0)
+    mpv, control = zoomed_on_an_image(clip_seconds=4.0, now=100.0)
 
     control.load(Path("made-up-next.png"))
     control.now = 102.0

@@ -246,9 +246,9 @@ def test_an_image_on_screen_keeps_the_row_saying_how_far_into_its_time_it_is(tmp
     assert funestra.hud.row is not None
 
 
-def _an_image_up(engine: FakeEngine, elapsed_ms: float = 1_000.0, pace_ms: float = 4_000.0) -> None:
+def _an_image_up(engine: FakeEngine, elapsed_ms: float = 1_000.0, clip_ms: float = 4_000.0) -> None:
     engine.showing_image = True
-    engine.image_time = (elapsed_ms, pace_ms)
+    engine.image_time = (elapsed_ms, clip_ms)
 
 
 def test_the_hud_keeps_its_size_when_an_image_comes_up_after_a_video(tmp_path):

@@ -38,7 +38,7 @@ class Playback:
         self._engine = engine
         self._points_told: tuple = ()
         self._paused, self._locked = setup.start_paused, setup.locked
-        self._held_by_the_pace = self._held_by_the_host = False
+        self._held_by_no_clip_seconds = self._held_by_the_host = False
         self._speed = NORMAL_RATE
         self._loads = 0
         self._clock = setup.clock
@@ -269,10 +269,10 @@ class Playback:
         self._engine.set_speed(self._speed)
         self._device.take_over()
 
-    def set_pace(self, seconds: float) -> None:
-        self._engine.set_pace(seconds)
-        if self._held_by_the_pace != (not seconds):
-            self._held_by_the_pace = not seconds
+    def set_clip_seconds(self, seconds: float) -> None:
+        self._engine.set_clip_seconds(seconds)
+        if self._held_by_no_clip_seconds != (not seconds):
+            self._held_by_no_clip_seconds = not seconds
             self._hold_or_roll()
 
     def hold_image_for(self, seconds: float) -> None:
@@ -317,7 +317,7 @@ class Playback:
 
     @property
     def _holds(self) -> bool:
-        return self._locked or self._held_by_the_pace or self._held_by_the_host
+        return self._locked or self._held_by_no_clip_seconds or self._held_by_the_host
 
     def _hold_or_roll(self) -> None:
         self._engine.set_loop_file(self._holds)

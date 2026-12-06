@@ -719,15 +719,15 @@ class TestLayout:
         assert (portrait.dim, landscape.dim) == (True, False)
         assert portrait.tooltip.endswith("(a portrait video already fills it)")
 
-    def test_filling_the_height_is_named_by_the_app_and_says_its_image_is_portrait_shaped(self):
+    def test_filling_the_height_is_named_by_the_app_and_says_its_image_is_in_portrait_orientation(self):
         on = _button(_main_facts(fills_height=True, fill_height_name="zeta zoom"), FILL_HEIGHT_COMMAND)
         off = _button(_main_facts(fill_height_name="zeta zoom"), FILL_HEIGHT_COMMAND)
 
         assert (on.tooltip, off.tooltip) == (
-            "Zeta zoom is on — a landscape video here takes most of the secondary monitor in a "
-            "portrait shape, its sides cut off equally",
-            "Zeta zoom — a landscape video here takes most of the secondary monitor in a "
-            "portrait shape, its sides cut off equally")
+            "Zeta zoom is on — a landscape video here takes most of the secondary monitor in "
+            "portrait orientation, its sides cut off equally",
+            "Zeta zoom — a landscape video here takes most of the secondary monitor in "
+            "portrait orientation, its sides cut off equally")
 
     def test_a_main_funestra_whose_app_names_no_fill_shows_no_fill_button(self):
         assert FILL_HEIGHT_COMMAND not in _placed(_main_facts(fill_height_name=None))
@@ -883,11 +883,11 @@ SLIDESHOW_THE_ROW = [
     "cycle_version"]
 
 
-def _slideshow_rows(shape: str = "portrait", *, favorites_filter: bool = False,
+def _slideshow_rows(funestra: str = "portrait", *, favorites_filter: bool = False,
                     order: str = "", hosted: bool = True,
                     **fields) -> tuple[tuple[Button, ...], ...]:
     return hud_rows(HudKind.SLIDESHOW, HudFacts(
-        funestra=shape, favorites=favorites_filter, latest=order == LATEST_LABEL, hosted=hosted,
+        funestra=funestra, favorites=favorites_filter, latest=order == LATEST_LABEL, hosted=hosted,
         **fields))
 
 
@@ -909,9 +909,9 @@ def test_the_band_is_the_controls_a_slideshow_answers_in_the_funestras_order():
 
 
 def test_every_button_posts_that_sides_own_verb_and_names_itself():
-    for shape in ("portrait", "landscape"):
-        for button in _slideshow_rows(shape)[-1]:
-            assert button.command.startswith(f"{shape}_"), button.command
+    for orientation in ("portrait", "landscape"):
+        for button in _slideshow_rows(orientation)[-1]:
+            assert button.command.startswith(f"{orientation}_"), button.command
             assert button.tooltip, button.command
 
 
@@ -1049,10 +1049,10 @@ _GENAU_FACTS = {"main_mode": MainMode.GENAU, "flick_one": "pip", "flick_many": "
 _NEVER_ON_ITS_OWN = frozenset({"main_take_osr2", "main_crown", FILL_HEIGHT_COMMAND, "browse_library"})
 
 
-def _as_its_own(command: str, shape: str) -> str:
+def _as_its_own(command: str, orientation: str) -> str:
     for main in ("main_funestra_", "main_"):
         if command.startswith(main) and command != "main_kino_activate":
-            return f"{shape}_{command.removeprefix(main)}"
+            return f"{orientation}_{command.removeprefix(main)}"
     return command
 
 
@@ -1066,7 +1066,7 @@ def test_in_genau_a_slideshow_on_its_own_wears_the_main_hud_s_genau_controls_as_
         for row in main)
 
 
-def test_in_genau_each_button_of_a_slideshow_on_its_own_posts_genau_s_verb_or_its_shape_s():
+def test_in_genau_each_button_of_a_slideshow_on_its_own_posts_genau_s_verb_or_its_orientation_s():
     rows = hud_rows(HudKind.SLIDESHOW, HudFacts(funestra="portrait", **_GENAU_FACTS))
 
     assert [[button.command for button in row if button.command] for row in rows] == [
