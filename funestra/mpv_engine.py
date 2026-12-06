@@ -313,6 +313,7 @@ class _MpvControl:
 
     def _note_image_track(self, _name: str, value) -> None:
         self._image_track = value
+        self._say_the_decoder_once_a_file()
 
     def _note_file(self, _name: str, path) -> None:
         self._path = path
@@ -377,7 +378,7 @@ class _MpvControl:
             self._say_the_decoder_once_a_file()
 
     def _say_the_decoder_once_a_file(self) -> None:
-        if (not self._decoder or self._image_track or self._source_dims_of != self._path
+        if (not self._decoder or self._image_track is not False or self._source_dims_of != self._path
                 or self._decoder_said_for == self._path):
             return
         self._decoder_said_for = self._path
