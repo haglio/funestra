@@ -155,7 +155,7 @@ class TestWritePlaylist:
         write_playlist(playlist, [PlaylistItem(Path("C:/vids/before.mp4"))])
         monkeypatch.setattr(funestra.playlist, "READER_HOLD_BUDGET_S", 0.05)
 
-        with _held_open_for(playlist, 0.5), pytest.raises(OSError, match="portrait_playlist"):
+        with playlist.open(encoding="utf-8"), pytest.raises(OSError, match="portrait_playlist"):
             write_playlist(playlist, [PlaylistItem(Path("C:/vids/after.mp4"))])
 
 
