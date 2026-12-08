@@ -18,10 +18,10 @@ from app_support.video_probe import WHILE_HE_WAITS as the_flick_waited_on
 def _frame_size(path: Path, shown_part: ShownPart | None) -> tuple[int, int]:
     if shown_part is not None:
         return shown_part.width, shown_part.height
-    shape = the_flick_waited_on.geometry(path)
-    if shape is None:
+    frame = the_flick_waited_on.geometry(path)
+    if frame is None:
         raise RuntimeError(f"Could not read the size of: {path}")
-    return shape.width, shape.height
+    return frame.width, frame.height
 
 
 def read_frames_per_second(path: Path) -> float:
