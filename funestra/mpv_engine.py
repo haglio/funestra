@@ -21,7 +21,7 @@ from .fill_height import cut_to_fill_height
 from .frame_record import MpvCounts
 from .ken_burns import Fit, KenBurns, Moves, View
 from .libmpv_loader import add_libmpv_to_path, libmpv_dirs
-from .lost_gpu import LostGpu
+from .lost_gpu import LostGpu, says_the_gpu_is_gone
 from .mpv_gate import CallGate, mpv_call
 from .output_colors import OutputColors
 from .overlay_hand_over import Answered, Handed, OverlayHandOver
@@ -66,16 +66,17 @@ _RIDDEN_OUT_BY_MPV = frozenset({
 _RIDDEN_OUT_BY_MPV_WHATEVER_NUMBER_IT_GIVES = ("Under-run: Device delay: ", "Missing reference picture, default is ")
 
 
-def _ridden_out_by_mpv(said: str) -> bool:
-    return any(line in _RIDDEN_OUT_BY_MPV or line.startswith(_RIDDEN_OUT_BY_MPV_WHATEVER_NUMBER_IT_GIVES)
-               for line in (said, said.partition(": ")[2]))
+def _ridden_out(said: str) -> bool:
+    return says_the_gpu_is_gone(said) or any(
+        line in _RIDDEN_OUT_BY_MPV or line.startswith(_RIDDEN_OUT_BY_MPV_WHATEVER_NUMBER_IT_GIVES)
+        for line in (said, said.partition(": ")[2]))
 
 
 def _log_mpv(level: str, prefix: str, text: str, *, news: bool = False) -> None:
     said = text.strip()
     if not said:
         return
-    at = logging.INFO if news or _ridden_out_by_mpv(said) else _MPV_LEVELS.get(level, logging.WARNING)
+    at = logging.INFO if news or _ridden_out(said) else _MPV_LEVELS.get(level, logging.WARNING)
     logger.log(at, "mpv %s: %s", prefix, said)
 
 
