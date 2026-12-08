@@ -23,6 +23,10 @@ class SaidMessage:
     mark: str = ""
     stays: bool = False
 
+    @property
+    def kind(self) -> str:
+        return _KIND_ON_SCREEN[self.level]
+
 
 class MessageWriter:
     def __init__(self, path: Path | None, *, clock=time.time) -> None:

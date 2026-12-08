@@ -157,6 +157,14 @@ def test_an_empty_message_is_taken_as_nothing_to_say(tmp_path):
     assert reader.take_new() is None
 
 
+@pytest.mark.parametrize(("level", "kind"), [(MessageLevel.NORMAL, "info"),
+                                             (MessageLevel.WARNING, "warning"),
+                                             (MessageLevel.ERROR, "error"),
+                                             (MessageLevel.HIGHLIGHT, "favorite")])
+def test_a_message_names_the_kind_it_is_drawn_as(level, kind):
+    assert SaidMessage(1.0, level, "Videos only").kind == kind
+
+
 def test_a_message_that_stays_up_reads_back_as_staying(tmp_path):
     path = tmp_path / "origenerator_portrait_notice.txt"
 
