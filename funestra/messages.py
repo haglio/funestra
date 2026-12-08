@@ -21,6 +21,7 @@ class SaidMessage:
     level: MessageLevel = MessageLevel.NORMAL
     message: str = ""
     mark: str = ""
+    stays: bool = False
 
 
 class MessageWriter:
@@ -28,13 +29,22 @@ class MessageWriter:
         self._path = path
         self._clock = clock
 
-    def say(self, message: str, *, level: MessageLevel, mark: str = "") -> None:
-        if self._path is None or not shows_beside_his_words(_KIND_ON_SCREEN[level]):
+    def say(self, message: str, *, level: MessageLevel, mark: str = "",
+            stays: bool = False) -> None:
+        if shows_beside_his_words(_KIND_ON_SCREEN[level]):
+            self._publish(message, level=level, mark=mark, stays=stays)
+
+    def stop_staying(self) -> None:
+        self._publish("", level=MessageLevel.NORMAL, mark="", stays=True)
+
+    def _publish(self, message: str, *, level: MessageLevel, mark: str, stays: bool) -> None:
+        if self._path is None:
             return
         marked = f"mark={mark}\n" if mark else ""
+        staying = "stays=1\n" if stays else ""
         publish_whole(
             self._path,
-            f"seq={self._clock():.3f}\nlevel={level}\nmessage={message}\n{marked}")
+            f"seq={self._clock():.3f}\nlevel={level}\nmessage={message}\n{marked}{staying}")
 
 
 def read_message(path: Path) -> SaidMessage:
@@ -46,7 +56,8 @@ def read_message(path: Path) -> SaidMessage:
         )
         return SaidMessage(float(values.get("seq", "0")),
                            read_mode(MessageLevel, values.get("level", ""), MessageLevel.NORMAL),
-                           values.get("message", ""), values.get("mark", ""))
+                           values.get("message", ""), values.get("mark", ""),
+                           values.get("stays") == "1")
     except (OSError, ValueError):
         return SaidMessage()
 
@@ -61,4 +72,4 @@ class MessageReader:
         if said.seq <= self._seen:
             return None
         self._seen = said.seq
-        return said if said.message else None
+        return said if said.message or said.stays else None
