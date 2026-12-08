@@ -155,3 +155,29 @@ def test_an_empty_message_is_taken_as_nothing_to_say(tmp_path):
     MessageWriter(path, clock=lambda: 1.0).say("", level=MessageLevel.NORMAL)
 
     assert reader.take_new() is None
+
+
+def test_a_message_that_stays_up_reads_back_as_staying(tmp_path):
+    path = tmp_path / "origenerator_portrait_notice.txt"
+
+    MessageWriter(path, clock=lambda: 5.0).say("Request: no hat", level=MessageLevel.NORMAL,
+                                              mark="mic", stays=True)
+
+    assert read_message(path) == SaidMessage(5.0, MessageLevel.NORMAL, "Request: no hat", "mic",
+                                             stays=True)
+
+
+def test_an_ordinary_message_does_not_stay_up(tmp_path):
+    path = tmp_path / "origenerator_portrait_notice.txt"
+
+    MessageWriter(path, clock=lambda: 5.0).say("Locked", level=MessageLevel.NORMAL)
+
+    assert not read_message(path).stays
+
+
+def test_the_end_of_a_message_that_stayed_up_is_taken(tmp_path):
+    path = tmp_path / "portrait_notice.txt"
+    reader = MessageReader(path)
+    MessageWriter(path, clock=lambda: 1.0).stop_staying()
+
+    assert reader.take_new() == SaidMessage(1.0, MessageLevel.NORMAL, "", stays=True)
