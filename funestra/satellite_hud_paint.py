@@ -133,8 +133,7 @@ _PLACEHOLDER = BG_TERTIARY
 _DIM = 0.5
 NEXT_UP = "Next up"
 MOST_SHADOWS = 2
-SHADOW_STEP = THUMBNAIL_GAP // MOST_SHADOWS
-SHADOW_LINE = 1
+SHADOW_STEP = THUMBNAIL_GAP // (2 * MOST_SHADOWS)
 
 
 def _versions_beside_the_one_playing(model: HudModel) -> int:
@@ -147,9 +146,8 @@ def draw_version_shadows(image: Image.Image, thumbnail: Rect, other_versions: in
     for layer in range(1, min(other_versions, MOST_SHADOWS) + 1):
         outer = layer * SHADOW_STEP
         right, bottom = x + w - 1 + outer, y + h - 1 + outer
-        inner = outer - SHADOW_LINE + 1
-        draw.rectangle([x + outer, y + h - 1 + inner, right, bottom], fill=(*TEXT_MUTED, 255))
-        draw.rectangle([x + w - 1 + inner, y + outer, right, bottom], fill=(*TEXT_MUTED, 255))
+        draw.line([x + outer, bottom, right, bottom], fill=(*TEXT_MUTED, 255))
+        draw.line([right, y + outer, right, bottom], fill=(*TEXT_MUTED, 255))
 
 
 def grayed(thumbnail: Image.Image) -> Image.Image:
