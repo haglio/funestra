@@ -21,7 +21,7 @@ class Key:
 
 _AHK_MODIFIERS = {CTRL: "^", ALT: "!", SHIFT: "+"}
 _AHK_NAMES = {"left": "Left", "right": "Right", "up": "Up", "down": "Down", "home": "Home",
-              "escape": "Esc", "space": "Space", "return": "Enter", "enter": "NumpadEnter",
+              "escape": "Esc", "return": "Enter", "enter": "NumpadEnter",
               ";": "SC027", ",": "SC033", ".": "SC034"}
 
 _STEPS = ("prev", "next", "trash", "lock")
@@ -59,7 +59,6 @@ KEYS: tuple[Key, ...] = (
     Key("escape", "pause_or_cancel_startup"),
     Key("escape", "relief_omnipause", frozenset({SHIFT})),
     Key("q", "end_session", frozenset({CTRL, ALT})),
-    Key("space", "enter_omnipause"),
     Key("return", "voice_accept"),
     Key("enter", "voice_accept"),
     Key("f", "favorites_toggle"),

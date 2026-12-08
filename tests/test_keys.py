@@ -33,3 +33,8 @@ def test_standalones_one_funestra_reads_every_funestras_keys_as_its_own(name, he
 
 def test_a_key_the_table_does_not_name_means_nothing():
     assert meaning("x", ()) is None
+
+
+def test_space_means_nothing_in_either_app():
+    assert meaning("space", ()) is None
+    assert "Space" not in FUN_TIME_HOTKEYS
