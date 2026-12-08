@@ -857,6 +857,15 @@ def test_the_images_that_leaned_on_a_dropped_frame_are_news_since_the_next_keyfr
     assert {r.levelno for r in caplog.records} == {logging.INFO}
 
 
+def test_mpv_saying_the_graphics_card_went_away_is_news_since_the_funestra_builds_a_new_video_output(caplog):
+    with caplog.at_level(1, logger=mpv_engine.logger.name):
+        mpv_engine._log_mpv("error", "vo/gpu/d3d11", "Failed to create SRV: The GPU device instance has been "
+                            "suspended. Use GetDeviceRemovedReason to determine the appropriate action. (0x887a0005)\n")
+        mpv_engine._log_mpv("error", "ffmpeg/video", "h264: Failed to begin frame: 887a0006\n")
+
+    assert {r.levelno for r in caplog.records} == {logging.INFO}
+
+
 def test_mpv_giving_up_on_the_card_stays_a_warning(caplog):
     with caplog.at_level(1, logger=mpv_engine.logger.name):
         mpv_engine._log_mpv("warn", "vd", "Attempting next decoding method after failure of h264-d3d11va.\n")

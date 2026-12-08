@@ -148,7 +148,7 @@ def test_a_window_closing_calls_off_the_rebuild_and_builds_nothing_after():
     assert (later.canceled, built, later.waits) == (1, [], [FIRST_WAIT_S])
 
 
-def test_the_log_says_what_mpv_said_and_whether_each_new_output_came_up(caplog):
+def test_the_log_says_what_mpv_said_as_news_and_warns_only_of_a_new_output_that_did_not_come_up(caplog):
     outcomes = iter([False, True])
     lost, later, _clock = watching(rebuild=lambda: next(outcomes))
 
@@ -158,7 +158,7 @@ def test_the_log_says_what_mpv_said_and_whether_each_new_output_came_up(caplog):
         later.run()
 
     said = [record.getMessage() for record in caplog.records]
-    assert len(said) == 3
+    assert [record.levelno for record in caplog.records] == [logging.INFO, logging.WARNING, logging.INFO]
     assert SUSPENDED in said[0]
     assert "did not come up" in said[1]
     assert "came up" in said[2]
