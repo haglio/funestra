@@ -280,6 +280,13 @@ def _flick_trash(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
     return (_opening_the_lock_s_group(TRASH_FLICK, facts, shows),)
 
 
+def _orientation_on_its_own(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
+    if facts.hosted:
+        return ()
+    return orientation_pair(facts.funestra).buttons(
+        (facts.plays_portrait, facts.plays_landscape), remembered=False, things="items")
+
+
 def _media(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
     return media_pair(facts.funestra).buttons(facts.media, remembered=False, things="items")
 
@@ -381,6 +388,7 @@ TRANSPORT_CONTROLS: tuple[HudControl, ...] = (
     HudControl("reset", EVERY_SHOW, _reset),
     HudControl("browse_order", EVERY_SHOW, _browse_order),
     HudControl("inclusions", _KINO | _GENAU, _inclusion_buttons),
+    HudControl("orientation_on_its_own", _SLIDES, _orientation_on_its_own),
     HudControl("media", _SLIDES, _media),
     HudControl("special_collections", EVERY_SHOW, _special_collections),
     HudControl("compilation", _KINO, _compilation),
@@ -560,7 +568,9 @@ def slideshow_title(facts: HudFacts, *, loop: str = "", action_filter: str = "")
         playing_set=looping_label(loop) if loop else "", locked=facts.locked,
         order=_order_word(facts),
         favorites=facts.favorites, enhanced=facts.enhanced,
-        filters=(media_pair("").title_word(facts.media), action_filter)))
+        filters=(media_pair("").title_word(facts.media),
+                 ORIENTATION.title_word((facts.plays_portrait, facts.plays_landscape)),
+                 action_filter)))
 
 
 _ONE_OR_BOTH: tuple[Included, ...] = (BOTH, (True, False), (False, True))
@@ -583,10 +593,12 @@ def _main_titles(modes) -> set[str]:
 def _slideshow_titles() -> set[str]:
     return {
         slideshow_title(HudFacts(locked=locked, latest=latest, in_order=in_order,
-                                 favorites=favorites, media=media, enhanced=enhanced), loop=loop)
-        for loop, locked, latest, in_order, favorites, media, enhanced in product(
+                                 favorites=favorites, media=media, enhanced=enhanced,
+                                 plays_portrait=orientation[0], plays_landscape=orientation[1]),
+                        loop=loop)
+        for loop, locked, latest, in_order, favorites, media, enhanced, orientation in product(
             (OFF, SEED, ACTION), (True, False), (True, False), IN_ORDER_LABELS, (True, False),
-            _ONE_OR_BOTH, (True, False))}
+            _ONE_OR_BOTH, (True, False), _ONE_OR_BOTH)}
 
 
 def title_choices(kind: HudKind) -> tuple[str, ...]:
