@@ -8,6 +8,7 @@ from pathlib import Path
 from app_support.file_channel import CommandInbox
 
 from .genau_status import GENAU_STATUS_FILENAME
+from .osr2_beat import BeatEnd
 from .paused_flag import PausedFlag
 
 
@@ -17,7 +18,7 @@ class GenauFiles:
     paused: Path
     status: Path | None = None
     drive: Path | None = None
-    beat: Path | None = None
+    beat: BeatEnd | None = None
 
     def commands(self, logger: logging.Logger) -> list[str]:
         return self._inbox.take(logger=logger, uppercase=False)

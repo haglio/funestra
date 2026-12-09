@@ -26,12 +26,12 @@ from .flicks_on_screen import FlicksOnScreen
 from .funestra_verbs import LOCK_ON
 from .genau_controls import GenauControls, apply_runtime_command
 from .genau_files import GenauFiles
-from .genau_refresh import GenauRefreshController
+from .genau_refresh import BEAT_TOLD_BY, GenauRefreshController
 from .genau_settings import GenauSettings
 from .inclusion_pair import PROJECTION
 from .learned_motion import LearnedMotionState, load_default_model
 from .off_the_loop import AtOnce, OffTheLoop
-from .osr2_beat import the_beat_file
+from .osr2_beat import BeatEnd, beat_ports
 from .robot_hand import RobotHandState, bpm_for_speed
 from .robot_hand_beat import BeatEngine, BeatTuning
 from .robot_hand_driver import RobotHandTCodeDriver
@@ -86,6 +86,7 @@ class GenauEngine:
         self.driver.close()
         self.behind.close()
         self.controller.files.close()
+        self.controller.close()
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,7 @@ class GenauChannels:
     paused: Path
     status: Path
     drive: Path
-    beat: Path | None = field(default_factory=the_beat_file)
+    beat: dict[str, int] | None = field(default_factory=beat_ports)
 
 
 @dataclass(frozen=True)
@@ -208,7 +209,8 @@ def build_genau_engine(
         controls,
         FlicksOnScreen(loader, renderer, selection, host.notifier, host.set_loading_text),
         files=GenauFiles(Path(channels.command), Path(channels.paused), channels.status,
-                         Path(channels.drive), channels.beat),
+                         Path(channels.drive),
+                         None if channels.beat is None else BeatEnd(BEAT_TOLD_BY, ports=channels.beat)),
         tuning=BeatTuning(settings.beats_per_loop, settings.bpm_smoothing),
         tcode_sender=driver,
         logger=log,

@@ -1,25 +1,22 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import select
+import socket
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from pathlib import Path
 
-from app_support.file_channel import publish_whole, read_whole
-from app_support.haglio_settings import the_computers_haglio_folder
+from app_support.ports import GENAU_UDP
 
 from .flick_flip import HALF_A_LOOP
 from .flick_renderer import display_index_for_phase, phase_showing
 
 BEAT_TOLD_AGAIN_WITHIN_S = 1.0
-BEAT_FILE_ENV = "HAGLIO_OSR2_BEAT_FILE"
-
-
-def the_beat_file() -> Path:
-    named = os.environ.get(BEAT_FILE_ENV)
-    return Path(named) if named else the_computers_haglio_folder() / "osr2_beat.json"
+BEAT_PORTS_ENV = "HAGLIO_OSR2_BEAT_PORTS"
+ORIGENERATOR_HEARS_THE_BEAT = 50559
 
 
 @dataclass(frozen=True)
@@ -59,19 +56,6 @@ def the_phase_showing(position_ms: int, *, frame_count: int, frames_per_second: 
     return (phase + HALF_A_LOOP) % 1.0 if flipped else phase
 
 
-def publish_beat(beat: Osr2Beat, path: Path) -> bool:
-    return publish_whole(path, json.dumps(asdict(beat)))
-
-
-def heard_beat(path: Path, *, now: float) -> Osr2Beat | None:
-    try:
-        said = read_whole(path)
-    except FileNotFoundError:
-        return None
-    beat = Osr2Beat(**json.loads(said))
-    return beat if now - beat.at <= BEAT_TOLD_AGAIN_WITHIN_S else None
-
-
 _OFF_BY_MORE_THAN = 0.02
 
 
@@ -80,10 +64,75 @@ def _apart(one: float, other: float) -> float:
     return min(gap, 1.0 - gap)
 
 
-class BeatTeller:
-    def __init__(self, by: str, path: Path, *, clock: Callable[[], float] = time.time) -> None:
-        self._by, self._path, self._clock = by, path, clock
+_LOOPBACK = "127.0.0.1"
+_LARGEST_BEAT_BYTES = 4096
+_STOPPED = "stopped"
+
+
+def beat_ports() -> dict[str, int]:
+    named = os.environ.get(BEAT_PORTS_ENV)
+    if named:
+        return json.loads(named)
+    return {"genau": GENAU_UDP, "origenerator": ORIGENERATOR_HEARS_THE_BEAT}
+
+
+def _bound(port: int) -> socket.socket:
+    end = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        end.bind((_LOOPBACK, port))
+    except OSError:
+        end.close()
+        return _bound(0)
+    end.setblocking(False)
+    return end
+
+
+class BeatsHeard:
+    def __init__(self, own: str) -> None:
+        self._own = own
+        self._latest: dict[str, Osr2Beat] = {}
+
+    def told(self, beat: Osr2Beat) -> None:
+        if beat.by != self._own:
+            self._latest[beat.by] = beat
+
+    def stopped(self, by: str) -> None:
+        self._latest.pop(by, None)
+
+    def said(self, said: bytes) -> None:
+        try:
+            told = json.loads(said)
+            if told.keys() == {"by", _STOPPED}:
+                self.stopped(told["by"])
+            else:
+                self.told(Osr2Beat(**told))
+        except (ValueError, TypeError, AttributeError):
+            return
+
+    def freshest(self, now: float) -> Osr2Beat | None:
+        fresh = [beat for beat in self._latest.values()
+                 if now - beat.at <= BEAT_TOLD_AGAIN_WITHIN_S]
+        return max(fresh, key=lambda beat: beat.at, default=None)
+
+
+class BeatEnd:
+    def __init__(self, own: str, *, ports: dict[str, int] | None = None,
+                 clock: Callable[[], float] = time.time) -> None:
+        ports = beat_ports() if ports is None else ports
+        self._own, self._clock = own, clock
+        self._others = [port for name, port in ports.items() if name != own and port]
+        wanted = ports.get(own, 0)
+        self._socket = _bound(wanted)
+        self._hears = not wanted or self.port == wanted
         self._told: Osr2Beat | None = None
+        self._heard = BeatsHeard(own)
+
+    @property
+    def port(self) -> int:
+        return self._socket.getsockname()[1]
+
+    def fileno(self) -> int:
+        return self._socket.fileno()
 
     def tell(self, phase: float, *, loop_seconds: float) -> None:
         now = self._clock()
@@ -91,13 +140,35 @@ class BeatTeller:
         if (told is None or told.loop_seconds != loop_seconds
                 or now - told.at >= BEAT_TOLD_AGAIN_WITHIN_S / 2
                 or _apart(told.phase_at(now), phase) > _OFF_BY_MORE_THAN):
-            self._told = Osr2Beat(self._by, phase, now, loop_seconds)
-            publish_beat(self._told, self._path)
+            self._told = Osr2Beat(self._own, phase, now, loop_seconds)
+            self._say(asdict(self._told))
 
     def stop(self) -> None:
         if self._told is None:
             return
         self._told = None
-        heard = heard_beat(self._path, now=self._clock())
-        if heard is not None and heard.by == self._by:
-            self._path.unlink(missing_ok=True)
+        self._say({"by": self._own, _STOPPED: True})
+
+    def _say(self, what: dict) -> None:
+        said = json.dumps(what).encode("utf-8")
+        for port in self._others:
+            with contextlib.suppress(OSError):
+                self._socket.sendto(said, (_LOOPBACK, port))
+
+    def heard(self, *, now: float, waiting_up_to: float = 0.0) -> Osr2Beat | None:
+        if waiting_up_to:
+            select.select([self._socket], [], [], waiting_up_to)
+        while True:
+            try:
+                said, _sender = self._socket.recvfrom(_LARGEST_BEAT_BYTES)
+            except (BlockingIOError, ConnectionResetError):
+                break
+            if self._hears:
+                self._heard.said(said)
+        return self._heard.freshest(now)
+
+    def the_beat_driving(self, *, now: float) -> Osr2Beat | None:
+        return self._told or self.heard(now=now)
+
+    def close(self) -> None:
+        self._socket.close()

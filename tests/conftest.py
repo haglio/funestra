@@ -7,7 +7,7 @@ from app_support.haglio_settings import SETTINGS_ENV, THE_EXAMPLE
 from app_support.pcloud.library import PLAY_FROM_PCLOUD
 
 from funestra.cloud_playback import the_library
-from funestra.osr2_beat import BEAT_FILE_ENV
+from funestra.osr2_beat import BEAT_PORTS_ENV
 
 
 @pytest.fixture(autouse=True)
@@ -26,5 +26,5 @@ def every_test_plays_from_disk_whatever_the_settings_of_the_computer_it_runs_on_
 
 
 @pytest.fixture(autouse=True)
-def every_test_hears_and_tells_the_osr2_beat_in_a_file_of_its_own(monkeypatch, tmp_path):
-    monkeypatch.setenv(BEAT_FILE_ENV, str(tmp_path / "osr2_beat.json"))
+def every_test_hears_the_osr2_beat_on_a_port_of_its_own_and_tells_it_to_no_one(monkeypatch):
+    monkeypatch.setenv(BEAT_PORTS_ENV, '{"genau": 0, "origenerator": 0}')
