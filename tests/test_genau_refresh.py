@@ -24,11 +24,12 @@ from funestra.genau_refresh import SEND_THREAD, GenauRefreshController
 from funestra.genau_status import GENAU_STATUS_FILENAME, genau_status_from
 from funestra.learned_model import LearnedModel, Phrase, classify
 from funestra.learned_motion import LearnedMotionState
-from funestra.osr2_beat import Osr2Beat, heard_beat, moment_the_beat_shows, publish_beat
+from funestra.osr2_beat import Osr2Beat, moment_the_beat_shows
 from funestra.robot_hand import RobotHandState, position_fraction
 from funestra.robot_hand_beat import BeatEngine, BeatTuning
 from funestra.robot_hand_driver import RobotHandTCodeDriver
 from funestra.tcode import HANDOFF_MS
+from funestra.testing import BeatInProcess
 
 _COMMAND_DIR: Path | None = None
 
@@ -69,7 +70,7 @@ class _Files:
     command_file: Path | None = None
     status_file: Path | None = None
     drive_file: Path | None = None
-    beat_file: Path | None = None
+    beat: BeatInProcess | None = None
 
 
 def _taken(kind, choices):
@@ -87,10 +88,10 @@ def _build_controller(*, told: Osr2Beat | None = None,
     said = _taken(_Commands, choices)
     hands = _taken(_HandsOn, choices)
     files = _taken(_Files, choices)
-    beat_file = files.beat_file
+    beat = files.beat
     if told is not None:
-        beat_file = beat_file or _COMMAND_DIR / "osr2_beat.json"
-        publish_beat(told, beat_file)
+        beat = beat or BeatInProcess("genau")
+        beat.other_tells(told)
     assert not choices, choices
     loading_texts: list[str | None] = []
     command_file = files.command_file or _COMMAND_DIR / "command.txt"
@@ -127,7 +128,7 @@ def _build_controller(*, told: Osr2Beat | None = None,
         controls,
         FlicksOnScreen(loader, renderer, selection, notifier, loading_texts.append),
         files=GenauFiles(command_file, paused_file, files.status_file, files.drive_file,
-                         beat_file),
+                         beat),
         tuning=BeatTuning(beats_per_loop=4.0, bpm_smoothing=0.5),
         tcode_sender=tcode_sender,
         logger=logger,
@@ -470,9 +471,9 @@ def test_the_flick_is_held_while_the_room_is_paused():
 
 
 def _play_without_the_osr2(*, seconds: float, frames: int = 8, frames_per_second: float = 4.0,
-                           locked: bool = True, status_file: Path | None = None,
-                           beat_file: Path | None = None):
+                           locked: bool = True, status_file: Path | None = None):
     clock = [5.0]
+    beat = BeatInProcess("genau", clock=lambda: clock[0])
     rates = FlickFrameRates(read=lambda _flick: frames_per_second)
     rates.read_ahead(Path("demo.mp4"))
     tcode = FakeTCodeSender()
@@ -482,20 +483,19 @@ def _play_without_the_osr2(*, seconds: float, frames: int = 8, frames_per_second
         robot_hand=RobotHandState(playing=False, bpm=120.0), tcode_sender=tcode,
         flick_advance=FlickAdvanceState(locked=locked, interval=10), frame_rates=rates,
         command=f"{PLAY_WITHOUT_THE_OSR2} 1", status_file=status_file,
-        beat_file=beat_file, now_source=lambda: clock[0], wall_clock=lambda: clock[0])
+        beat=beat, now_source=lambda: clock[0], wall_clock=lambda: clock[0])
     for step in range(round(seconds / 0.05) + 1):
         clock[0] = 5.0 + step * 0.05
         built["controller"].refresh()
+    built["beat"] = beat
     return built
 
 
 def test_playing_without_the_osr2_genau_tells_the_beat_of_its_stroke_playing_at_its_own_speed(
         tmp_path):
-    beat_file = tmp_path / "osr2_beat.json"
+    built = _play_without_the_osr2(seconds=1.6, frames=60, frames_per_second=30.0)
 
-    _play_without_the_osr2(seconds=1.6, frames=60, frames_per_second=30.0, beat_file=beat_file)
-
-    moment = moment_the_beat_shows(heard_beat(beat_file, now=6.6), 6.6, frame_count=60,
+    moment = moment_the_beat_shows(built["beat"].last_told, 6.6, frame_count=60,
                                    frames_per_second=30.0, flipped=False)
     assert moment.position_ms == pytest.approx(1600, abs=1000 / 30)
     assert moment.speed == pytest.approx(1.0)
@@ -1293,7 +1293,7 @@ def _sending_between_passes(clock: list[float], **choices):
     hand = RobotHandState(playing=True, bpm=120.0)
     tcode = FakeTCodeSender()
     threads = _ThreadsStarted()
-    choices.setdefault("beat_file", _COMMAND_DIR / "osr2_beat.json")
+    choices.setdefault("beat", BeatInProcess("genau"))
     built = _build_controller(entry={"frames": [object() for _ in range(8)]}, robot_hand=hand,
                               tcode_sender=tcode, now_source=lambda: clock[0],
                               start_thread=threads, **choices)
@@ -1353,7 +1353,7 @@ def test_before_the_first_pass_and_while_the_osr2_runs_itself_the_send_clock_sen
     controller, tcode, _threads, _hand = _sending_between_passes(clock)
 
     controller.send_between_passes(5.01)
-    publish_beat(_OTHER_CONTROLS, controller.files.beat)
+    controller.files.beat.other_tells(_OTHER_CONTROLS)
     controller.refresh()
     controller.send_between_passes(5.03)
 
@@ -1419,24 +1419,35 @@ def test_the_status_says_when_the_flick_named_could_not_be_read_so_a_reader_stop
 
 
 def test_genau_tells_the_beat_of_its_own_osr2_controls_while_they_drive(tmp_path):
-    beat_file = tmp_path / "osr2_beat.json"
+    beat = BeatInProcess("genau")
     built = _build_controller(entry={"frames": [object() for _ in range(8)]},
                               robot_hand=RobotHandState(playing=True, bpm=120.0),
-                              beat_file=beat_file)
+                              beat=beat)
 
     built["controller"].refresh()
 
-    told = heard_beat(beat_file, now=1000.0)
+    told = beat.last_told
     assert (told.by, told.phase, told.loop_seconds) == ("genau", built["engine"].phase, 2.0)
 
 
 def test_genau_shows_the_stroke_where_the_beat_other_osr2_controls_tell_has_got_to(tmp_path):
-    beat_file = tmp_path / "osr2_beat.json"
-    publish_beat(Osr2Beat(by="origenerator", phase=0.5, at=999.75, loop_seconds=1.0), beat_file)
+    beat = BeatInProcess("genau")
+    beat.other_tells(Osr2Beat(by="origenerator", phase=0.5, at=999.75, loop_seconds=1.0))
     built = _build_controller(entry={"frames": [object() for _ in range(8)]},
-                              beat_file=beat_file)
+                              beat=beat)
 
     built["controller"].refresh()
 
     assert built["engine"].phase == 0.75
-    assert heard_beat(beat_file, now=1000.0).by == "origenerator"
+    assert beat.told == []
+
+
+def test_genau_closing_stops_telling_its_beat_and_lets_go_of_its_port():
+    beat = BeatInProcess("genau")
+    built = _build_controller(entry={"frames": [object() for _ in range(8)]},
+                              robot_hand=RobotHandState(playing=True, bpm=120.0), beat=beat)
+    built["controller"].refresh()
+
+    built["controller"].close()
+
+    assert (beat.last_told, beat.closed) == (None, True)

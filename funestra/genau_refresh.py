@@ -16,7 +16,7 @@ from .genau_files import GenauFiles
 from .genau_status import FlickOnScreen, StatusFile, build_status_text
 from .genau_visualizer import AutoMotion, GenauVisualizer
 from .hands_device import HandsDevice
-from .osr2_beat import BeatTeller, Osr2Beat, heard_beat
+from .osr2_beat import Osr2Beat
 from .robot_hand_beat import Beat, BeatTuning, advance_beat, advance_phase
 from .send_clock import SendClock
 from .tick_failures import TickFailures
@@ -66,8 +66,6 @@ class GenauRefreshController:
         self.failures = TickFailures(logger)
         self.now_source = now_source
         self._wall_clock = wall_clock
-        self._beat_teller = (None if files.beat is None
-                             else BeatTeller(BEAT_TOLD_BY, files.beat, clock=wall_clock))
         self._up: tuple[object, float | None] = (None, None)
         self._on_its_own = FlickOnItsOwn()
         self.motion = controls.hand_motion
@@ -154,17 +152,21 @@ class GenauRefreshController:
     def _beat_other_controls_tell(self, wall: float) -> Osr2Beat | None:
         if self.files.beat is None:
             return None
-        told = heard_beat(self.files.beat, now=wall)
-        return told if told is not None and told.by != BEAT_TOLD_BY else None
+        return self.files.beat.heard(now=wall)
 
     def _tell_the_beat(self, beat: Beat, now: float) -> None:
-        if self._beat_teller is None:
+        if self.files.beat is None:
             return
         if not beat.robot_hand_active:
-            self._beat_teller.stop()
+            self.files.beat.stop()
             return
         phase, loop_seconds = self._the_beat_genau_plays(now)
-        self._beat_teller.tell(phase, loop_seconds=loop_seconds)
+        self.files.beat.tell(phase, loop_seconds=loop_seconds)
+
+    def close(self) -> None:
+        if self.files.beat is not None:
+            self.files.beat.stop()
+            self.files.beat.close()
 
     def _the_beat_genau_plays(self, now: float) -> tuple[float, float]:
         frame_count = self.flicks.frame_count

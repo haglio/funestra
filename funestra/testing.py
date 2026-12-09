@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import patch
 
 from .genau_refresh import SEND_THREAD
+from .osr2_beat import BeatsHeard, Osr2Beat
 from .tcode import POSITION_MAX
 
 
@@ -348,6 +349,37 @@ class FakeNotifier:
 
     def notify_visible(self, is_visible: bool) -> None:
         self.visible.append(is_visible)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class BeatInProcess:
+    def __init__(self, own: str, clock=lambda: 1000.0) -> None:
+        self._own, self._clock = own, clock
+        self._heard = BeatsHeard(own)
+        self.told: list[Osr2Beat | None] = []
+        self.closed = False
+
+    def other_tells(self, beat: Osr2Beat) -> None:
+        self._heard.told(beat)
+
+    def heard(self, *, now: float, waiting_up_to: float = 0.0) -> Osr2Beat | None:
+        return self._heard.freshest(now)
+
+    def tell(self, phase: float, *, loop_seconds: float) -> None:
+        self.told.append(Osr2Beat(self._own, phase, self._clock(), loop_seconds))
+
+    def stop(self) -> None:
+        if self.told and self.told[-1] is not None:
+            self.told.append(None)
+
+    def the_beat_driving(self, *, now: float) -> Osr2Beat | None:
+        return self.last_told or self.heard(now=now)
+
+    @property
+    def last_told(self) -> Osr2Beat | None:
+        return self.told[-1] if self.told else None
 
     def close(self) -> None:
         self.closed = True
