@@ -167,6 +167,7 @@ _WHAT_HOLDS_A_VIDEO_STILL = ("pause", "core-idle", "paused-for-cache", "seeking"
 # mpv_event_id in mpv's client.h.
 _MPV_EVENT_START_FILE = 6
 _MPV_EVENT_FILE_LOADED = 8
+_MPV_EVENT_SEEK = 20
 _MPV_EVENT_PLAYBACK_RESTART = 21
 
 
@@ -285,6 +286,7 @@ class _MpvControl:
         self._idle = False
         self._ab_loop_is_set = False
         self._counted = dict.fromkeys(_FRAME_COUNTERS, 0)
+        self._seeking = False
 
     def _adopt(self, handle) -> None:
         self._mpv = handle
@@ -305,6 +307,7 @@ class _MpvControl:
         handle.observe_property("duration", self._note_duration)
         handle.observe_property("playlist-pos", self._note_playlist_pos)
         handle.observe_property("idle-active", self._note_idle)
+        handle.observe_property("current-ao", self._seek_again_if_the_sound_output_drops_mid_seek)
         for counter in _FRAME_COUNTERS:
             handle.observe_property(counter, self._note_a_count)
         handle.register_event_callback(self._note_a_file_starting_or_loaded)
@@ -339,9 +342,20 @@ class _MpvControl:
         if kind == _MPV_EVENT_START_FILE:
             self._between_files()
         elif kind == _MPV_EVENT_FILE_LOADED:
+            self._seeking = True
             self._read_the_length_of_the_file_just_loaded()
+        elif kind == _MPV_EVENT_SEEK:
+            self._seeking = True
         elif kind == _MPV_EVENT_PLAYBACK_RESTART:
+            self._seeking = False
             self._say_how_long_the_item_took_to_show()
+
+    # mpv's reload_audio_output (a Windows default sound device change) throws the decoded sound
+    # away and asks for a seek to refill it only once the sound already plays, so mid-seek it
+    # leaves the seek waiting on sound that never comes: the video stands still for good.
+    def _seek_again_if_the_sound_output_drops_mid_seek(self, _name: str, value) -> None:
+        if value is None and self._seeking:
+            self._ask("seek", "0", "relative+exact")
 
     def _say_how_long_the_item_took_to_show(self) -> None:
         asked, self._asked_to_show = self._asked_to_show, None
@@ -351,6 +365,7 @@ class _MpvControl:
 
     def _between_files(self) -> None:
         self._position_s = self._duration_s = 0.0
+        self._seeking = False
 
     @mpv_call()
     def _read_the_length_of_the_file_just_loaded(self) -> None:
