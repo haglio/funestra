@@ -34,6 +34,7 @@ from .funestra_verbs import (
     SEEK_BACK,
     SEEK_FWD,
     SET_FILL_HEIGHT,
+    SET_FUNSCRIPTS_ON,
     SET_MAX_INTENSITY,
     SET_PACE,
     SET_SPEED,
@@ -205,6 +206,11 @@ def _set_tcode_enabled(controls: FunestraControls, value: str) -> bool:
     return True
 
 
+def _set_funscripts_on(controls: FunestraControls, value: str) -> bool:
+    controls.playback.set_funscripts_on(value.strip() != "0")
+    return True
+
+
 def _set_fill_height(controls: FunestraControls, value: str) -> bool:
     controls.fill_height(value.strip() != "0")
     return True
@@ -331,6 +337,7 @@ CONTROLS: tuple[Control, ...] = (
     Control(
         name="device",
         verbs=(Verb(SET_TCODE_ENABLED, _set_tcode_enabled, takes_a_value=True),
+               Verb(SET_FUNSCRIPTS_ON, _set_funscripts_on, takes_a_value=True),
                Verb(SET_MAX_INTENSITY, _set_max_intensity, takes_a_value=True)),
     ),
     Control(

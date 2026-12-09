@@ -673,6 +673,27 @@ class TestTheOsr2:
 
         assert len(tcode.updates) + tcode.parks > drove
 
+    def test_with_funscripts_off_its_clip_keeps_its_funscript_and_plays_without_it(self, tmp_path):
+        playback, engine, tcode = _driving(tmp_path)
+        playback.set_tcode_enabled(True)
+        playback.set_funscripts_on(False)
+        engine.position_ms = 1500
+
+        playback.advance()
+
+        assert playback.has_funscript is True
+        assert playback.funscript_as_played is None
+        assert playback.funscripts_on is False
+        assert tcode.updates == []
+
+    def test_funscripts_come_back_on_when_told(self, tmp_path):
+        playback, _engine, _tcode = _driving(tmp_path)
+        playback.set_funscripts_on(False)
+
+        playback.set_funscripts_on(True)
+
+        assert playback.funscript_as_played is not None
+
     def test_it_says_whether_its_clip_is_scripted_and_resting_where_it_is(self, tmp_path):
         playback, engine, _tcode = _driving(tmp_path, scripted=(1,))
 

@@ -77,6 +77,7 @@ class TestStatusFields:
             speed = 1.0
             has_funscript = False
             funscript_resting = False
+            funscripts_on = True
             portrait = None
             loads = 0
             asked_load = 0
@@ -86,7 +87,7 @@ class TestStatusFields:
         assert list(status_fields(Stub(), None)) == [
             "video", "position_ms", "duration_ms", "paused", "locked",
             "speed", "image", "read_at", "showing", "playlist_length",
-            "has_funscript", "funscript_resting", "handoff_touch_ms", "portrait",
+            "has_funscript", "funscript_resting", "funscripts_on", "handoff_touch_ms", "portrait",
             "loads", "asked_load", "asked_step", "idle",
         ]
 
@@ -110,6 +111,9 @@ class TestStatusFields:
         assert fields["has_funscript"] == "1"
         assert fields["funscript_resting"] == ("1" if playback.funscript_resting else "0")
         assert fields["handoff_touch_ms"] == "1234"
+        assert fields["funscripts_on"] == "1"
+        playback.set_funscripts_on(False)
+        assert status_fields(playback, None)["funscripts_on"] == "0"
         assert status_fields(playback, None)["handoff_touch_ms"] == ""
 
     def test_the_rate_it_plays_at_is_published(self, tmp_path):
