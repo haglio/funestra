@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import subprocess
-import time
 from pathlib import Path
 from unittest.mock import patch
 
-from app_support import state_files
+from app_support import broker_state, state_files
+from app_support.broker_state import BrokerState
+from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from app_support.process_identity import ProcessNamer
 
 from funestra import broker
@@ -32,8 +34,9 @@ def _a_broker_checkout(checkout: Path, **published: str | None) -> Path:
     return launcher
 
 
-def _stamped(path: Path, age: float, *, now: float = 1000.0) -> None:
-    path.write_text(str(now - age), encoding="utf-8")
+def _a_running_broker_in(state: Path) -> None:
+    broker_state.publish(state / state_files.BROKER_STATE,
+                         BrokerState(pid=os.getpid(), mode=Osr2Mode.OFF, trouble=None, connected=True))
 
 
 class TestNoAppImportsTheBroker:
@@ -101,23 +104,20 @@ class TestReadingTheContract:
 
 
 class TestWhetherItIsRunning:
-    def test_its_heartbeat_counts_as_fresh_up_to_three_seconds_old_six_of_the_half_second_beats_the_broker_writes(self, tmp_path):
-        _stamped(tmp_path / state_files.BROKER_HEARTBEAT, 3.0)
-        assert broker.is_running(tmp_path, now=1000.0)
+    def test_a_broker_that_says_it_holds_its_port_is_running(self, tmp_path):
+        _a_running_broker_in(tmp_path)
 
-        _stamped(tmp_path / state_files.BROKER_HEARTBEAT, 3.1)
-        assert not broker.is_running(tmp_path, now=1000.0)
+        assert broker.is_running(tmp_path)
 
-    def test_a_heartbeat_never_written_or_not_a_number_is_not_running(self, tmp_path):
-        assert not broker.is_running(tmp_path, now=1000.0)
-
-        (tmp_path / state_files.BROKER_HEARTBEAT).write_text("not a timestamp", encoding="utf-8")
-        assert not broker.is_running(tmp_path, now=1000.0)
+    def test_no_word_from_a_broker_is_not_running(self, tmp_path):
+        assert not broker.is_running(tmp_path)
 
     def test_a_broker_looking_for_an_unplugged_osr2_is_running(self, tmp_path):
-        _stamped(tmp_path / state_files.OSR2_NOT_FOUND, 1.0)
+        broker_state.publish(tmp_path / state_files.BROKER_STATE,
+                             BrokerState(pid=os.getpid(), mode=Osr2Mode.OFF, trouble=Osr2Trouble.NOT_FOUND,
+                                         connected=False))
 
-        assert broker.is_running(tmp_path, now=1000.0)
+        assert broker.is_running(tmp_path)
 
 
 class TestStarting:
@@ -173,7 +173,7 @@ class TestThePress:
         launcher = _a_broker_checkout(tmp_path / "checkout")
         state = tmp_path / "state"
         state.mkdir()
-        _stamped(state / state_files.BROKER_HEARTBEAT, 0.0, now=time.time())
+        _a_running_broker_in(state)
 
         with patch("funestra.broker.subprocess.Popen") as popen:
             broker.press(state, launcher)
