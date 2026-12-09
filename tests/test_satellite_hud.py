@@ -249,13 +249,6 @@ def test_the_column_stays_under_the_corner_off_the_seed_row():
         assert actions[0][0] == 100
 
 
-def test_the_column_stays_under_the_clip_a_loop_down_it_began_on():
-    _corner, seeds, actions, _column = place_rects(origin=(100, 50), place=(30, 54), seeds=2, actions=2,
-                                         playing=("action", 1), column_under=("seed", 0))
-
-    assert [x for x, _y, _w, _h in actions] == [seeds[0][0]] * 2
-
-
 def test_a_playing_seed_that_was_not_drawn_leaves_the_column_on_the_corner():
     _corner, _seeds, actions, _column = place_rects(origin=(100, 50), place=(30, 54), seeds=1, actions=1,
                                           playing=("seed", 5))
@@ -668,7 +661,7 @@ class TestThePublishedHudIsWrittenWhereItIsRead:
                    HudCell(path="C:/v/s2.mp4")),
             actions=(HudCell(path="C:/v/a1.mp4", thumb="C:/t/a1.jpg", label="gamma"),),
             current_action="alpha", filter_query="alpha", active_loop="seed",
-            seed_count=7, action_count=3, playing=("action", 0), column_under=("seed", 1),
+            seed_count=7, action_count=3, playing=("seed", 1),
             item_note="Enhance 1 — 1 of 2 · Enhancing…", paused=True,
             rows=((Button("origenerator_activate", "Origenerator", "Shows", width=0),
                    Button("landscape_minimize", MINIMIZE_ICON, "Park", group_break=True)),

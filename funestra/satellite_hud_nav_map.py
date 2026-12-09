@@ -29,40 +29,27 @@ def count_lines(model: HudModel) -> tuple[str, ...]:
     return (f"Seeds: {model.seed_count}", f"Actions: {model.action_count}")
 
 
-def _row_place(cell) -> int:
-    bucket, index = cell
-    return index + 1 if bucket == "seed" else 0
-
-
-def _cell_at(place: int) -> tuple[str, int]:
-    return ("corner", 0) if place <= 0 else ("seed", place - 1)
-
-
 def narrowed_to_window(model: HudModel) -> tuple[HudModel, NavMapWindow | None, NavMapWindow | None]:
     if model.corner is None:
         return model, None, None
     bucket, index = model.playing
     seed_strip = [model.corner, *model.seeds]
     action_strip = [model.corner, *model.actions]
-    hangs_under = model.column_under if bucket == "action" else None
-    seed_at = _row_place(hangs_under or model.playing)
+    seed_at = index + 1 if bucket == "seed" else 0
     action_at = index + 1 if bucket == "action" else 0
     seed_win = nav_map_window(len(seed_strip), seed_at)
     action_win = nav_map_window(len(action_strip), action_at)
-    seeds = tuple(seed_strip[seed_win.start + 1:seed_win.start + seed_win.count])
-    actions = tuple(action_strip[action_win.start + 1:action_win.start + action_win.count])
-    if hangs_under is not None:
-        lit = action_at - action_win.start
-        narrowed = replace(model, corner=seed_strip[seed_win.start], seeds=seeds, actions=actions,
-                           playing=("action", lit - 1) if lit > 0 else _cell_at(seed_at - seed_win.start),
-                           column_under=_cell_at(seed_at - seed_win.start))
-        return narrowed, seed_win, action_win
     window = action_win if bucket == "action" else seed_win
     strip = action_strip if bucket == "action" else seed_strip
     corner = strip[window.start]
     lit = (action_at if bucket == "action" else seed_at) - window.start
-    narrowed = replace(model, corner=corner, seeds=seeds, actions=actions,
-                       playing=_cell_at(lit) if lit <= 0 else (bucket, lit - 1))
+    narrowed = replace(
+        model,
+        corner=corner,
+        seeds=tuple(seed_strip[seed_win.start + 1:seed_win.start + seed_win.count]),
+        actions=tuple(action_strip[action_win.start + 1:action_win.start + action_win.count]),
+        playing=("corner", 0) if lit <= 0 else (bucket, lit - 1),
+    )
     if bucket == "action":
         narrowed = replace(narrowed, current_action=corner.label or model.current_action)
     return narrowed, seed_win, action_win
