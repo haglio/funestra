@@ -881,6 +881,8 @@ SLIDESHOW_THE_ROW = [
     "prev", "nudge_prev", "nudge_next", "next", "trash", "lock", "funscript_jump",
     "reset", "shuffle", "latest", "media_videos", "media_images", "enhanced", "favorites",
     "cycle_version"]
+_ITS_OWN_SHAPES = ["orientation_landscape", "orientation_portrait"]
+SLIDESHOW_ON_ITS_OWN_ROW = [*SLIDESHOW_THE_ROW[:10], *_ITS_OWN_SHAPES, *SLIDESHOW_THE_ROW[10:]]
 
 
 def _slideshow_rows(funestra: str = "portrait", *, favorites_filter: bool = False,
@@ -1032,7 +1034,7 @@ def test_a_slideshow_on_its_own_puts_the_transport_and_minimize_on_a_top_row_of_
     top, second = hud_rows(HudKind.SLIDESHOW, HudFacts(funestra="portrait", crowned=True, latest=False))
 
     assert _names(top) == [*SLIDESHOW_THE_ROW[:7], "minimize"]
-    assert _names(second) == SLIDESHOW_THE_ROW[7:]
+    assert _names(second) == SLIDESHOW_ON_ITS_OWN_ROW[7:]
 
 
 def test_a_slideshow_on_its_own_has_no_kino_or_genau_buttons_as_a_satellite_has_none():
@@ -1361,3 +1363,18 @@ def test_the_order_a_slideshow_plays_in_crosses_a_file_whole():
     facts = HudFacts(latest=True, in_order=OLDEST_LABEL)
 
     assert facts_from_raw(facts_raw(facts)).in_order == OLDEST_LABEL
+
+
+def test_a_slideshow_on_its_own_includes_portrait_and_landscape_where_kino_and_genau_do():
+    alone = _by_name(hosted=False, plays_portrait=False)
+
+    assert _names(_button_row(hosted=False)) == SLIDESHOW_ON_ITS_OWN_ROW[7:]
+    assert [alone[name].lit for name in ("orientation_both", "orientation_none")] == [False, True]
+    assert alone["orientation_both"].group_break
+
+
+def test_a_slideshow_on_its_own_says_the_one_shape_it_plays_in_its_title():
+    facts = HudFacts(funestra="portrait", locked=False, latest=True, plays_landscape=False)
+
+    assert slideshow_title(facts) == "Unlocked · Latest · Portrait"
+    assert slideshow_title(facts) in title_choices(HudKind.SLIDESHOW)
