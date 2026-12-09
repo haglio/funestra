@@ -24,6 +24,7 @@ class Button:
     hold: bool = False
     dim: bool = False
     favorite: bool = False
+    green: bool = False
     enhanced: bool = False
     danger: bool = False
     remembered: bool = False
