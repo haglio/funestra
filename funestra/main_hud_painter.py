@@ -20,7 +20,7 @@ from .hud import (
     text_width,
     to_bgra,
 )
-from .hud_button import reading_its_host_value
+from .hud_button import FIT_THE_WORD, reading_its_host_value
 from .hud_controls import PLAYBACK_SPEED
 from .hud_corners import HudAnchor
 from .hud_osr2 import HEIGHT as _OSR2_H
@@ -96,7 +96,7 @@ def x_in(slot: Slot, hud_width: int, extent: int) -> int:
 
 
 def filled(button: Button, main_hud: MainHud, word_font: ImageFont.FreeTypeFont) -> Button:
-    if button.command:
+    if button.command and button.width != FIT_THE_WORD:
         return button
     read = reading_its_host_value(button, {
         PLAYBACK_SPEED: format_rate(main_hud.main_hud_model.playback_speed),

@@ -87,10 +87,22 @@ ROBOT_HAND_OFF_SAYS = ("Robot Hand off: the OSR2 stays parked wherever there is 
                        "and for the whole of a video with no funscript")
 
 
-def aim_row(*, learned: bool, shape: str, control: str, off: bool) -> tuple[Button, ...]:
+FUNSCRIPTS_ON_OFF = "funscripts_on_off"
+_FUNSCRIPTS_SAY = {
+    True: "FunScripts on: a video's funscript drives the OSR2 wherever it has action, "
+          "and the Robot Hand drives the rest. Press to turn funscripts off",
+    False: "FunScripts off: the Robot Hand drives the OSR2 through every video, "
+           "funscript or not. Press to turn funscripts on",
+}
+
+
+def aim_row(*, learned: bool, shape: str, control: str, off: bool,
+            funscripts: bool) -> tuple[Button, ...]:
     waveform = not (learned or off)
     return (
         *_osr2_switch(control),
+        Button(FUNSCRIPTS_ON_OFF, "FunScript", _FUNSCRIPTS_SAY[funscripts], width=FIT_THE_WORD,
+               lit=funscripts, green=True, group_break=True),
         Button(HUMAN_INSPIRED_ON, shared_icon("human"),
                "Human inspired: motion drawn from real hand-made scripts, not a waveform",
                lit=learned and not off, group_break=True),

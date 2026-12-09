@@ -939,10 +939,26 @@ class TestNothingDriving:
         painter = Osr2PartPainter()
         painter.rgba(MainHud(main_hud_model=MainHudModel(
             main_mode=MainMode.GENAU, osr2=Osr2State.ROBOT_HAND,
-            osr2_rows=(aim_row(learned=False, shape="sine", control=OSR2_DRIVING, off=False),))))
+            osr2_rows=(aim_row(learned=False, shape="sine", control=OSR2_DRIVING, off=False,
+                               funscripts=True),))))
         label = next(rect for rect, button in painter.buttons if button.icon == "OSR2 control")
 
         assert label[2] > text_width(load_font(8), "OSR2 control")
+
+    @pytest.mark.parametrize(("on", "lit_green"), [(True, True), (False, False)])
+    def test_the_funscript_button_fits_its_word_and_lights_green_only_while_funscripts_are_on(
+            self, on, lit_green):
+        painter = Osr2PartPainter()
+        rgb = _rgb(painter.bgra(MainHud(main_hud_model=MainHudModel(
+            main_mode=MainMode.KINO, osr2=Osr2State.FUNSCRIPT,
+            osr2_rows=(aim_row(learned=False, shape="sine", control=OSR2_DRIVING, off=False,
+                               funscripts=on),)))))
+        bx, by, bw, bh = next(rect for rect, button in painter.buttons if button.icon == "FunScript")
+        shades, counts = np.unique(rgb[by:by + bh, bx:bx + bw].reshape(-1, 3), axis=0,
+                                   return_counts=True)
+
+        assert bw > text_width(load_font(8), "FunScript")
+        assert (tuple(int(v) for v in shades[counts.argmax()]) == GREEN) is lit_green
 
     def test_it_moves_again_the_moment_something_is_driving(self):
         painter = Osr2PartPainter()
