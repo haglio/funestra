@@ -35,6 +35,7 @@ from funestra.funestra_verbs import (
     SEEK_BACK,
     SEEK_FWD,
     SET_FILL_HEIGHT,
+    SET_FUNSCRIPTS_ON,
     SET_MAX_INTENSITY,
     SET_PACE,
     SET_SPEED,
@@ -370,6 +371,16 @@ class TestApplyCommand:
 
         assert len(tcode.updates) == 1
 
+    def test_the_room_turns_funscripts_off_and_on(self, tmp_path):
+        playback, _engine = make_playback(
+            tmp_path, funscripts={0: _one_stroke(tmp_path / "v0.funscript")})
+        controls = FunestraControls(playback, reload_playlist=_never_reloads)
+
+        assert apply_command(f"{SET_FUNSCRIPTS_ON} 0", controls) is True
+        assert playback.funscripts_on is False
+        assert apply_command(f"{SET_FUNSCRIPTS_ON} 1", controls) is True
+        assert playback.funscripts_on is True
+
     def test_the_room_holds_its_script_under_the_max_intensity(self, tmp_path):
         tcode = FakeTCode()
         playback, _engine = make_playback(
@@ -501,7 +512,7 @@ def test_every_verb_a_funestra_answers_is_spelled_in_the_familys_vocabulary():
         NEXT, PREV, LOCK_ON, LOCK_OFF, TOGGLE_LOCK, HOLD_ON, HOLD_OFF, TRASH, LET_GO, NEXT_VERSION, PREV_VERSION, FORGET_VERSIONS,
         SEEK_FWD, SEEK_BACK, SCRUB_TO, SCRUB_DONE, SPEED_UP, SPEED_DOWN, SET_SPEED, PLAY_FILE, PLAY_NEXT,
         RELOAD_PLAYLIST, SET_PACE, HOLD_IMAGE, NEXT_FIX, PREV_FIX, SHOW_FRAME, CLEAR_FRAME, QUIT,
-        SET_TCODE_ENABLED, SET_FILL_HEIGHT,
+        SET_TCODE_ENABLED, SET_FUNSCRIPTS_ON, SET_FILL_HEIGHT,
         SET_MAX_INTENSITY, SET_VOLUME, SHOW,
         JUMP_TO_FUNSCRIPT, NEXT_FUNSCRIPTED,
     }

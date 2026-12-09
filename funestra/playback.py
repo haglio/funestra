@@ -53,6 +53,7 @@ class Playback:
         self._switching_versions = False
         self._mark: int | None = None
         self._ab_loop: tuple[int, int] | None = None
+        self._funscripts_on = True
         if setup.locked:
             engine.set_loop_file(True)
         self.load(0)
@@ -108,9 +109,16 @@ class Playback:
         return self._rides.funscript(self.showing, self.current_video)
 
     @property
+    def funscripts_on(self) -> bool:
+        return self._funscripts_on
+
+    def set_funscripts_on(self, on: bool) -> None:
+        self._funscripts_on = on
+
+    @property
     def funscript_as_played(self) -> Funscript | None:
         script = self.current_funscript
-        if script is None:
+        if script is None or not self._funscripts_on:
             return None
         if self._ab_loop is not None:
             return script.looped(*self._ab_loop)
