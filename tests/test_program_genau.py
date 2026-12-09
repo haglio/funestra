@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from app_support.black_margins import ShownPart
+from app_support.file_channel import append_command
 
 from funestra.flick_list import RELOAD_FLICKS
 from funestra.flick_overlay import BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID
@@ -71,7 +72,8 @@ class Standalone:
         return {"hud": hud, "dashboard_cmd": tmp_path / "asks.txt"}
 
     def send(self, *lines: str) -> None:
-        self.command.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+        for line in lines:
+            append_command(self.command, line)
         self.funestra.tick(viewport=VIEWPORT)
         self.funestra.tick(viewport=VIEWPORT)
 
