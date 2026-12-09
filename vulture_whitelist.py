@@ -10,3 +10,7 @@ _.redirect_request  # tools/harvest_eroscripts.py: urllib asks a redirect handle
 _.ab_loop_a  # mpv_engine: python-mpv sets mpv's ab-loop-a property on assignment
 _.ab_loop_b  # mpv_engine: python-mpv sets mpv's ab-loop-b property on assignment
 _.vo  # mpv_engine: python-mpv sets mpv's vo option on assignment, which builds a new video output
+
+
+# --- called by the other apps' tests, which this scan does not read ---
+_.other_shows  # testing.BeatInProcess: Origenerator's tests play Genau telling what it shows

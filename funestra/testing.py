@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import patch
 
 from .genau_refresh import SEND_THREAD
+from .osr2_beat import BeatsHeard, FlickShowing, Osr2Beat
 from .osr2_beat import BeatsHeard, Osr2Beat
 from .tcode import POSITION_MAX
 
@@ -359,13 +360,28 @@ class BeatInProcess:
         self._own, self._clock = own, clock
         self._heard = BeatsHeard(own)
         self.told: list[Osr2Beat | None] = []
+        self.shown: list[FlickShowing | None] = []
+        self._showing_heard: FlickShowing | None = None
         self.closed = False
 
     def other_tells(self, beat: Osr2Beat) -> None:
         self._heard.told(beat)
 
+    def other_shows(self, showing: FlickShowing | None) -> None:
+        self._showing_heard = showing
+
     def heard(self, *, now: float, waiting_up_to: float = 0.0) -> Osr2Beat | None:
         return self._heard.freshest(now)
+
+    def flick_showing(self, *, now: float, waiting_up_to: float = 0.0) -> FlickShowing | None:
+        return self._showing_heard
+
+    def show(self, showing: FlickShowing | None) -> None:
+        self.shown.append(showing)
+
+    @property
+    def last_shown(self) -> FlickShowing | None:
+        return self.shown[-1] if self.shown else None
 
     def tell(self, phase: float, *, loop_seconds: float) -> None:
         self.told.append(Osr2Beat(self._own, phase, self._clock(), loop_seconds))

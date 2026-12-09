@@ -38,8 +38,12 @@ So the beat Origenerator alone sent Genau is gone: `broker_feed` (`BrokerFeed`,
 `BeatSender`, `UdpListener`), `GenauSettings.udp_host`, `udp_port` and
 `sync_strength`, `GenauLaunch.beat_port`, and the sync pulse of
 `robot_hand_beat`. `GenauStatus.moment` and `FlickMoment`'s place in
-`genau_status` went with the beat too: Genau's status tells the flick's
-`frame_count` and `frames_per_second` in its place.
+`genau_status` went with the beat too. Genau sends the flick on its main
+screen the same way, as a `FlickShowing` (the flick, its frame count, its
+frames a second and whether it is flipped), sent again each second and on any
+change, heard for three seconds, and `None` once it shows none or closes;
+`BeatEnd.show` sends it and `BeatEnd.flick_showing` hears it, so no app reads
+Genau's status file on a timer to learn what it shows.
 
 ## 2026-12-06 — The old names other repos spoke are gone
 

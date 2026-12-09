@@ -16,7 +16,7 @@ from .genau_files import GenauFiles
 from .genau_status import FlickOnScreen, StatusFile, build_status_text
 from .genau_visualizer import AutoMotion, GenauVisualizer
 from .hands_device import HandsDevice
-from .osr2_beat import Osr2Beat
+from .osr2_beat import FlickShowing, Osr2Beat
 from .robot_hand_beat import Beat, BeatTuning, advance_beat, advance_phase
 from .send_clock import SendClock
 from .tick_failures import TickFailures
@@ -166,6 +166,7 @@ class GenauRefreshController:
     def close(self) -> None:
         if self.files.beat is not None:
             self.files.beat.stop()
+            self.files.beat.show(None)
             self.files.beat.close()
 
     def _the_beat_genau_plays(self, now: float) -> tuple[float, float]:
@@ -256,8 +257,7 @@ class GenauRefreshController:
         return self._up[1]
 
     def _publish_status(self, now: float) -> None:
-        path = self.flicks.path
-        frame_count = 0 if self._over_a_video else self.flicks.frame_count
+        self._send_what_it_shows()
         self._status.write(build_status_text(
             self.controls.robot_hand,
             learned=self.controls.learned_motion_state,
@@ -265,11 +265,21 @@ class GenauRefreshController:
             on_screen=FlickOnScreen(
                 self.flicks.path, self.controls.flick_flip.on, self.flicks.portrait,
                 self._went_up_at(now), whole=bool(self.flicks.frame_count),
-                unreadable=self.flicks.unreadable, coming=self.flicks.coming,
-                frame_count=frame_count,
-                frames_per_second=(self.controls.flick_frame_rates.of(path)
-                                   if frame_count else 0.0)),
+                unreadable=self.flicks.unreadable, coming=self.flicks.coming),
         ))
+
+    def _send_what_it_shows(self) -> None:
+        if self.files.beat is not None:
+            self.files.beat.show(self._stroke_showing())
+
+    def _stroke_showing(self) -> FlickShowing | None:
+        path, frame_count = self.flicks.path, self.flicks.frame_count
+        if path is None or not frame_count or self._over_a_video:
+            return None
+        frames_per_second = self.controls.flick_frame_rates.of(path)
+        if not frames_per_second:
+            return None
+        return FlickShowing(str(path), frame_count, frames_per_second, self.controls.flick_flip.on)
 
     def seek_the_time_on_screen(self, seconds: float) -> None:
         if self.controls.flick_advance_state is not None:

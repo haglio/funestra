@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from app_support.file_channel import read_key_values
 from app_support.osr2_hold import HOLD_MOVE_MS, PARK, RETRACT
 from genau_fakes import FakeLoader, FakeNotifier, FakeRenderer, FakeSelection, FakeTCodeSender
 
@@ -21,7 +20,7 @@ from funestra.funestra_verbs import SCRUB_DONE, scrub_to
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, GenauControls
 from funestra.genau_files import GenauFiles
 from funestra.genau_refresh import SEND_THREAD, GenauRefreshController
-from funestra.genau_status import GENAU_STATUS_FILENAME, genau_status_from
+from funestra.genau_status import GENAU_STATUS_FILENAME
 from funestra.learned_model import LearnedModel, Phrase, classify
 from funestra.learned_motion import LearnedMotionState
 from funestra.osr2_beat import Osr2Beat, moment_the_beat_shows
@@ -643,15 +642,14 @@ def test_the_flick_is_heard_only_while_it_has_the_main_screen(hud_on, heard):
 
 
 @pytest.mark.parametrize(("hud_on", "told"), [(True, False), (False, True)])
-def test_the_frames_of_the_flick_are_told_only_while_it_has_the_main_screen(
-        tmp_path, hud_on, told):
-    status_file = tmp_path / GENAU_STATUS_FILENAME
+def test_the_stroke_is_sent_as_shown_only_while_it_has_the_main_screen(hud_on, told):
+    beat = BeatInProcess("genau")
     built = _build_controller(entry={"frames": [object() for _ in range(8)]},
-                              current_frame_index=3, hud=Flag(on=hud_on), status_file=status_file)
+                              current_frame_index=3, hud=Flag(on=hud_on), beat=beat)
 
     built["controller"].refresh()
 
-    assert bool(genau_status_from(read_key_values(status_file)).frame_count) is told
+    assert (beat.last_shown is not None) is told
 
 
 def test_no_flick_read_ahead_is_adopted_drawn_or_fetched_while_a_video_has_the_main_screen():
@@ -1451,3 +1449,19 @@ def test_genau_closing_stops_telling_its_beat_and_lets_go_of_its_port():
     built["controller"].close()
 
     assert (beat.last_told, beat.closed) == (None, True)
+
+
+def test_genau_sends_the_stroke_it_shows_to_the_apps_that_follow_it():
+    built = _play_without_the_osr2(seconds=0.2, frames=60, frames_per_second=30.0)
+
+    shown = built["beat"].last_shown
+    assert (Path(shown.flick).name, shown.frame_count, shown.frames_per_second, shown.flipped) == (
+        "demo.mp4", 60, 30.0, False)
+
+
+def test_genau_closing_says_it_shows_no_stroke_any_more():
+    built = _play_without_the_osr2(seconds=0.2)
+
+    built["controller"].close()
+
+    assert (built["beat"].shown[0] is not None, built["beat"].last_shown) == (True, None)

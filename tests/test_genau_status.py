@@ -258,17 +258,6 @@ def test_nothing_written_yet_reads_as_genau_as_it_opens():
         True, "", FlickAdvanceState().interval)
 
 
-def test_what_genau_writes_reads_back_as_the_frames_of_the_stroke_on_its_main_screen():
-    heard = _read_back(build_status_text(
-        RobotHandState(), on_screen=FlickOnScreen(frame_count=60, frames_per_second=30.0)))
-
-    assert (heard.frame_count, heard.frames_per_second) == (60, 30.0)
-
-
-def test_a_genau_with_no_stroke_on_its_main_screen_tells_no_frames():
-    assert _read_back(build_status_text(RobotHandState())).frame_count == 0
-
-
 def test_the_flick_coming_next_crosses_the_status_file():
     text = build_status_text(RobotHandState(), on_screen=FlickOnScreen(coming=Path("next.mp4")))
 
