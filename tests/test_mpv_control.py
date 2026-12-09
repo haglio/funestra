@@ -2129,3 +2129,53 @@ def test_how_long_an_item_took_to_show_after_it_was_asked_for_is_written_down_on
 
     assert [record.getMessage() for record in caplog.records] == [
         "A .png file showed 250 ms after it was asked for"]
+
+
+def _an_opened_file(mpv: FakeMpv) -> Control:
+    control = Control(mpv)
+    control.load(Path("made-up-one.mp4"), start_ms=127_850.0)
+    mpv.send(mpv_engine._MPV_EVENT_START_FILE)
+    mpv.send(mpv_engine._MPV_EVENT_FILE_LOADED)
+    mpv.report("current-ao", "wasapi")
+    mpv.calls.clear()
+    return control
+
+
+def test_a_sound_output_reloaded_while_the_opening_seek_runs_has_the_seek_asked_again():
+    mpv = FakeMpv()
+    _an_opened_file(mpv)
+
+    mpv.report("current-ao", None)
+
+    assert mpv.calls == [("command", "seek", "0", "relative+exact")]
+
+
+def test_a_sound_output_reloaded_while_the_video_plays_is_left_to_mpv():
+    mpv = FakeMpv()
+    _an_opened_file(mpv)
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
+
+    mpv.report("current-ao", None)
+
+    assert mpv.calls == []
+
+
+def test_a_sound_output_reloaded_while_a_later_seek_runs_has_that_seek_asked_again():
+    mpv = FakeMpv()
+    _an_opened_file(mpv)
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
+    mpv.send(mpv_engine._MPV_EVENT_SEEK)
+
+    mpv.report("current-ao", None)
+
+    assert mpv.calls == [("command", "seek", "0", "relative+exact")]
+
+
+def test_a_sound_output_closed_between_files_asks_for_no_seek():
+    mpv = FakeMpv()
+    _an_opened_file(mpv)
+    mpv.send(mpv_engine._MPV_EVENT_START_FILE)
+
+    mpv.report("current-ao", None)
+
+    assert mpv.calls == []
