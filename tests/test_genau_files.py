@@ -34,3 +34,17 @@ def test_with_no_status_file_named_the_status_goes_beside_the_command_file(tmp_p
 
     assert unnamed.status_file == tmp_path / GENAU_STATUS_FILENAME
     assert named.status_file == tmp_path / "elsewhere.txt"
+
+
+def test_genau_leaves_its_command_file_alone_until_a_command_is_sent(tmp_path):
+    files = GenauFiles(tmp_path / "genau_cmd.txt", tmp_path / "genau_paused.txt")
+    try:
+        files.commands(LOG)
+        files.command.write_text("NEXT\n", encoding="utf-8")
+        assert files.commands(LOG) == []
+
+        append_command(files.command, "PREV")
+
+        assert files.commands(LOG) == ["NEXT", "PREV"]
+    finally:
+        files.close()

@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
-from .file_channel import consume_command_file
+from app_support.file_channel import CommandInbox
+
 from .genau_status import GENAU_STATUS_FILENAME
 from .paused_flag import PausedFlag
 
@@ -18,7 +19,15 @@ class GenauFiles:
     drive: Path | None = None
 
     def commands(self, logger: logging.Logger) -> list[str]:
-        return consume_command_file(self.command, logger=logger, uppercase=False)
+        return self._inbox.take(logger=logger, uppercase=False)
+
+    def close(self) -> None:
+        if "_inbox" in self.__dict__:
+            self._inbox.close()
+
+    @cached_property
+    def _inbox(self) -> CommandInbox:
+        return CommandInbox(self.command)
 
     def room_is_paused(self) -> bool:
         return self._paused_flag.read()

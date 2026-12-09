@@ -86,6 +86,7 @@ class GenauEngine:
     def close(self) -> None:
         self.driver.close()
         self.behind.close()
+        self.controller.files.close()
 
 
 @dataclass(frozen=True)

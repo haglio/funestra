@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from app_support import haglio_settings
+from app_support.file_channel import append_command
 
 from funestra import genau_engine
 from funestra.flick_folder import move_to_trash, scan_flicks
@@ -206,7 +207,7 @@ class World:
         )
 
     def send(self, line: str) -> None:
-        self.channels.command.write_text(line + "\n", encoding="utf-8")
+        append_command(self.channels.command, line)
         self.genau.tick()
         self.genau.tick()
 

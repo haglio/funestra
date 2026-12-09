@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from app_support.file_channel import append_command
 from app_support.osr2_slot import Osr2Slot
 from app_support.threading_utils import start_daemon_thread
 from funestra_fakes import WorkerTheTestRuns, stamped_long_ago
@@ -393,7 +394,7 @@ def test_a_new_video_is_in_the_status_file_on_the_pass_it_loads_however_soon(tmp
     funestra = Funestra(FakeEngine(), FunestraSetup(
         channels=channels, playlist=read_playlist(channels.playlist), clock=lambda: 100.0))
     funestra.tick(viewport=WINDOW)
-    (tmp_path / "cmd.txt").write_text("NEXT\n", encoding="utf-8")
+    append_command(tmp_path / "cmd.txt", "NEXT")
 
     funestra.tick(viewport=WINDOW)
 
@@ -407,7 +408,7 @@ def test_a_status_with_no_new_video_still_waits_out_its_interval(tmp_path):
         channels=channels, playlist=read_playlist(channels.playlist), clock=lambda: 100.0))
     funestra.tick(viewport=WINDOW)
     written = (tmp_path / "status.txt").stat().st_mtime_ns
-    (tmp_path / "cmd.txt").write_text("SPEED_UP\n", encoding="utf-8")
+    append_command(tmp_path / "cmd.txt", "SPEED_UP")
 
     funestra.tick(viewport=WINDOW)
 
@@ -422,7 +423,7 @@ def test_a_lock_taken_or_let_go_is_in_the_status_file_on_the_pass_it_changes(tmp
     funestra.tick(viewport=WINDOW)
     said = []
     for verb in ("LOCK_ON", "LOCK_OFF"):
-        (tmp_path / "cmd.txt").write_text(f"{verb}\n", encoding="utf-8")
+        append_command(tmp_path / "cmd.txt", verb)
         funestra.tick(viewport=WINDOW)
         said.append("locked=1" in _status(tmp_path))
 
@@ -464,7 +465,8 @@ def test_a_reload_is_acted_on_in_the_tick_it_arrives_or_it_would_wipe_the_video_
     videos = _videos(tmp_path, "v0", "v1", "v2")
     funestra, _engine = _funestra(tmp_path, [str(videos[0])], commands="")
     (tmp_path / "playlist.tsv").write_text(f"{videos[0]}\n{videos[2]}\n", encoding="utf-8")
-    (tmp_path / "cmd.txt").write_text("RELOAD_PLAYLIST\nNEXT\n", encoding="utf-8")
+    append_command(tmp_path / "cmd.txt", "RELOAD_PLAYLIST")
+    append_command(tmp_path / "cmd.txt", "NEXT")
 
     funestra.tick(viewport=WINDOW)
 
@@ -578,7 +580,7 @@ def test_a_command_is_done_on_the_list_that_was_written_before_it(tmp_path):
     funestra.tick(viewport=WINDOW)
 
     write_playlist(tmp_path / "playlist.tsv", [PlaylistItem(b0), PlaylistItem(b1)])
-    (tmp_path / "cmd.txt").write_text("NEXT\n", encoding="utf-8")
+    append_command(tmp_path / "cmd.txt", "NEXT")
     funestra.tick(viewport=WINDOW)
 
     assert funestra.playback.current_video == b1
@@ -1524,7 +1526,7 @@ class TestAUsersOwnFrame:
 
     def test_handing_the_window_back_takes_its_frame_down_and_the_videos_row_returns(self, tmp_path):
         funestra, engine, _genau = self._genau_in_front(tmp_path)
-        (tmp_path / "cmd.txt").write_text("SHOW kino\n", encoding="utf-8")
+        append_command(tmp_path / "cmd.txt", "SHOW kino")
 
         funestra.tick(viewport=WINDOW)
 
@@ -1679,7 +1681,7 @@ class TestAWindowsOwnHud:
     def test_a_volume_it_is_told_to_take_is_not_told_back_to_its_host(self, tmp_path):
         moved = []
         funestra, _engine, _user, _hud = self._own_hud(tmp_path, on_volume_moved=moved.append)
-        (tmp_path / "cmd.txt").write_text("SET_VOLUME 40 0\n", encoding="utf-8")
+        append_command(tmp_path / "cmd.txt", "SET_VOLUME 40 0")
 
         funestra.tick(viewport=WINDOW)
 
@@ -1960,7 +1962,7 @@ class TestAUsersOwnFrameElsewhere:
         surface = _AFramesSurface()
         funestra, _engine = TestAHudBesideTheItem()._main_beside(
             tmp_path, _ASurface(), genau=True, commands="SHOW genau\n", users_frames=surface)
-        (tmp_path / "cmd.txt").write_text("SHOW kino\n", encoding="utf-8")
+        append_command(tmp_path / "cmd.txt", "SHOW kino")
 
         funestra.tick(viewport=WINDOW)
 
@@ -2135,7 +2137,7 @@ class TestTheStepOfALatePass:
         clock.now += 2.0
         caplog.clear()
 
-        (tmp_path / "cmd.txt").write_text("NEXT\n", encoding="utf-8")
+        append_command(tmp_path / "cmd.txt", "NEXT")
         funestra.tick(viewport=WINDOW)
 
         assert _late_lines(caplog) == [
@@ -2266,7 +2268,7 @@ class TestWhatAFunestraHandsOffItsLoop:
     def test_its_commands_are_the_ones_its_worker_heard_and_the_loop_never_reads_the_file(
             self, tmp_path):
         funestra, _engine, worker = self._handing_off(tmp_path)
-        (tmp_path / "cmd.txt").write_text("QUIT\n", encoding="utf-8")
+        append_command(tmp_path / "cmd.txt", "QUIT")
         funestra.tick(viewport=WINDOW)
         assert (funestra.stopped, (tmp_path / "cmd.txt").read_text(encoding="utf-8")) == (
             False, "QUIT\n")

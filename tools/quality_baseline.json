@@ -16,7 +16,6 @@
   "trailing_comments": {},
   "wall_clock_waits": {
     "tests/import_checks.py": 1,
-    "tests/test_broker.py": 1,
     "tests/test_broker_feed.py": 9,
     "tests/test_funestra.py": 3,
     "tests/test_lost_gpu.py": 2,
