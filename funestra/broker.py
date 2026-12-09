@@ -7,7 +7,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from app_support import broker_heartbeat, osr2_device
+from app_support import broker_state
 from app_support.file_channel import publish_stamp
 from app_support.process_identity import ProcessNamer
 from app_support.subprocess_utils import hidden_subprocess_kwargs
@@ -77,9 +77,8 @@ def _contract_at(published: Path) -> BrokerContract | None:
         return None
 
 
-def is_running(state_dir: Path, *, now: float | None = None) -> bool:
-    return (broker_heartbeat.is_fresh(state_dir, now=now)
-            or osr2_device.trouble(Path(state_dir), now=now) is osr2_device.Osr2Trouble.NOT_FOUND)
+def is_running(state_dir: Path) -> bool:
+    return broker_state.running(state_dir)
 
 
 def start(tray_launcher: Path | None) -> None:
