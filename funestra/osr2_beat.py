@@ -15,6 +15,8 @@ from .flick_flip import HALF_A_LOOP
 from .flick_renderer import display_index_for_phase, phase_showing
 
 BEAT_TOLD_AGAIN_WITHIN_S = 1.0
+SHOWING_TOLD_AGAIN_EVERY_S = 1.0
+SHOWING_HEARD_FOR_S = 3.0
 BEAT_PORTS_ENV = "HAGLIO_OSR2_BEAT_PORTS"
 ORIGENERATOR_HEARS_THE_BEAT = 50559
 
@@ -30,6 +32,14 @@ class Osr2Beat:
         if not self.loop_seconds:
             return self.phase
         return (self.phase + (now - self.at) / self.loop_seconds) % 1.0
+
+
+@dataclass(frozen=True)
+class FlickShowing:
+    flick: str
+    frame_count: int
+    frames_per_second: float
+    flipped: bool
 
 
 @dataclass(frozen=True)
@@ -67,6 +77,7 @@ def _apart(one: float, other: float) -> float:
 _LOOPBACK = "127.0.0.1"
 _LARGEST_BEAT_BYTES = 4096
 _STOPPED = "stopped"
+_SHOWING = "showing"
 
 
 def beat_ports() -> dict[str, int]:
@@ -91,6 +102,7 @@ class BeatsHeard:
     def __init__(self, own: str) -> None:
         self._own = own
         self._latest: dict[str, Osr2Beat] = {}
+        self._showing: tuple[FlickShowing | None, float] = (None, 0.0)
 
     def told(self, beat: Osr2Beat) -> None:
         if beat.by != self._own:
@@ -102,12 +114,19 @@ class BeatsHeard:
     def said(self, said: bytes) -> None:
         try:
             told = json.loads(said)
-            if told.keys() == {"by", _STOPPED}:
+            if _SHOWING in told:
+                shown = told[_SHOWING]
+                self._showing = (None if shown is None else FlickShowing(**shown), told["at"])
+            elif told.keys() == {"by", _STOPPED}:
                 self.stopped(told["by"])
             else:
                 self.told(Osr2Beat(**told))
         except (ValueError, TypeError, AttributeError):
             return
+
+    def showing(self, now: float) -> FlickShowing | None:
+        showing, at = self._showing
+        return showing if now - at <= SHOWING_HEARD_FOR_S else None
 
     def freshest(self, now: float) -> Osr2Beat | None:
         fresh = [beat for beat in self._latest.values()
@@ -125,6 +144,7 @@ class BeatEnd:
         self._socket = _bound(wanted)
         self._hears = not wanted or self.port == wanted
         self._told: Osr2Beat | None = None
+        self._shown: tuple[FlickShowing | None, float] | None = None
         self._heard = BeatsHeard(own)
 
     @property
@@ -149,6 +169,15 @@ class BeatEnd:
         self._told = None
         self._say({"by": self._own, _STOPPED: True})
 
+    def show(self, showing: FlickShowing | None) -> None:
+        now = self._clock()
+        shown = self._shown
+        if shown is not None and shown[0] == showing and now - shown[1] < SHOWING_TOLD_AGAIN_EVERY_S:
+            return
+        self._shown = (showing, now)
+        self._say({"by": self._own, "at": now,
+                   _SHOWING: None if showing is None else asdict(showing)})
+
     def _say(self, what: dict) -> None:
         said = json.dumps(what).encode("utf-8")
         for port in self._others:
@@ -156,6 +185,14 @@ class BeatEnd:
                 self._socket.sendto(said, (_LOOPBACK, port))
 
     def heard(self, *, now: float, waiting_up_to: float = 0.0) -> Osr2Beat | None:
+        self._take_what_arrived(waiting_up_to)
+        return self._heard.freshest(now)
+
+    def flick_showing(self, *, now: float, waiting_up_to: float = 0.0) -> FlickShowing | None:
+        self._take_what_arrived(waiting_up_to)
+        return self._heard.showing(now)
+
+    def _take_what_arrived(self, waiting_up_to: float) -> None:
         if waiting_up_to:
             select.select([self._socket], [], [], waiting_up_to)
         while True:
@@ -165,7 +202,6 @@ class BeatEnd:
                 break
             if self._hears:
                 self._heard.said(said)
-        return self._heard.freshest(now)
 
     def the_beat_driving(self, *, now: float) -> Osr2Beat | None:
         return self._told or self.heard(now=now)

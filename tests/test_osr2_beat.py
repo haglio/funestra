@@ -10,8 +10,11 @@ from funestra.osr2_beat import (
     BEAT_PORTS_ENV,
     BEAT_TOLD_AGAIN_WITHIN_S,
     ORIGENERATOR_HEARS_THE_BEAT,
+    SHOWING_HEARD_FOR_S,
+    SHOWING_TOLD_AGAIN_EVERY_S,
     BeatEnd,
     FlickMoment,
+    FlickShowing,
     Osr2Beat,
     beat_ports,
     moment_the_beat_shows,
@@ -257,4 +260,69 @@ def test_the_beat_driving_is_an_app_s_own_while_its_controls_tell_one_and_else_t
 
         genau.stop()
         assert genau.the_beat_driving(now=clock.now).by == "origenerator"
+    _with_ends(test)
+
+
+def test_the_stroke_genau_shows_is_heard_by_the_app_it_is_sent_to():
+    def test(genau, origenerator, clock):
+        showing = FlickShowing("C:/flicks/flick one.mp4", frame_count=8, frames_per_second=4.0,
+                               flipped=True)
+        origenerator.show(showing)
+
+        assert genau.flick_showing(now=clock.now, waiting_up_to=2.0) == showing
+    _with_ends(test)
+
+
+_A_STROKE = FlickShowing("C:/flicks/flick one.mp4", frame_count=8, frames_per_second=4.0,
+                         flipped=False)
+
+
+def test_genau_showing_nothing_any_more_is_heard_as_nothing_showing():
+    def test(genau, origenerator, clock):
+        origenerator.show(_A_STROKE)
+        genau.flick_showing(now=clock.now, waiting_up_to=2.0)
+
+        origenerator.show(None)
+
+        assert genau.flick_showing(now=clock.now, waiting_up_to=2.0) is None
+    _with_ends(test)
+
+
+def test_what_genau_shows_is_sent_again_only_once_it_changes_or_a_second_has_gone_by():
+    listener = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    listener.bind(("127.0.0.1", 0))
+    marker = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    clock = _Clock(100.0)
+    genau = BeatEnd("genau", ports={"origenerator": listener.getsockname()[1]}, clock=clock)
+    flipped = FlickShowing(_A_STROKE.flick, frame_count=8, frames_per_second=4.0, flipped=True)
+
+    def sent() -> int:
+        marker.sendto(b"marker", listener.getsockname())
+        count = 0
+        while listener.recv(4096) != b"marker":
+            count += 1
+        return count
+    try:
+        genau.show(_A_STROKE)
+        genau.show(_A_STROKE)
+        first = sent()
+        clock.now += SHOWING_TOLD_AGAIN_EVERY_S
+        genau.show(_A_STROKE)
+        a_second_on = sent()
+        genau.show(flipped)
+        changed = sent()
+    finally:
+        genau.close()
+        marker.close()
+        listener.close()
+
+    assert (first, a_second_on, changed) == (1, 1, 1)
+
+
+def test_a_stroke_genau_stopped_saying_it_shows_is_no_longer_heard():
+    def test(genau, origenerator, clock):
+        origenerator.show(_A_STROKE)
+        genau.flick_showing(now=clock.now, waiting_up_to=2.0)
+
+        assert genau.flick_showing(now=clock.now + SHOWING_HEARD_FOR_S + 0.1) is None
     _with_ends(test)
