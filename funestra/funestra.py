@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from app_support.file_channel import CommandInbox
+from app_support.file_channel import consume_command_file
 from app_support.osr2_slot import Osr2Sender
 
 from .cloud_playback import LookAhead, the_library
@@ -143,10 +143,10 @@ class Funestra:
                 lap=self._frame_record.lap))
         self._follower = (None if channels.playlist is None
                           else PlaylistFollower(channels.playlist, take=self.take_the_list))
-        self._commands = None if channels.command is None else CommandInbox(channels.command)
         self._told = self._off_the_loop.follow(FilesItIsToldThrough(
-            commands=(_told_nothing if self._commands is None
-                      else partial(self._commands.take, logger=logger, uppercase=False)),
+            commands=(_told_nothing if channels.command is None
+                      else partial(consume_command_file, channels.command,
+                                   logger=logger, uppercase=False)),
             paused=paused_flag, playlist=self._follower,
             paused_at_the_start=self._paused_told).read,
             rung_by=[path for path in (channels.command, channels.paused, channels.playlist)
@@ -458,8 +458,6 @@ class Funestra:
             self._radio.close()
         self.playback.close()
         self._off_the_loop.close()
-        if self._commands is not None:
-            self._commands.close()
 
     def _radio_beside(self, channels: Channels) -> Radio | None:
         if not self._setup.audible or channels.playlist is None:
