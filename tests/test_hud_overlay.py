@@ -30,7 +30,7 @@ from funestra.name_copy import COPY_NAME, COPY_TOOLTIP
 from funestra.osr2_visualizer import DriveHud, DrivePublisher, publish_drive, read_drive
 from funestra.overlay_hand_over import Handed
 from funestra.satellite_hud import MARGIN, MINUS_INSET, PAD, HudModel
-from funestra.satellite_hud_paint import HudRenderer
+from funestra.satellite_hud_paint import DrawnWith, HudRenderer
 from funestra.scrubber_bar import SCRUBBER_HEIGHT
 from funestra.testing import FakeEngine
 from funestra.volume import (
@@ -123,6 +123,21 @@ class TestTheClipsRowAtItsFootSinceAlongAWrappedVideosEdgeItSmearsOutOfTheContro
         assert bytes(at_the_start) != bytes(plain)
         assert bytes(at_the_end) != bytes(at_the_start)
         assert bytes(cleared) == bytes(plain)
+
+    def test_the_time_under_the_pointer_is_drawn_as_a_time_and_a_buttons_name_is_not(
+            self, tmp_path, hud, monkeypatch):
+        drawn_with: list[DrawnWith] = []
+        real = HudRenderer.render
+        monkeypatch.setattr(HudRenderer, "render", lambda renderer, model, **parts: (
+            drawn_with.append(parts["drawn_with"]), real(renderer, model, **parts))[1])
+        overlay = _overlay(tmp_path, hud, FakeEngine())
+        overlay.tick(scrubber_row=ScrubberRowDraw(self._ROW))
+        _x, _y, _width, height = overlay.targets.row.rect
+        x0, _x1 = overlay.targets.row.track
+
+        overlay.motion(*self._on_the_row(overlay, x0, height - SCRUBBER_HEIGHT // 2))
+
+        assert (drawn_with[-1].hover_tip, drawn_with[-1].hover_tip_is_a_time) == ("0:00", True)
 
     def test_a_press_along_the_track_runs_the_clip_there(self, tmp_path, hud):
         seeks: list[float] = []

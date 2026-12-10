@@ -26,7 +26,7 @@ from shared_ui.type_scale import SIZE_BODY, SIZE_TINY
 from funestra import satellite_hud_nav_map, satellite_hud_paint
 from funestra.geometry import Rect
 from funestra.host_controls import HostControlsSection
-from funestra.hud import ACTIVE_DOT, load_font
+from funestra.hud import ACTIVE_DOT, load_font, tooltip_for
 from funestra.hud_button import FIT_THE_WORD, Button
 from funestra.hud_controls import PLAYBACK_SPEED, playback_speed_buttons
 from funestra.hud_kinds import HudFacts, HudKind, title_choices
@@ -42,6 +42,7 @@ from funestra.osr2_visualizer import (
     DRIVEN_BY_ROBOT_HAND,
     DriveHud,
 )
+from funestra.playhead import time_text_font
 from funestra.satellite_hud import (
     COL_LABEL_GAP,
     COL_LABEL_H,
@@ -1787,6 +1788,19 @@ def test_a_slideshow_of_both_orientations_has_room_for_its_whole_nav_map(thumb):
 def _moving(frames: int) -> list[RowHud]:
     return [RowHud(position_ms=40.0 * frame, duration_ms=60_000,
                    volume=VolumeHud(volume=40, muted=False)) for frame in range(frames)]
+
+
+def test_the_time_under_the_pointer_is_lettered_as_the_time_text_beside_the_scrubber(thumb):
+    renderer = HudRenderer("portrait")
+    model = _model(corner=HudCell(path="c.mp4", thumb=thumb))
+    plain = _rgb(renderer.render(model).bgra)
+    tipped = _rgb(renderer.render(model, drawn_with=DrawnWith(
+        hover_tip="0:05", hover_tip_is_a_time=True, hover_pos=(33, 44))).bgra)
+    rows, cols = np.nonzero((tipped != plain).any(axis=2))
+
+    _x, _y, w, h = tooltip_for("0:05", (33, 44), plain.shape[1::-1], font=time_text_font()).rect
+
+    assert (rows.max() - rows.min() + 1, cols.max() - cols.min() + 1) == (h, w)
 
 
 def _drawn_from_nothing(model: HudModel, row: RowHud, drawn_with: DrawnWith) -> np.ndarray:

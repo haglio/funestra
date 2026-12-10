@@ -116,10 +116,11 @@ _TOOLTIP_OFFSET = (14, 16)
 class Tooltip(NamedTuple):
     lines: tuple[str, ...]
     rect: tuple[int, int, int, int]
+    font: ImageFont.FreeTypeFont
 
     def moved_by(self, dx: int, dy: int) -> Tooltip:
         x, y, w, h = self.rect
-        return Tooltip(self.lines, (x + dx, y + dy, w, h))
+        return self._replace(rect=(x + dx, y + dy, w, h))
 
 
 @lru_cache(maxsize=1)
@@ -133,8 +134,9 @@ def tooltip_size(text: str) -> tuple[int, int]:
             sum(font.getmetrics()) + 2 * (tooltip_look.PAD_V + _TOOLTIP_EDGE))
 
 
-def tooltip_for(text: str, pos: tuple[int, int], bounds: tuple[int, int]) -> Tooltip | None:
-    font = tooltip_font()
+def tooltip_for(text: str, pos: tuple[int, int], bounds: tuple[int, int], *,
+                font: ImageFont.FreeTypeFont | None = None) -> Tooltip | None:
+    font = font or tooltip_font()
     room = max(1, bounds[0] - 2 * (_TOOLTIP_EDGE + tooltip_look.PAD_H))
     lines = wrap_text(font, text, room)
     if not lines:
@@ -144,11 +146,11 @@ def tooltip_for(text: str, pos: tuple[int, int], bounds: tuple[int, int]) -> Too
     h = (ascent + descent) * len(lines) + 2 * tooltip_look.PAD_V
     x = max(_TOOLTIP_EDGE, min(pos[0] + _TOOLTIP_OFFSET[0], bounds[0] - w - _TOOLTIP_EDGE))
     y = max(_TOOLTIP_EDGE, min(pos[1] + _TOOLTIP_OFFSET[1], bounds[1] - h - _TOOLTIP_EDGE))
-    return Tooltip(tuple(lines), (x, y, w, h))
+    return Tooltip(tuple(lines), (x, y, w, h), font)
 
 
 def draw_the_tooltip(draw: ImageDraw.ImageDraw, tooltip: Tooltip) -> None:
-    font = tooltip_font()
+    font = tooltip.font
     x, y, w, h = tooltip.rect
     ascent, descent = font.getmetrics()
     line_h = ascent + descent
