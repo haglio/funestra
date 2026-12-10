@@ -2281,6 +2281,18 @@ class TestWhatAFunestraHandsOffItsLoop:
 
         assert funestra.stopped is True
 
+    def test_a_command_is_taken_on_the_read_its_worker_woke_for_with_no_second_bell_to_wait_on(
+            self, tmp_path):
+        funestra, _engine, worker = self._handing_off(tmp_path)
+        worker.listen()
+        with (tmp_path / "cmd.txt").open("a", encoding="utf-8") as sent_from_another_process:
+            sent_from_another_process.write("QUIT\n")
+
+        worker.listen()
+        funestra.tick(viewport=WINDOW)
+
+        assert funestra.stopped is True
+
     def test_its_worker_reads_its_commands_paused_flag_and_list_when_their_bells_ring(
             self, tmp_path):
         _funestra, _engine, worker = self._handing_off(tmp_path)
