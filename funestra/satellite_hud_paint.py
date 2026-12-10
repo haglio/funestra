@@ -51,7 +51,7 @@ from .hud_minimize import ROOM as MINIMIZE_ROOM
 from .hud_minimize import collapsed_hud, corner_button_rect, minimize_button
 from .hud_placement import block_x
 from .hud_row import ROW_H, RowHud, RowSection, row_layout
-from .name_copy import COPY_GAP, COPY_ICON, copy_button, copy_icon_ink, copy_icon_rect
+from .name_copy import COPIED_ICON, COPY_GAP, COPY_ICON, copy_button, copy_icon_ink, copy_icon_rect
 from .satellite_hud import (
     ACT_GAP,
     COL_LABEL_GAP,
@@ -152,6 +152,7 @@ class DrawnWith:
     minus_on_the_hud: bool = True
     flash: str = ""
     width: int | None = None
+    copied: bool = False
 
 
 PLAIN = DrawnWith()
@@ -297,6 +298,7 @@ class HudRenderer:
         self._titles: dict[int, ImageFont.FreeTypeFont] = {SIZE_BODY: self._body}
         self._tiny = load_font(SIZE_TINY)
         self._pointer: tuple[int, int] | None = None
+        self._copied = False
         self._icon = load_font(SIZE_BODY, SYMBOL_FONT)
         self._thumbs_by_path: Thumbnails = {}
         self._thumbnails_drawn: set[str] = set()
@@ -355,6 +357,7 @@ class HudRenderer:
         host_controls: HostControlsHud | None = None,
     ) -> RenderedHud:
         self._pointer = drawn_with.hover_pos
+        self._copied = drawn_with.copied
         if model.hud_minimized:
             bgra, buttons = collapsed_hud(
                 model.funestra, model.hud_corner, hover=self._pointer,
@@ -632,7 +635,7 @@ class HudRenderer:
         if not title.copy_room:
             return favorite, None
         copy = copy_icon_rect(name_x + TITLE_INDENT + subtitle_w, line_y, self._tiny_line_h())
-        draw_icon(image, COPY_ICON, copy, copy_icon_ink(copy, self._pointer))
+        draw_icon(image, COPIED_ICON if self._copied else COPY_ICON, copy, copy_icon_ink(copy, self._pointer))
         return favorite, copy
 
     def _name_line_top(self) -> int:

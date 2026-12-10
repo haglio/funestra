@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+from app_support.copied import CHECK_MARK_SHOWN_MS
 from app_support.written_file import WrittenFile
 
 from .dashboard import already_done, ask
@@ -87,7 +88,8 @@ class _Hover(NamedTuple):
 _ON_NO_CONTROL = _Hover("", "", None, None)
 
 _REDRAWN_FOR = ("what it shows", "the item on screen", "the speed", "the window's size",
-                "the host's controls", "the lock's light", "the scrubber row", "a draw owed")
+                "the host's controls", "the lock's light", "the check mark", "the scrubber row",
+                "a draw owed")
 
 
 class _HudOnItsWay(NamedTuple):
@@ -221,6 +223,7 @@ class HudOverlay:
         self._clicks: HudClicks | None = None
         self._model: HudModel | None = None
         self._lock_light: tuple[bool, float] | None = None
+        self._copied_at: float | None = None
         self._video = ""
         self._playing: PlayingFacts | None = None
         self._flash = ""
@@ -300,6 +303,10 @@ class HudOverlay:
                                      and self._host_caught_up_with_the_lock())
         if what_changed["the lock's light"]:
             self._lock_light = None
+        what_changed["the check mark"] = (self._copied_at is not None
+                                         and self._clock() - self._copied_at >= CHECK_MARK_SHOWN_MS / 1000)
+        if what_changed["the check mark"]:
+            self._copied_at = None
         drive = self._motion()
         if drive is not None:
             self._visualizer.publish(drive, self._clock())
@@ -362,6 +369,8 @@ class HudOverlay:
         command = self._clicks.press(self.targets, *self._pointer_at, now=self._clock())
         if command == COPY_NAME:
             self._clipboard(self._name)
+            self._copied_at = self._clock()
+            self._draw("the check mark")
         elif command:
             self._post(command)
             self._draw("a press")
@@ -522,7 +531,7 @@ class HudOverlay:
                 video=self._name, hover_loop=hover.loop, hover_tip=hover.tip, hover_pos=hover.at,
                 may_grow_on_hover=self._over_the_video,
                 minus_on_the_hud=self._minus_on_the_hud, flash=self._flash,
-                width=self._width),
+                width=self._width, copied=self._copied_at is not None),
             host_controls=self._host_drawing,
         )
         self._lap(f"{rendered.drawn.value}, for {why}")
