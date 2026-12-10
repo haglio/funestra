@@ -128,6 +128,14 @@ class FakeEngine(RefusesSeeks):
     def set_points_of_interest(self, points: tuple) -> None:
         self.points_told.append(points)
 
+    @property
+    def pace_s(self) -> float | None:
+        return self.clip_seconds
+
+    @property
+    def opened_at_pace(self) -> list[float | None]:
+        return self.opened_at_clip_seconds
+
     def load(self, path: Path, start_ms: float | None = None) -> None:
         self.opened.append(path)
         self.opened_at_clip_seconds.append(self.clip_seconds)
