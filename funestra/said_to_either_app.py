@@ -5,7 +5,7 @@ from types import MappingProxyType
 
 from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED
 from funestra.said_to_the_osr2 import OSR2_SAID
-from funestra.spoken_tens import SPOKEN_TENS
+from funestra.spoken_tens import SPOKEN_ONES, SPOKEN_TEN_TO_NINETEEN, SPOKEN_TENS
 
 QUIT = "quit"
 PAUSE = "pause"
@@ -102,20 +102,15 @@ _say(KINO, "kino", "kino mode")
 
 SAID_TO_EITHER_APP: Mapping[str, str] = MappingProxyType(_SAID)
 
-_ONES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-         "six": 6, "seven": 7, "eight": 8, "nine": 9}
-_TEENS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
-          "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}
-_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60}
-
-
 def _spoken_seconds() -> dict[str, int]:
-    seconds = {**_ONES, **_TEENS}
-    for tens_word, tens in _TENS.items():
+    seconds = {**SPOKEN_ONES, **SPOKEN_TEN_TO_NINETEEN}
+    for tens_word, tens in SPOKEN_TENS.items():
+        if not 20 <= tens <= _MOST_FLICK_SECONDS:
+            continue
         seconds[tens_word] = tens
         if tens < _MOST_FLICK_SECONDS:
             seconds.update({f"{tens_word} {ones_word}": tens + ones
-                            for ones_word, ones in _ONES.items()})
+                            for ones_word, ones in SPOKEN_ONES.items()})
     return seconds
 
 
