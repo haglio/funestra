@@ -24,6 +24,7 @@ from funestra.hud_row import (
     row_layout,
     row_part,
     scrub_to,
+    time_under,
     turn_to,
     volume_to,
 )
@@ -249,6 +250,40 @@ class TestWhatAPressOnTheRowIsOn:
 
         assert volume_to(volume_control_x + SPEAKER_W, volume_control_y, self.LAYOUT) == MIN_VOLUME
         assert volume_to(volume_control_x + VOLUME_CONTROL_W, volume_control_y, self.LAYOUT) == MAX_VOLUME
+
+
+class TestTheTimeUnderThePointer:
+    LAYOUT = _layout(VIDEO)
+
+    def test_each_end_of_the_track_names_that_end_of_the_video_as_the_time_text_writes_it(self):
+        x0, x1 = self.LAYOUT.track
+
+        assert time_under(x0, ROW_H - 4, self.LAYOUT, VIDEO) == "0:00"
+        assert time_under(x1, ROW_H - 4, self.LAYOUT, VIDEO) == "0:10"
+
+    def test_an_hour_long_video_names_its_hours_as_its_time_text_does(self):
+        hour_long = RowHud(duration_ms=3_600_000, playhead=TIME)
+        layout = _layout(hour_long)
+
+        assert time_under(layout.track[1], ROW_H - 4, layout, hour_long) == "1:00:00"
+
+    def test_off_the_track_names_no_time(self):
+        volume_control_x, volume_control_y = volume_control_xy(viewport_w=WIDTH, viewport_h=ROW_H, timeline_h=ROW_H)
+
+        assert time_under(self.LAYOUT.track[0] - 1, ROW_H // 2, self.LAYOUT, VIDEO) == ""
+        assert time_under(volume_control_x + 4, volume_control_y + 4, self.LAYOUT, VIDEO) == ""
+        assert time_under(WIDTH // 2, ROW_H, self.LAYOUT, VIDEO) == ""
+
+    def test_past_the_end_of_the_short_track_beside_the_dial_names_no_time(self):
+        layout = _layout(FLICK)
+
+        assert time_under(layout.track[1] + 2, ROW_H - 4, layout, FLICK) == ""
+
+    def test_a_row_with_no_length_yet_names_no_time(self):
+        unopened = RowHud(duration_ms=0.0)
+        layout = _layout(unopened)
+
+        assert time_under(sum(layout.track) // 2, ROW_H - 4, layout, unopened) == ""
 
 
 class TestWhatAPressOnTheRowAsksFor:

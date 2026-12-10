@@ -18,7 +18,7 @@ from .hud_controls import steps_of
 from .hud_corners import HudPlace
 from .hud_kinds import HudFacts, HudKind, main_title
 from .hud_placement import HudCorner, HudEdge, PointerReading
-from .hud_row import RowHud, RowLayout, RowPress, ScrubberRowDraw, track_on_screen
+from .hud_row import RowHud, RowLayout, RowPress, ScrubberRowDraw, time_under, track_on_screen
 from .main_hud import ModeHud
 from .modes import MainMode, Osr2State
 from .name_copy import COPY_NAME, copy_while_the_funestra_plays_on
@@ -438,13 +438,19 @@ class HudOverlay:
         px, py = self._local(x, y)
         self._pointer_at = (px, py)
         loop = hit_test_targets(self.targets.loop, px, py)
-        tip = button_tooltip(self.targets, px, py)
+        tip = button_tooltip(self.targets, px, py) or self._time_under(px, py)
         button = button_under(self.targets, px, py)
         hover = _Hover(loop, tip, button, (px, py) if tip or button else None)
         if hover.is_on_the_same_control_as(self._hover.reading):
             return
         self._hover.take(hover)
         self._draw("a hover")
+
+    def _time_under(self, px: int, py: int) -> str:
+        row = self.targets.row
+        if row is None or self._scrubber_row is None or not row.inside(px, py):
+            return ""
+        return time_under(*row.local(px, py), row, self._scrubber_row)
 
     def close(self) -> None:
         self._hud_size = self._on_its_way = None
