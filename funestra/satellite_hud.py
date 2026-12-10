@@ -67,8 +67,8 @@ NAV_MAP_RIGHT_RESERVE = 2 * (LOOP_BTN + NAV_MAP_GAP)
 NAV_MAP_LOWER_RESERVE = LOOP_BTN + NAV_MAP_GAP
 
 NAV_MAP_CELLS = 3
-SATELLITE_THUMBNAIL_SHAPES = {"portrait": (9, 16), "landscape": (16, 9)}
-PLACE_SHAPES = {**SATELLITE_THUMBNAIL_SHAPES, "main": SATELLITE_THUMBNAIL_SHAPES["landscape"]}
+SATELLITE_THUMBNAIL_PROPORTIONS = {"portrait": (9, 16), "landscape": (16, 9)}
+PLACE_PROPORTIONS = {**SATELLITE_THUMBNAIL_PROPORTIONS, "main": SATELLITE_THUMBNAIL_PROPORTIONS["landscape"]}
 
 TITLE_ROW_H = 24
 TITLE_X = PAD + ACTIVE_DOT + 8
@@ -187,7 +187,7 @@ ELLIPSIS_ROOM = ELLIPSIS + 2 * NAV_MAP_GAP
 
 
 def place_size(funestra: str) -> tuple[int, int]:
-    across, down = PLACE_SHAPES.get(funestra, PLACE_SHAPES["portrait"])
+    across, down = PLACE_PROPORTIONS.get(funestra, PLACE_PROPORTIONS["portrait"])
     short = round(MAP_THUMB_LONG_SIDE * min(across, down) / max(across, down))
     return (short, MAP_THUMB_LONG_SIDE) if across < down else (MAP_THUMB_LONG_SIDE, short)
 
@@ -219,7 +219,7 @@ def map_block_width(funestra: str) -> int:
 
 
 def has_a_whole_nav_map(model: HudModel) -> bool:
-    return model.funestra in SATELLITE_THUMBNAIL_SHAPES or model.corner is not None
+    return model.funestra in SATELLITE_THUMBNAIL_PROPORTIONS or model.corner is not None
 
 
 def nav_map_height(model: HudModel) -> int:
