@@ -71,6 +71,9 @@ apps-are-callers = true
 # The broker's contract names the folder Fun Time starts the tray from; whether
 # a HUD may grow on hover is read only by comparing one drawn HUD with the next.
 unread-dataclass-fields = ["BrokerContract.package_dir"]
+# Origenerator's main still compares a Funestra's press with this name until its
+# claude/same-in-both branch ships, which takes the double press out of it.
+unread-constants = ["PRESSED_AGAIN"]
 
 [tool.setuptools.packages.find]
 include = ["funestra*"]

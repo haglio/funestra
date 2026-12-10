@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 OMNIPAUSE_TOGGLE = "omnipause_toggle"
+PRESSED_AGAIN = "pressed_again"
 NOWHERE = (-1, -1)
 
 
