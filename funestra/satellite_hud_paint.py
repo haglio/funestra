@@ -35,7 +35,6 @@ from funestra.hud import (
     draw_character,
     draw_icon,
     draw_the_tooltip,
-    draw_tooltip,
     load_font,
     text_width,
     to_bgra,
@@ -52,6 +51,7 @@ from .hud_minimize import collapsed_hud, corner_button_rect, minimize_button
 from .hud_placement import block_x
 from .hud_row import ROW_H, RowHud, RowSection, row_layout
 from .name_copy import COPIED_ICON, COPY_GAP, COPY_ICON, copy_button, copy_icon_ink, copy_icon_rect
+from .playhead import time_text_font
 from .satellite_hud import (
     ACT_GAP,
     COL_LABEL_GAP,
@@ -147,12 +147,20 @@ class DrawnWith:
     video: str = ""
     hover_loop: str = ""
     hover_tip: str = ""
+    hover_tip_is_a_time: bool = False
     hover_pos: tuple[int, int] | None = None
     may_grow_on_hover: bool = True
     minus_on_the_hud: bool = True
     flash: str = ""
     width: int | None = None
     copied: bool = False
+
+
+    def tooltip(self, bounds: tuple[int, int]) -> Tooltip | None:
+        if not self.hover_tip or self.hover_pos is None:
+            return None
+        return tooltip_for(self.hover_tip, self.hover_pos, bounds,
+                           font=time_text_font() if self.hover_tip_is_a_time else None)
 
 
 PLAIN = DrawnWith()
@@ -463,9 +471,9 @@ class HudRenderer:
             self._drawn = _DrawnButTheRow(drawn_for, image, _PatchedCopies(image), row.rect,
                                           targets)
             return self._with_the_row(self._drawn, scrubber_row, heatmap, drawn_with)
-        if drawn_with.hover_tip:
-            draw_tooltip(draw, drawn_with.hover_tip, drawn_with.hover_pos,
-                         image.size)
+        tooltip = drawn_with.tooltip(image.size)
+        if tooltip is not None:
+            draw_the_tooltip(draw, tooltip)
         return RenderedHud(hud.to_bgra(), targets)
 
     def _draw_minus(self, hud: Hud, model: HudModel) -> tuple[Rect, Button]:
@@ -516,8 +524,7 @@ class HudRenderer:
 
     def _under_the_tooltip(self, drawn: _DrawnButTheRow, row: _Patch,
                            drawn_with: DrawnWith) -> list[_Patch]:
-        tooltip = tooltip_for(drawn_with.hover_tip, drawn_with.hover_pos,
-                              drawn.image.size)
+        tooltip = drawn_with.tooltip(drawn.image.size)
         if tooltip is None:
             return [row]
         if not _overlap(tooltip.rect, row.rect):

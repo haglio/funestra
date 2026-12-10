@@ -74,7 +74,7 @@ def flick_playhead(frame: int, frame_count: int) -> PlayheadHud | None:
 
 
 @cache
-def _font():
+def time_text_font():
     return load_font(SIZE_TINY)
 
 
@@ -84,16 +84,16 @@ def time_text_width(hud: PlayheadHud) -> int:
 
 @lru_cache(maxsize=256)
 def _width_of(text: str) -> int:
-    return text_width(_font(), text)
+    return text_width(time_text_font(), text)
 
 
 class PlayheadHudPainter(KeptBitmap):
     def __init__(self) -> None:
         super().__init__()
-        self._top = (VOLUME_CONTROL_H - 1) / 2 - ink_center_offset(_font(), "0")[1]
+        self._top = (VOLUME_CONTROL_H - 1) / 2 - ink_center_offset(time_text_font(), "0")[1]
 
     def _paint(self, hud: PlayheadHud) -> Image.Image:
         image = Image.new("RGBA", (time_text_width(hud), VOLUME_CONTROL_H), (0, 0, 0, 0))
-        ImageDraw.Draw(image).text((0, self._top), hud.text, font=_font(),
+        ImageDraw.Draw(image).text((0, self._top), hud.text, font=time_text_font(),
                                    fill=(*TEXT_PRIMARY, 255))
         return image

@@ -80,6 +80,7 @@ class _Hover(NamedTuple):
     tip: str
     button: Button | None
     at: tuple[int, int] | None
+    tip_is_a_time: bool = False
 
     def is_on_the_same_control_as(self, other: _Hover) -> bool:
         return (self.loop, self.tip, self.button) == (other.loop, other.tip, other.button)
@@ -438,9 +439,11 @@ class HudOverlay:
         px, py = self._local(x, y)
         self._pointer_at = (px, py)
         loop = hit_test_targets(self.targets.loop, px, py)
-        tip = button_tooltip(self.targets, px, py) or self._time_under(px, py)
+        tip = button_tooltip(self.targets, px, py)
+        time = "" if tip else self._time_under(px, py)
         button = button_under(self.targets, px, py)
-        hover = _Hover(loop, tip, button, (px, py) if tip or button else None)
+        hover = _Hover(loop, tip or time, button, (px, py) if tip or time or button else None,
+                       tip_is_a_time=bool(time))
         if hover.is_on_the_same_control_as(self._hover.reading):
             return
         self._hover.take(hover)
@@ -532,7 +535,8 @@ class HudOverlay:
         rendered = self._renderer.render(
             model, scrubber_row=self._scrubber_row, heatmap=self._heatmap,
             drawn_with=DrawnWith(
-                video=self._name, hover_loop=hover.loop, hover_tip=hover.tip, hover_pos=hover.at,
+                video=self._name, hover_loop=hover.loop, hover_tip=hover.tip,
+                hover_tip_is_a_time=hover.tip_is_a_time, hover_pos=hover.at,
                 may_grow_on_hover=self._over_the_video,
                 minus_on_the_hud=self._minus_on_the_hud, flash=self._flash,
                 width=self._width, copied=self._copied_at is not None),
