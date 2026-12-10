@@ -24,7 +24,7 @@ class PlayheadHud:
     widest: str
 
 
-def _clock(ms: float, length_ms: float) -> str:
+def clock_text(ms: float, length_ms: float) -> str:
     length_s = int(length_ms // 1000)
     minutes, seconds = divmod(int(ms // 1000), _SECONDS_PER_MINUTE)
     if length_s < _SECONDS_PER_HOUR:
@@ -34,7 +34,7 @@ def _clock(ms: float, length_ms: float) -> str:
 
 
 def _time(position_ms: float, duration_ms: float) -> str:
-    return f"{_clock(position_ms, duration_ms)} / {_clock(duration_ms, duration_ms)}"
+    return f"{clock_text(position_ms, duration_ms)} / {clock_text(duration_ms, duration_ms)}"
 
 
 def _frame_of(frame: int, total: int) -> str:

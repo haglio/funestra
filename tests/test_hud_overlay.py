@@ -103,6 +103,27 @@ class TestTheClipsRowAtItsFootSinceAlongAWrappedVideosEdgeItSmearsOutOfTheContro
         x, y, _width, _height = overlay.targets.row.rect
         return MARGIN + x + px, MARGIN + y + py
 
+    def test_hovering_the_track_shows_the_time_under_the_pointer_and_moving_off_clears_it(
+            self, tmp_path, hud):
+        engine = FakeEngine()
+        overlay = _overlay(tmp_path, hud, engine)
+        overlay.tick(scrubber_row=ScrubberRowDraw(self._ROW))
+        plain = engine.overlays[overlay.overlay_id][2]
+        _x, _y, _width, height = overlay.targets.row.rect
+        x0, x1 = overlay.targets.row.track
+        along = height - SCRUBBER_HEIGHT // 2
+
+        overlay.motion(*self._on_the_row(overlay, x0, along))
+        at_the_start = engine.overlays[overlay.overlay_id][2]
+        overlay.motion(*self._on_the_row(overlay, x1, along))
+        at_the_end = engine.overlays[overlay.overlay_id][2]
+        overlay.motion(MARGIN + 2, MARGIN + 2)
+        cleared = engine.overlays[overlay.overlay_id][2]
+
+        assert bytes(at_the_start) != bytes(plain)
+        assert bytes(at_the_end) != bytes(at_the_start)
+        assert bytes(cleared) == bytes(plain)
+
     def test_a_press_along_the_track_runs_the_clip_there(self, tmp_path, hud):
         seeks: list[float] = []
         overlay = _overlay(tmp_path, hud, FakeEngine(), row=RowPress(seek=seeks.append))

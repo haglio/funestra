@@ -11,6 +11,7 @@ from .loop_dial import DIAL_SIZE, LoopDialPainter, on_dial, turn_at
 from .playhead import (
     PlayheadHud,
     PlayheadHudPainter,
+    clock_text,
     framed_playhead,
     time_text_width,
     video_playhead,
@@ -253,6 +254,13 @@ def _nothing(_value) -> None:
 
 def scrub_to(px: int, layout: RowLayout, *, duration_ms: float) -> float:
     return time_at_x(px, duration_ms, *layout.track)
+
+
+def time_under(px: int, py: int, layout: RowLayout, row: RowHud) -> str:
+    x0, x1 = layout.track
+    if row.duration_ms <= 0 or not x0 <= px <= x1 or row_part(px, py, layout) != SCRUBBER:
+        return ""
+    return clock_text(scrub_to(px, layout, duration_ms=row.duration_ms), row.duration_ms)
 
 
 def volume_to(px: int, py: int, layout: RowLayout) -> int:
