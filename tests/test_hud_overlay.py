@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from app_support.copied import CHECK_MARK_SHOWN_MS
 from PIL import Image
 from shared_ui.spacing import BUTTON_SIZE_HUD
 
@@ -595,6 +596,34 @@ def test_a_press_on_the_copy_icon_puts_the_whole_name_on_the_clipboard_and_posts
 
     assert copied == ["a name long enough that the line runs out of room for it " * 3]
     assert _commands(tmp_path) == []
+
+
+def _drawn_at(engine: FakeEngine, overlay: HudOverlay, rect) -> bytes:
+    x, y, w, h = rect
+    return bytes(engine.overlays[overlay.overlay_id][2][y:y + h, x:x + w])
+
+
+def test_a_press_on_the_copy_icon_shows_the_check_mark_for_about_a_second_and_then_the_copy_icon_again(
+        tmp_path: Path, hud: Path):
+    now = [0.0]
+    engine = FakeEngine()
+    overlay = _overlay(tmp_path, hud, engine, clock=lambda: now[0], clipboard=lambda _name: None)
+    overlay.tick(video="video one")
+    rect = _copy_icon(overlay.targets)
+    before = _drawn_at(engine, overlay, rect)
+
+    overlay.press(rect[0] + rect[2] // 2 + MARGIN, rect[1] + rect[3] // 2 + MARGIN)
+    overlay.tick(video="video one")
+    shown = _drawn_at(engine, overlay, rect)
+    now[0] = CHECK_MARK_SHOWN_MS / 1000 - 0.05
+    overlay.tick(video="video one")
+    still = _drawn_at(engine, overlay, rect)
+    now[0] = CHECK_MARK_SHOWN_MS / 1000 + 0.05
+    overlay.tick(video="video one")
+
+    assert shown != before
+    assert still == shown
+    assert _drawn_at(engine, overlay, rect) == before
 
 
 def test_a_host_that_names_the_item_has_its_name_shown_and_copied_in_place_of_the_files(

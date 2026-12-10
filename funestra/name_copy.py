@@ -15,6 +15,7 @@ from .hud_button import Button
 from .hud_icons import shared_icon
 
 COPY_ICON = "copy"
+COPIED_ICON = "check"
 COPY_TOOLTIP = "Copy to clipboard"
 COPY_NAME = "copy_name"
 COPY_GAP = GAP_SMALL
