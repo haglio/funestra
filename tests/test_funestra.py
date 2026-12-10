@@ -15,9 +15,10 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from app_support.bell import ring
 from app_support.file_channel import append_command
 from app_support.osr2_slot import Osr2Slot
-from app_support.threading_utils import start_daemon_thread
+from app_support.threading_utils import start_daemon_thread, wait_until
 from funestra_fakes import WorkerTheTestRuns, stamped_long_ago
 from host_controls_fakes import AHost, middle_of
 from PIL import Image
@@ -353,10 +354,12 @@ def test_a_funestras_radio_goes_off_when_its_file_goes(tmp_path):
     funestra, engine = _funestra(tmp_path, [str(video) for video in _videos(tmp_path, "v0")])
     funestra.tick(viewport=WINDOW)
 
-    radio_file_for(tmp_path / "playlist.tsv").unlink()
-    funestra.tick(viewport=WINDOW)
+    gone = radio_file_for(tmp_path / "playlist.tsv")
+    gone.unlink()
+    ring(gone)
 
-    assert [station.closed for station in engine.stations] == [True, True]
+    wait_until(lambda: funestra.tick(viewport=WINDOW)
+               or [station.closed for station in engine.stations] == [True, True])
 
 
 def test_a_funestras_radio_holds_still_with_the_room(tmp_path):
@@ -2277,6 +2280,12 @@ class TestWhatAFunestraHandsOffItsLoop:
         funestra.tick(viewport=WINDOW)
 
         assert funestra.stopped is True
+
+    def test_its_worker_reads_its_commands_paused_flag_and_list_when_their_bells_ring(
+            self, tmp_path):
+        _funestra, _engine, worker = self._handing_off(tmp_path)
+
+        assert worker.rung_by == [["cmd.txt", "paused.txt", "playlist.tsv"], ["portrait_hud.json"]]
 
     def test_its_paused_flag_and_its_list_are_the_ones_its_worker_heard(self, tmp_path):
         funestra, engine, worker = self._handing_off(tmp_path)

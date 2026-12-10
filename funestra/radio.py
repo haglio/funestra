@@ -6,8 +6,8 @@ from functools import partial
 from pathlib import Path
 from typing import NamedTuple, Protocol
 
+from app_support.bell import PublishedFile
 from app_support.file_channel import write_whole
-from app_support.written_file import WrittenFile
 
 from .off_the_loop import at_once
 
@@ -57,19 +57,30 @@ def read_radio(path: Path) -> list[list[Path]]:
 
 class RadioFile:
     def __init__(self, path: Path) -> None:
-        self._file = WrittenFile(path)
+        self._file = PublishedFile(path, _stations_if_there)
+        self._seen: object = _NOTHING_SEEN
         self._handed_on: list[list[Path]] | None = None
 
     def changed(self) -> list[list[Path]] | None:
-        if not self._file.may_have_been_written():
+        latest = self._file.latest
+        if latest is self._seen:
             return None
-        there = self._file.holds_something
-        stations = read_radio(self._file.path) if there else []
-        self._file.was_read()
-        if stations == (self._handed_on or []) and (there or self._handed_on is None):
+        self._seen = latest
+        stations = latest or []
+        if stations == (self._handed_on or []) and (latest is not None or self._handed_on is None):
             return None
         self._handed_on = stations
         return stations
+
+    def close(self) -> None:
+        self._file.close()
+
+
+_NOTHING_SEEN = object()
+
+
+def _stations_if_there(path: Path) -> list[list[Path]] | None:
+    return read_radio(path) if path.exists() else None
 
 
 class _Opened(NamedTuple):
@@ -110,11 +121,16 @@ class Radio:
         self._on_an_image = False
 
     def take(self, stations: list[list[Path]]) -> None:
-        self.close()
+        self._close_the_stations()
         self._dealt = stations
         self._tuned = -1
 
     def close(self) -> None:
+        self._close_the_stations()
+        if self._dealt_in is not None:
+            self._dealt_in.close()
+
+    def _close_the_stations(self) -> None:
         for station in self._stations:
             self._behind(station.close)
         self._stations, self._dealt = [], []

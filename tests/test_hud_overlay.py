@@ -1453,7 +1453,7 @@ class TestAPublishedHudReadBehindTheLoop:
         hud_file.write_text(json.dumps({"funestra": "portrait", "title": "first"}),
                             encoding="utf-8")
 
-        def heard_twice(read):
+        def heard_twice(read, *, rung_by):
             def take() -> list:
                 first = read()
                 hud_file.write_text(json.dumps({"funestra": "portrait", "title": "second"}),
@@ -1470,6 +1470,6 @@ class TestAPublishedHudReadBehindTheLoop:
     def test_nothing_heard_leaves_the_hud_on_screen(self, tmp_path):
         shown = HudModel(funestra="portrait", title="on screen")
         published = PublishedHud(tmp_path / "portrait_hud.json", tmp_path / "dashboard_cmd.txt",
-                                 follow=lambda _read: list)
+                                 follow=lambda _read, *, rung_by: list)
 
         assert published.next(shown) == (shown, False)

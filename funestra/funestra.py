@@ -148,7 +148,9 @@ class Funestra:
             commands=(_told_nothing if self._commands is None
                       else partial(self._commands.take, logger=logger, uppercase=False)),
             paused=paused_flag, playlist=self._follower,
-            paused_at_the_start=self._paused_told).read)
+            paused_at_the_start=self._paused_told).read,
+            rung_by=[path for path in (channels.command, channels.paused, channels.playlist)
+                     if path is not None])
         self._drive_gate = DriveGate(self.playback)
         self._row = ItemsRow(self.playback, engine)
         self._scrub = ScrubHold(self.playback)

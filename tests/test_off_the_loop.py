@@ -4,6 +4,7 @@ import logging
 import threading
 
 import pytest
+from app_support.bell import ring
 from app_support.threading_utils import wait_until
 
 from funestra import off_the_loop
@@ -151,6 +152,29 @@ class TestBehindTheLoop:
         assert taken == ["heard"]
         assert [record.getMessage() for record in caplog.records] == [
             "A file a Funestra follows could not be read"]
+
+    def test_a_file_it_follows_by_its_bell_is_read_once_at_the_start_and_again_only_when_it_rings(
+            self, tmp_path):
+        told = tmp_path / "told.txt"
+        reads: list[int] = []
+        worker = BehindTheLoop()
+        worker.follow(lambda: reads.append(len(reads)), rung_by=[told])
+        wait_until(lambda: reads)
+        worker.close()
+        assert reads == [0]
+
+    def test_a_ring_of_a_file_it_follows_has_it_read_again(self, tmp_path):
+        told = tmp_path / "told.txt"
+        reads: list[int] = []
+        worker = BehindTheLoop()
+        worker.follow(lambda: reads.append(len(reads)), rung_by=[told])
+        wait_until(lambda: reads)
+
+        ring(told)
+
+        wait_until(lambda: len(reads) >= 2)
+        worker.close()
+        assert reads == [0, 1]
 
     def test_closing_stops_following(self):
         before = set(threading.enumerate())

@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from app_support.bell import ring
+from app_support.threading_utils import wait_until
+
 from funestra.radio import Radio, RadioFile, radio_file_for, read_radio, write_radio
 from funestra.testing import FakeStation
 
@@ -180,14 +183,36 @@ def test_a_radio_file_hands_on_its_stations_when_it_appears_changes_and_goes(tmp
     assert radio_file.changed() is None
 
     write_radio(path, [[tmp_path / "a.mp4"]])
-    assert radio_file.changed() == [[tmp_path / "a.mp4"]]
+    assert _the_next_change(radio_file) == [[tmp_path / "a.mp4"]]
     assert radio_file.changed() is None
 
     write_radio(path, [[tmp_path / "a.mp4"], [tmp_path / "bb.mp4"]])
-    assert radio_file.changed() == [[tmp_path / "a.mp4"], [tmp_path / "bb.mp4"]]
+    assert _the_next_change(radio_file) == [[tmp_path / "a.mp4"], [tmp_path / "bb.mp4"]]
 
     path.unlink()
-    assert radio_file.changed() == []
+    ring(path)
+    assert _the_next_change(radio_file) == []
+    radio_file.close()
+
+
+def _the_next_change(radio_file: RadioFile) -> list[list[Path]]:
+    seen: list[list[list[Path]] | None] = []
+    wait_until(lambda: seen.append(radio_file.changed()) or seen[-1] is not None)
+    return seen[-1]
+
+
+def test_a_radio_file_is_read_only_when_its_bell_rings(tmp_path):
+    path = tmp_path / "portrait_playlist.radio.tsv"
+    radio_file = RadioFile(path)
+    radio_file.changed()
+
+    path.write_text(f"0\t{tmp_path / 'a.mp4'}\n", encoding="utf-8")
+    write_radio(tmp_path / "landscape_playlist.radio.tsv", [[tmp_path / "b.mp4"]])
+
+    assert radio_file.changed() is None
+    ring(path)
+    assert _the_next_change(radio_file) == [[tmp_path / "a.mp4"]]
+    radio_file.close()
 
 
 def test_the_stations_that_did_open_beside_one_that_would_not_are_let_go():

@@ -84,6 +84,7 @@ class WorkerTheTestRuns:
         self.delivered = 0
         self.closed = False
         self._followed: list[tuple] = []
+        self.rung_by: list = []
 
     def publish(self, path, text: str) -> bool:
         self.published.append((path.name, text))
@@ -98,8 +99,9 @@ class WorkerTheTestRuns:
     def deliver(self) -> None:
         self.delivered += 1
 
-    def follow(self, read):
+    def follow(self, read, *, rung_by=None):
         heard: list = []
+        self.rung_by.append(None if rung_by is None else [path.name for path in rung_by])
         self._followed.append((read, heard))
 
         def take() -> list:
