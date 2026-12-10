@@ -22,7 +22,7 @@ from .hud_row import RowHud, RowLayout, RowPress, ScrubberRowDraw, track_on_scre
 from .main_hud import ModeHud
 from .modes import MainMode, Osr2State
 from .name_copy import COPY_NAME, copy_while_the_funestra_plays_on
-from .off_the_loop import Heard, at_once, follow_at_once
+from .off_the_loop import AtOnce, Follows, at_once
 from .osr2_visualizer import DriveHud, DrivePublisher, published_here, read_drive
 from .overlay_hand_over import Handed
 from .playback_setup import Lap, unlapped
@@ -110,13 +110,12 @@ class _Published(NamedTuple):
 class PublishedHud:
     def __init__(self, hud_file: Path, command_file: Path,
                  ask: Callable[[Path | None, str], None] = ask, *,
-                 follow: Callable[[Callable[[], _Published | None]], Heard[_Published]]
-                 = follow_at_once) -> None:
+                 follow: Follows | None = None) -> None:
         self._hud_file = WrittenFile(hud_file)
         self._command_file = Path(command_file)
         self._ask = ask
         self._published = ""
-        self._heard = follow(self._read)
+        self._heard = (follow or AtOnce().follow)(self._read, rung_by=[hud_file])
 
     def next(self, shown: HudModel | None) -> tuple[HudModel | None, bool]:
         heard = self._heard()
@@ -146,8 +145,7 @@ class PublishedHud:
 class ConsoleHud:
     def __init__(self, console: Path, command_file: Path, top_block: Callable[[], ModeHud],
                  ask: Callable[[Path | None, str], None] = ask, *,
-                 follow: Callable[[Callable[[], _Published | None]], Heard[_Published]]
-                 = follow_at_once) -> None:
+                 follow: Follows | None = None) -> None:
         self._published = PublishedHud(console, command_file, ask, follow=follow)
         self._top_block = top_block
         self._console = _AT_REST
