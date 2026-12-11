@@ -2,15 +2,17 @@ from __future__ import annotations
 
 import logging
 import os
-import time
+import threading
 from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 
 import pygame
+from app_support.bell import ListeningBell
 from app_support.haglio_settings import the_computers_library
 from app_support.logging_utils import install_exception_logging, kept_in_a_file
-from app_support.processes import is_running
+from app_support.processes import wait_for_end
+from app_support.threading_utils import start_daemon_thread
 from app_support.win32 import set_app_user_model_id
 
 from ..channel_manifest import EVERY_CHANNEL, channel_flag, channels_from_args
@@ -37,8 +39,8 @@ from .window_verbs import WindowVerbs
 
 logger = logging.getLogger(__name__)
 
-_LOOK_FOR_A_LIST_EVERY_S = 0.1
-_ASK_AFTER_THE_APP_EVERY_S = 1.0
+_PUMP_THE_WINDOW_EVERY_S = 0.1
+AppEnds = Callable[[int, Callable[[], None]], None]
 
 
 def set_up_logging(log_file: Path | None = None) -> logging.Logger:
@@ -83,14 +85,26 @@ def _open_window(placement: WindowPlacement, claim_identity, *, hidden: bool = F
 
 def _a_list_once_one_is_written(channels: Channels, still_wanted: Callable[[], bool],
                                 flicks: Path | None) -> list[PlaylistItem] | None:
-    while True:
-        pygame.event.get()
-        if QUIT in _lines_of(channels.command) or not still_wanted():
-            return None
-        playlist = read_playlist(channels.playlist)
-        if playlist or (flicks is not None and read_playlist(flicks)):
-            return playlist
-        time.sleep(_LOOK_FOR_A_LIST_EVERY_S)
+    written = threading.Event()
+    written.set()
+    bells = [ListeningBell(path, on_ring=written.set)
+             for path in (channels.command, channels.playlist, flicks) if path is not None]
+    try:
+        while True:
+            pygame.event.get()
+            if not still_wanted():
+                return None
+            if written.is_set():
+                written.clear()
+                if QUIT in _lines_of(channels.command):
+                    return None
+                playlist = read_playlist(channels.playlist)
+                if playlist or (flicks is not None and read_playlist(flicks)):
+                    return playlist
+            written.wait(_PUMP_THE_WINDOW_EVERY_S)
+    finally:
+        for bell in bells:
+            bell.close()
 
 
 def _lines_of(path: Path | None) -> list[str]:
@@ -100,18 +114,25 @@ def _lines_of(path: Path | None) -> list[str]:
         return []
 
 
+def _once_it_ends(pid: int, then: Callable[[], None]) -> None:
+    start_daemon_thread(target=lambda: (wait_for_end(pid), then()), name="its app ends")
+
+
+def _the_end_of(pid: int | None, when_the_app_ends: AppEnds) -> threading.Event:
+    ended = threading.Event()
+    if pid is not None:
+        when_the_app_ends(pid, ended.set)
+    return ended
+
+
 class _EndsWithItsApp:
-    def __init__(self, pid: int | None, funestra, is_running: Callable[[int], bool],
-                 clock: Callable[[], float] = time.monotonic) -> None:
-        self._pid, self._funestra, self._is_running, self._clock = pid, funestra, is_running, clock
-        self._asked_at = float("-inf")
+    def __init__(self, ended: threading.Event, funestra) -> None:
+        self._ended, self._funestra = ended, funestra
+        self._quit = False
 
     def look(self) -> None:
-        now = self._clock()
-        if self._pid is None or now - self._asked_at < _ASK_AFTER_THE_APP_EVERY_S:
-            return
-        self._asked_at = now
-        if not self._is_running(self._pid):
+        if self._ended.is_set() and not self._quit:
+            self._quit = True
             self._funestra.apply(QUIT)
 
 
@@ -126,15 +147,15 @@ def _kino_and_genau(launch: GenauLaunch | None, notice: Path | None,
 
 def _run(args, playlist: list[PlaylistItem], *, channels: Sequence[str] = EVERY_CHANNEL,
          silent: bool = False, claim_identity=set_app_user_model_id,
-         host_is_running: Callable[[int], bool] = is_running,
+         when_the_app_ends: AppEnds = _once_it_ends,
          library: Callable[[], Path | None] = the_computers_library) -> int:
     placement = WindowPlacement.from_args(args)
     files = Channels(**channels_from_args(args, channels))
     genau = genau_from_args(args)
     window = _open_window(placement, claim_identity, hidden=args.hidden)
+    the_app_ended = _the_end_of(args.ends_with, when_the_app_ends)
     playlist = playlist or _a_list_once_one_is_written(
-        files, lambda: args.ends_with is None or host_is_running(args.ends_with),
-        None if genau is None else genau.flicks)
+        files, lambda: not the_app_ended.is_set(), None if genau is None else genau.flicks)
     if playlist is None:
         pygame.quit()
         return 0
@@ -151,7 +172,7 @@ def _run(args, playlist: list[PlaylistItem], *, channels: Sequence[str] = EVERY_
         funestra,
         keys=partial(tell_the_app_a_key, files.dashboard_cmd) if args.keys else None,
         focused=partial(tell_the_app_it_came_forward, files.dashboard_cmd) if args.keys else None)
-    ends_with_its_app = _EndsWithItsApp(args.ends_with, funestra, host_is_running)
+    ends_with_its_app = _EndsWithItsApp(the_app_ended, funestra)
 
     def deal(events, viewport: tuple[int, int]) -> None:
         ends_with_its_app.look()

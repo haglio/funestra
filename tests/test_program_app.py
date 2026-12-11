@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pygame
 import pytest
+from app_support.bell import ring
 from app_support.black_margins import ShownPart
 from PIL import Image
 
@@ -325,16 +326,39 @@ def test_a_funestra_launched_on_an_empty_list_opens_and_plays_the_list_once_it_i
     def the_app_writes_the_list_after_a_while():
         looked.append("looked")
         if len(looked) == 3:
-            (tmp_path / "playlist.tsv").write_text(f"{video}\n", encoding="utf-8")
+            write_playlist(tmp_path / "playlist.tsv", [PlaylistItem(video)])
         return []
 
     fake.event.get = the_app_writes_the_list_after_a_while
 
-    with patch("funestra.program.app.time.sleep"):
-        code, opens, _fake = _run_loop(tmp_path, args, fake=fake)
+    code, opens, _fake = _run_loop(tmp_path, args, fake=fake)
 
     assert code == 0
     assert [item.path for item in opens.asked[1].playlist] == [video]
+
+
+def test_a_funestra_waiting_for_its_list_reads_it_when_its_bell_rings_never_on_a_clock(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(program_app, "_PUMP_THE_WINDOW_EVERY_S", 0.001)
+    args = _loop_args(tmp_path, [])
+    video = _videos(tmp_path, "v0")[0]
+    fake = _FakePygame()
+    looked = []
+
+    def written_at_once_and_rung_much_later():
+        looked.append("looked")
+        if len(looked) == 3:
+            (tmp_path / "playlist.tsv").write_text(f"{video}\n", encoding="utf-8")
+        if len(looked) == 30:
+            ring(tmp_path / "playlist.tsv")
+        return []
+
+    fake.event.get = written_at_once_and_rung_much_later
+
+    code, opens, _fake = _run_loop(tmp_path, args, fake=fake)
+
+    assert (code, [item.path for item in opens.asked[1].playlist]) == (0, [video])
+    assert len(looked) >= 30
 
 
 def _genau_args(tmp_path: Path) -> dict[str, str]:
@@ -357,8 +381,7 @@ def test_a_funestra_launched_with_genau_on_no_list_opens_once_the_app_writes_its
 
     fake.event.get = the_app_writes_the_flicks_after_a_while
 
-    with patch("funestra.program.app.time.sleep"):
-        code, opens, _fake = _run_loop(tmp_path, args, fake=fake)
+    code, opens, _fake = _run_loop(tmp_path, args, fake=fake)
 
     assert (code, opens.asked[1].playlist) == (0, [])
 
@@ -480,33 +503,33 @@ def test_a_funestra_not_asked_for_its_keys_keeps_them_to_itself(tmp_path):
 
 def test_a_funestra_ends_once_the_app_it_was_started_for_has_gone(tmp_path):
     args = _loop_args(tmp_path, _videos(tmp_path, "v0"), ends_with="4321")
-    asked_after = []
+    watched = []
 
-    def gone(pid):
-        asked_after.append(pid)
-        return False
+    def gone_at_once(pid, then):
+        watched.append(pid)
+        then()
 
-    _code, opens, _fake = _run_loop(tmp_path, args, passes=50, host_is_running=gone)
+    _code, opens, _fake = _run_loop(tmp_path, args, passes=3, when_the_app_ends=gone_at_once)
 
-    assert opens.funestra.applied == [QUIT]
-    assert asked_after == [4321]
+    assert (opens.funestra.applied, watched) == ([QUIT], [4321])
 
 
 def test_a_funestra_whose_app_is_still_there_plays_on(tmp_path):
     args = _loop_args(tmp_path, _videos(tmp_path, "v0"), ends_with="4321")
 
-    _code, opens, _fake = _run_loop(tmp_path, args, passes=3, host_is_running=lambda _pid: True)
+    _code, opens, _fake = _run_loop(tmp_path, args, passes=3,
+                                    when_the_app_ends=lambda _pid, _then: None)
 
     assert opens.funestra.applied == []
     assert len(opens.funestra.ticks) == 3
 
 
-def test_a_funestra_started_for_no_app_asks_after_nobody(tmp_path):
-    def never(_pid):
-        raise AssertionError("asked after an app it was not started for")
+def test_a_funestra_started_for_no_app_watches_for_no_app_to_end(tmp_path):
+    def never(_pid, _then):
+        raise AssertionError("watched an app it was not started for")
 
     _code, opens, _fake = _run_loop(tmp_path, _loop_args(tmp_path, _videos(tmp_path, "v0")),
-                                    passes=3, host_is_running=never)
+                                    passes=3, when_the_app_ends=never)
 
     assert len(opens.funestra.ticks) == 3
 
@@ -514,7 +537,7 @@ def test_a_funestra_started_for_no_app_asks_after_nobody(tmp_path):
 def test_a_funestra_still_waiting_for_its_list_ends_once_its_app_has_gone(tmp_path):
     args = _loop_args(tmp_path, [], ends_with="4321")
 
-    code, opens, fake = _run_loop(tmp_path, args, host_is_running=lambda _pid: False)
+    code, opens, fake = _run_loop(tmp_path, args, when_the_app_ends=lambda _pid, then: then())
 
     assert (code, opens.asked, fake.quit_called) == (0, None, True)
 
