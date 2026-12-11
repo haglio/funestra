@@ -156,7 +156,7 @@ def test_refresh_displays_active_frame():
 
     assert built["loader"].loaded_adopt_calls == 1
     assert built["loader"].prefetch_adopt_calls == 1
-    assert built["renderer"].display_calls == [5]
+    assert built["renderer"].display_calls == [2]
     assert built["selection"].prefetch_calls == 1
 
 
@@ -598,7 +598,7 @@ def test_under_other_controls_the_frame_follows_their_beat_straight():
 
     built["controller"].refresh()
 
-    assert built["renderer"].display_calls == [5]
+    assert built["renderer"].display_calls == [2]
 
 
 def test_once_other_controls_stop_telling_their_beat_genau_s_own_controls_drive_again():
@@ -743,7 +743,7 @@ def test_the_frame_shown_is_where_the_device_is():
 
     built["controller"].refresh()
 
-    assert built["renderer"].display_calls[-1] == 5
+    assert built["renderer"].display_calls[-1] == 2
 
 
 def test_turning_at_the_top_puts_the_other_half_of_the_flick_on_the_way_down():
@@ -762,7 +762,7 @@ def test_turning_at_the_top_puts_the_other_half_of_the_flick_on_the_way_down():
     tcode._position = 5000
     controller.refresh()
 
-    assert built["renderer"].display_calls[-1] == 2
+    assert built["renderer"].display_calls[-1] == 5
 
 
 def test_a_motion_short_of_the_ends_swaps_halves_on_a_turn():
@@ -1145,7 +1145,7 @@ class TestAFlippedFlick:
 
         built["controller"].refresh()
 
-        assert built["renderer"].display_calls[-1] == 1
+        assert built["renderer"].display_calls[-1] == 6
 
     def test_under_other_controls_it_is_half_a_loop_over_from_their_beat(self, tmp_path):
         built = _build_controller(
@@ -1158,7 +1158,7 @@ class TestAFlippedFlick:
 
         built["controller"].refresh()
 
-        assert built["renderer"].display_calls == [1]
+        assert built["renderer"].display_calls == [6]
 
     def test_flip_ends_turns_over_the_flick_up_when_it_arrives(self, tmp_path):
         flick = self._flick(tmp_path, flipped=False)
@@ -1173,7 +1173,7 @@ class TestAFlippedFlick:
 
         built["controller"].refresh()
 
-        assert built["renderer"].display_calls == [1]
+        assert built["renderer"].display_calls == [6]
         assert '"flipped": true' in self._record(tmp_path).read_text(encoding="utf-8")
 
     def test_its_bar_starts_where_its_own_first_frame_puts_the_device(self, tmp_path):

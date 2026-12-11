@@ -176,7 +176,7 @@ class GenauRefreshController:
             frames_per_second = self.controls.flick_frame_rates.of(path)
             frame = self._on_its_own.frame_at(path, now, frame_count, frames_per_second)
             return (self.controls.flick_flip.applied_to(phase_showing(frame, frame_count)),
-                    -frame_count / frames_per_second)
+                    frame_count / frames_per_second)
         hand = self.controls.robot_hand
         loop_seconds = (60.0 * self.tuning.beats_per_loop / hand.bpm
                         if hand.playing and hand.bpm > 0 else 0.0)

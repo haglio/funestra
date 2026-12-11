@@ -97,12 +97,12 @@ def test_a_flick_that_decoded_to_no_frames_has_no_shape():
     assert controller.portrait is None
 
 
-def test_display_index_for_phase_reverses_phase_position():
-    assert display_index_for_phase(0.25, 8) == 5
+def test_display_index_for_phase_counts_from_the_first_frame():
+    assert display_index_for_phase(0.25, 8) == 2
 
 
 def test_display_index_for_phase_clamps_past_end():
-    assert display_index_for_phase(1.0, 8) == 0
+    assert display_index_for_phase(1.0, 8) == 7
 
 
 class TestHowFarRoundTheLoopTheFlickIs:

@@ -54,7 +54,7 @@ def moment_the_beat_shows(beat: Osr2Beat, now: float, *, frame_count: int,
     if flipped:
         phase = (phase + HALF_A_LOOP) % 1.0
     index = display_index_for_phase(phase, frame_count)
-    speed = (-frame_count / (frames_per_second * beat.loop_seconds)
+    speed = (frame_count / (frames_per_second * beat.loop_seconds)
              if beat.loop_seconds else 0.0)
     return FlickMoment(position_ms=round(index * 1000 / frames_per_second), speed=speed)
 
