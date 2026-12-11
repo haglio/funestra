@@ -16,14 +16,12 @@ from .dashboard import ask
 
 logger = logging.getLogger(__name__)
 
-LISTENS_EVERY_S = 1.0 / 120.0
-
 type Heard[T] = Callable[[], list[T]]
 
 
 class Follows(Protocol):
     def __call__[T](self, read: Callable[[], T | None], *,
-                    rung_by: Iterable[Path] | None = None) -> Heard[T]: ...
+                    rung_by: Iterable[Path]) -> Heard[T]: ...
 
 
 class OffTheLoop(Protocol):
@@ -36,7 +34,7 @@ class OffTheLoop(Protocol):
     def deliver(self) -> None: ...
 
     def follow[T](self, read: Callable[[], T | None], *,
-                  rung_by: Iterable[Path] | None = None) -> Heard[T]: ...
+                  rung_by: Iterable[Path]) -> Heard[T]: ...
 
     def close(self) -> None: ...
 
@@ -66,7 +64,7 @@ class AtOnce:
         pass
 
     def follow[T](self, read: Callable[[], T | None], *,
-                  rung_by: Iterable[Path] | None = None) -> Heard[T]:
+                  rung_by: Iterable[Path]) -> Heard[T]:
         return partial(heard_at_once, read)
 
     def close(self) -> None:
@@ -115,7 +113,7 @@ class BehindTheLoop:
             hand_back()
 
     def follow[T](self, read: Callable[[], T | None], *,
-                  rung_by: Iterable[Path] | None = None) -> Heard[T]:
+                  rung_by: Iterable[Path]) -> Heard[T]:
         if self._listening is None:
             self._listening = _Listening()
         return self._listening.follow(read, rung_by)
@@ -171,17 +169,13 @@ class _Listening:
         self._followed: tuple[_Followed, ...] = ()
         self._bells: list[ListeningBell] = []
         self._wakeup = Wakeup()
-        self._some_have_no_bell = False
         self._stopped = threading.Event()
         self._thread = start_daemon_thread(target=self._listen, name="funestra-listening")
 
-    def follow[T](self, read: Callable[[], T | None], rung_by: Iterable[Path] | None) -> Heard[T]:
+    def follow[T](self, read: Callable[[], T | None], rung_by: Iterable[Path]) -> Heard[T]:
         followed = _Followed(read)
         self._followed = (*self._followed, followed)
-        if rung_by is None:
-            self._some_have_no_bell = True
-        else:
-            self._bells += [ListeningBell(path, on_ring=self._wakeup.ring) for path in rung_by]
+        self._bells += [ListeningBell(path, on_ring=self._wakeup.ring) for path in rung_by]
         self._wakeup.ring()
         return followed.take
 
@@ -189,10 +183,7 @@ class _Listening:
         while not self._stopped.is_set():
             for followed in self._followed:
                 followed.listen()
-            if self._some_have_no_bell:
-                self._stopped.wait(LISTENS_EVERY_S)
-            else:
-                self._wakeup.wait_for_a_ring_or_the_end_of(None)
+            self._wakeup.wait_for_a_ring_or_the_end_of(None)
 
     def stop(self) -> None:
         self._stopped.set()
