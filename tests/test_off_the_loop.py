@@ -114,7 +114,7 @@ class TestBehindTheLoop:
     def test_what_it_follows_is_read_on_a_thread_of_its_own_never_the_loops(self):
         read_on: list[str] = []
         worker = BehindTheLoop()
-        take = worker.follow(lambda: read_on.append(threading.current_thread().name))
+        take = worker.follow(lambda: read_on.append(threading.current_thread().name), rung_by=[])
 
         wait_until(lambda: read_on)
         take()
@@ -122,18 +122,23 @@ class TestBehindTheLoop:
 
         assert set(read_on) == {"funestra-listening"}
 
-    def test_everything_it_follows_is_read_on_one_thread_in_the_order_it_was_handed(self):
+    def test_everything_it_follows_is_read_on_one_thread_in_the_order_it_was_handed(
+            self, tmp_path):
+        told = tmp_path / "told.txt"
         read: list[str] = []
         worker = BehindTheLoop()
-        worker.follow(lambda: read.append("first"))
-        worker.follow(lambda: read.append("second"))
+        worker.follow(lambda: read.append("first"), rung_by=[told])
+        worker.follow(lambda: read.append("second"), rung_by=[told])
+        wait_until(lambda: "second" in read)
 
-        wait_until(lambda: len(read) >= 4)
+        ring(told)
+
+        wait_until(lambda: read.count("second") >= 2)
         worker.close()
 
-        assert read[:4] == ["first", "second", "first", "second"]
+        assert all(read[at - 1] == "first" for at, was in enumerate(read) if was == "second"), read
 
-    def test_a_read_that_fails_is_logged_and_the_next_one_still_runs(self, caplog):
+    def test_a_read_that_fails_is_logged_and_the_next_one_still_runs(self, tmp_path, caplog):
         caplog.set_level(logging.ERROR, logger="funestra.off_the_loop")
         worker = BehindTheLoop()
         reads = iter([ValueError("made-up failure"), "heard"])
@@ -144,7 +149,10 @@ class TestBehindTheLoop:
                 raise made
             return made
 
-        take = worker.follow(read)
+        told = tmp_path / "told.txt"
+        take = worker.follow(read, rung_by=[told])
+        wait_until(lambda: caplog.records)
+        ring(told)
         taken: list[str] = []
         wait_until(lambda: taken.extend(take()) or taken)
         worker.close()
@@ -179,7 +187,7 @@ class TestBehindTheLoop:
     def test_closing_stops_following(self):
         before = set(threading.enumerate())
         worker = BehindTheLoop()
-        worker.follow(lambda: None)
+        worker.follow(lambda: None, rung_by=[])
 
         worker.close()
 
@@ -193,11 +201,23 @@ class TestBehindTheLoop:
         assert threading.active_count() == before
 
 
-def test_what_is_heard_is_taken_in_the_order_it_was_heard_and_nothing_heard_is_left_out(worker):
+def test_what_is_heard_is_taken_in_the_order_it_was_heard_and_nothing_heard_is_left_out(
+        worker, tmp_path):
+    told = tmp_path / "told.txt"
     heard = iter(["one", None, "two", "three"])
-    take = worker.follow(lambda: next(heard, None))
+    take = worker.follow(lambda: next(heard, None), rung_by=[told])
     taken: list[str] = []
 
-    wait_until(lambda: taken.extend(take()) or len(taken) >= 3)
+    def rung_and_taken() -> bool:
+        ring(told)
+        taken.extend(take())
+        return len(taken) >= 3
+
+    wait_until(rung_and_taken)
 
     assert taken == ["one", "two", "three"]
+
+
+def test_nothing_is_followed_without_a_bell_to_say_when_to_read_it(worker):
+    with pytest.raises(TypeError):
+        worker.follow(lambda: None)

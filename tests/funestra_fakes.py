@@ -99,9 +99,9 @@ class WorkerTheTestRuns:
     def deliver(self) -> None:
         self.delivered += 1
 
-    def follow(self, read, *, rung_by=None):
+    def follow(self, read, *, rung_by):
         heard: list = []
-        self.rung_by.append(None if rung_by is None else [path.name for path in rung_by])
+        self.rung_by.append([path.name for path in rung_by])
         self._followed.append((read, heard))
 
         def take() -> list:
