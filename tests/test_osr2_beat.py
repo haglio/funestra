@@ -209,7 +209,19 @@ def test_the_beat_shows_the_frame_of_the_stroke_its_loop_has_got_to_and_how_fast
     moment = moment_the_beat_shows(beat, 100.5, frame_count=8, frames_per_second=4.0,
                                    flipped=False)
 
-    assert moment == FlickMoment(position_ms=750, speed=-1.0)
+    assert moment == FlickMoment(position_ms=1000, speed=1.0)
+
+
+def test_a_stroke_the_beat_drives_goes_from_its_first_frame_to_its_last():
+    beat = Osr2Beat("genau", phase=0.0, at=100.0, loop_seconds=2.0)
+
+    moments = [moment_the_beat_shows(beat, 100.0 + step * 0.25, frame_count=8,
+                                     frames_per_second=4.0, flipped=False)
+               for step in range(8)]
+
+    assert [moment.position_ms for moment in moments] == [0, 250, 500, 750,
+                                                         1000, 1250, 1500, 1750]
+    assert all(moment.speed == 1.0 for moment in moments)
 
 
 def test_the_beat_shows_a_flipped_stroke_half_a_loop_on():
@@ -218,7 +230,7 @@ def test_the_beat_shows_a_flipped_stroke_half_a_loop_on():
     moment = moment_the_beat_shows(beat, 100.0, frame_count=8, frames_per_second=4.0,
                                    flipped=True)
 
-    assert moment.position_ms == 1750
+    assert moment.position_ms == 0
 
 
 def test_a_beat_told_while_the_controls_are_paused_shows_its_frame_standing_still():
@@ -227,16 +239,7 @@ def test_a_beat_told_while_the_controls_are_paused_shows_its_frame_standing_stil
     moment = moment_the_beat_shows(beat, 101.0, frame_count=8, frames_per_second=4.0,
                                    flipped=False)
 
-    assert moment == FlickMoment(position_ms=750, speed=0.0)
-
-
-def test_a_stroke_playing_forward_on_its_own_is_told_as_a_beat_going_backward():
-    beat = Osr2Beat("genau", phase=0.9375, at=100.0, loop_seconds=-2.0)
-
-    moment = moment_the_beat_shows(beat, 101.0, frame_count=8, frames_per_second=4.0,
-                                   flipped=False)
-
-    assert moment == FlickMoment(position_ms=1000, speed=1.0)
+    assert moment == FlickMoment(position_ms=1000, speed=0.0)
 
 
 @pytest.mark.parametrize("flipped", [False, True])

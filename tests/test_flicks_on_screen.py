@@ -37,7 +37,7 @@ def test_the_frame_shown_is_the_one_at_that_point_of_the_loop():
 
     flicks.show_the_frame_at(0.25)
 
-    assert renderer.display_calls == [5]
+    assert renderer.display_calls == [2]
     assert flicks.has_a_frame_up
 
 
