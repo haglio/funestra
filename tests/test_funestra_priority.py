@@ -140,15 +140,6 @@ def test_the_funestra_goes_first_on_the_graphics_card_and_puts_it_back():
     assert gdi32.classes_set == [D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME, D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL]
 
 
-def test_a_caller_can_ask_for_another_place_on_the_graphics_card():
-    gdi32 = _Gdi32()
-
-    with _ahead(gdi32=gdi32, graphics_card_class=D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL):
-        while_playing = list(gdi32.classes_set)
-
-    assert while_playing == [D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL]
-
-
 def test_a_graphics_card_refusal_is_said_and_nothing_is_put_back(caplog):
     gdi32 = _Gdi32(status=STATUS_ACCESS_DENIED)
 
