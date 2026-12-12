@@ -85,6 +85,11 @@ class FakeMpv:
         if name in self.observers:
             self.observers[name](name, value)
 
+    def __getattr__(self, name: str):
+        if name not in READ_AS_LAST_REPORTED:
+            raise AttributeError(name)
+        return self.heard.get(name.replace("_", "-"))
+
     def command_async(self, name: str, *args: str, callback=None, **named: str) -> None:
         self._asked_without_waiting = True
         if name == "overlay-add":
@@ -163,6 +168,7 @@ class FakeMpv:
 PLACING = {"video_zoom", "video_align_x", "video_align_y"}
 WRITTEN = {"pause", "video_aspect_override", *PLACING}
 FLAGS = {"pause"}
+READ_AS_LAST_REPORTED = {"path", "current-tracks/video/image", "hwdec_current", "video_dec_params", "container_fps"}
 
 
 def _as_mpv_reads(name: str, said: str):
@@ -1624,6 +1630,7 @@ def _open_a_video(mpv: FakeMpv, path: str, decoder, source=PORTRAIT_SOURCE,
     mpv.report("current-tracks/video/image", False)
     mpv.report("hwdec-current", decoder)
     mpv.report("video-dec-params", source)
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
 
 
 def test_each_video_opened_says_once_which_decoder_mpv_chose(caplog):
@@ -1632,13 +1639,30 @@ def test_each_video_opened_says_once_which_decoder_mpv_chose(caplog):
     Control(mpv)
 
     _open_a_video(mpv, "made-up-one.mp4", "nvdec")
-    mpv.report("video-dec-params", {"w": 1080, "h": 1920, "dw": 1080, "dh": 1920, "rotate": 0})
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
     _open_a_video(mpv, "made-up-two.mp4", "nvdec")
 
     assert _decoder_lines(caplog) == [
         ("INFO", "mpv decodes this 1080x1920 video at 30.00 frames a second with nvdec"),
         ("INFO", "mpv decodes this 1080x1920 video at 30.00 frames a second with nvdec"),
     ]
+
+
+def test_a_video_opened_while_the_image_before_it_is_still_being_told_of_is_said_by_its_own_size_and_decoder(caplog):
+    caplog.set_level(logging.INFO, logger="funestra.mpv_engine")
+    mpv = FakeMpv()
+    Control(mpv)
+
+    mpv.report("path", "made-up-one.mp4")
+    mpv.report("container-fps", 30.0)
+    mpv.report("current-tracks/video/image", False)
+    the_image_before = {"hwdec-current": "no", "video-dec-params": {"w": 1440, "h": 2560, "dw": 1440, "dh": 2560}}
+    for name, value in the_image_before.items():
+        mpv.report(name, value)
+    _open_a_video(mpv, "made-up-one.mp4", "d3d11va")
+
+    assert _decoder_lines(caplog) == [
+        ("INFO", "mpv decodes this 1080x1920 video at 30.00 frames a second with d3d11va")]
 
 
 def test_each_video_opened_says_its_size_its_frames_a_second_and_its_decoder(caplog):
@@ -1678,7 +1702,7 @@ def test_a_video_decoded_on_the_processor_or_copied_back_is_warned_of(caplog, de
 
 
 @pytest.mark.parametrize("unknown", ["", None])
-def test_a_decoder_mpv_has_not_yet_named_is_said_once_mpv_names_it(caplog, unknown):
+def test_a_decoder_mpv_has_not_yet_named_is_said_the_next_time_the_video_starts_over(caplog, unknown):
     caplog.set_level(logging.INFO, logger="funestra.mpv_engine")
     mpv = FakeMpv()
     Control(mpv)
@@ -1686,20 +1710,25 @@ def test_a_decoder_mpv_has_not_yet_named_is_said_once_mpv_names_it(caplog, unkno
     _open_a_video(mpv, "made-up-one.mp4", unknown)
     said_before_mpv_named_it = _decoder_lines(caplog)
     mpv.report("hwdec-current", "d3d11va")
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
 
     assert said_before_mpv_named_it == []
     assert _decoder_lines(caplog) == [
         ("INFO", "mpv decodes this 1080x1920 video at 30.00 frames a second with d3d11va")]
 
 
-def test_a_decoder_named_after_the_next_file_opened_is_not_said_of_the_one_before(caplog):
+def test_a_file_that_gave_way_to_the_next_while_it_was_being_read_is_not_said_at_all(caplog):
+    class GivesWayWhileItIsRead(FakeMpv):
+        @property
+        def hwdec_current(self) -> str:
+            self.report("path", "made-up-two.mp4")
+            return "no"
+
     caplog.set_level(logging.INFO, logger="funestra.mpv_engine")
-    mpv = FakeMpv()
+    mpv = GivesWayWhileItIsRead()
     Control(mpv)
 
     _open_a_video(mpv, "made-up-one.mp4", None)
-    mpv.report("path", "made-up-two.mp4")
-    mpv.report("hwdec-current", "no")
 
     assert _decoder_lines(caplog) == []
 
@@ -1710,7 +1739,9 @@ def test_an_image_says_nothing_of_a_decoder(caplog):
     control = Control(mpv)
 
     show_an_image(control, mpv)
+    mpv.report("hwdec-current", "no")
     mpv.report("video-dec-params", {"w": 1920, "h": 1080, "dw": 1920, "dh": 1080})
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
 
     assert _decoder_lines(caplog) == []
 
@@ -1724,25 +1755,9 @@ def test_a_file_is_said_nothing_of_until_mpv_has_said_whether_it_is_an_image(cap
     mpv.report("current-tracks/video/image", None)
     mpv.report("hwdec-current", "no")
     mpv.report("video-dec-params", PORTRAIT_SOURCE)
-    mpv.report("current-tracks/video/image", True)
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
 
     assert _decoder_lines(caplog) == []
-
-
-def test_a_video_mpv_names_as_one_once_its_decoder_is_known_is_said_then(caplog):
-    caplog.set_level(logging.INFO, logger="funestra.mpv_engine")
-    mpv = FakeMpv()
-    Control(mpv)
-
-    mpv.report("path", "made-up-one.mp4")
-    mpv.report("container-fps", 30.0)
-    mpv.report("current-tracks/video/image", None)
-    mpv.report("hwdec-current", "d3d11va")
-    mpv.report("video-dec-params", PORTRAIT_SOURCE)
-    mpv.report("current-tracks/video/image", False)
-
-    assert _decoder_lines(caplog) == [
-        ("INFO", "mpv decodes this 1080x1920 video at 30.00 frames a second with d3d11va")]
 
 
 def test_a_wheel_notch_zooms_in_keeping_the_point_under_the_pointer_where_it_was():
