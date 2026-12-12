@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
+from app_support.bell import WrittenSinceAsked
 from PIL import Image, ImageDraw
 from shared_ui.palette import (
     BG_BUTTON,
@@ -374,6 +375,24 @@ _published_here: dict[Path, DriveHud] = {}
 
 def published_here(path: Path) -> DriveHud | None:
     return _published_here.get(Path(path))
+
+
+class HeardDrive:
+    def __init__(self, path: Path) -> None:
+        self._path = Path(path)
+        self._written = WrittenSinceAsked(self._path)
+        self._unread = False
+        self._latest: DriveHud | None = None
+
+    def latest(self) -> DriveHud | None:
+        here = published_here(self._path)
+        if here is not None:
+            self._latest = here
+        elif self._written() or self._unread:
+            drive = read_drive(self._path)
+            self._unread = drive is None and self._path.exists()
+            self._latest = drive or self._latest
+        return self._latest
 
 
 class DrivePublisher:

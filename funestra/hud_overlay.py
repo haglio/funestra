@@ -23,7 +23,7 @@ from .main_hud import ModeHud
 from .modes import MainMode, Osr2State
 from .name_copy import COPY_NAME, copy_while_the_funestra_plays_on
 from .off_the_loop import AtOnce, Follows, at_once
-from .osr2_visualizer import DriveHud, DrivePublisher, published_here, read_drive
+from .osr2_visualizer import DriveHud, DrivePublisher, HeardDrive
 from .overlay_hand_over import Handed
 from .playback_setup import Lap, unlapped
 from .satellite_hud import (
@@ -206,10 +206,9 @@ class HudOverlay:
         self._thumbnails_came_for: HudModel | None = None
         self._step_here = step_here
         self._clipboard = clipboard
-        self._drive_file = None if drive.file is None else WrittenFile(drive.file)
+        self._drive = None if drive.file is None else HeardDrive(drive.file)
         self._drive_gate = drive.gate
         self._visualizer = drive.visualizer
-        self._published_drive: DriveHud | None = None
         self._engine = drawn_on.engine
         self.overlay_id = drawn_on.overlay_id
         self._clock = clock
@@ -492,28 +491,16 @@ class HudOverlay:
         return replace(self.hud_anchor, corner=corner).origin(hud=size, viewport=self._viewport)
 
     def _motion(self) -> DriveHud | None:
-        if (self._visualizer is None or self._drive_file is None or self._model is None
+        if (self._visualizer is None or self._drive is None or self._model is None
                 or not self._model.osr2):
             return None
-        self._read_the_drive_if_it_was_replaced()
+        published = self._drive.latest()
         if self._drive_gate is None:
-            return self._published_drive
+            return published
         facts = self._model.facts
         return self._drive_gate.visualizer(
-            self._published_drive, device_drives_itself=self._model.osr2 == Osr2State.AUTO,
+            published, device_drives_itself=self._model.osr2 == Osr2State.AUTO,
             video_shows=facts is None or facts.main_mode is MainMode.KINO)
-
-    def _read_the_drive_if_it_was_replaced(self) -> None:
-        here = published_here(self._drive_file.path)
-        if here is not None:
-            self._published_drive = here
-            return
-        if not self._drive_file.may_have_been_written():
-            return
-        drive = read_drive(self._drive_file.path)
-        if drive is not None:
-            self._drive_file.was_read()
-            self._published_drive = drive
 
     def _draw(self, why: str) -> None:
         hover = self._hover.on(self._model)

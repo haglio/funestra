@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from app_support.bell import ring
 from app_support.copied import CHECK_MARK_SHOWN_MS
 from PIL import Image
 from shared_ui.spacing import BUTTON_SIZE_HUD
@@ -27,7 +28,7 @@ from funestra.hud_overlay import (
 from funestra.hud_placement import HudCorner, HudEdge
 from funestra.hud_row import UNDER_THE_HUD_GAP, RowHud, RowPress, ScrubberRowDraw
 from funestra.name_copy import COPY_NAME, COPY_TOOLTIP
-from funestra.osr2_visualizer import DriveHud, DrivePublisher, publish_drive, read_drive
+from funestra.osr2_visualizer import DriveHud, DrivePublisher, drive_text, publish_drive, read_drive
 from funestra.overlay_hand_over import Handed
 from funestra.satellite_hud import MARGIN, MINUS_INSET, PAD, HudModel
 from funestra.satellite_hud_paint import DrawnWith, HudRenderer
@@ -833,9 +834,26 @@ class TestAHudWithTheOsr2ItsOwnFunestraScripts:
         overlay.tick()
 
         (tmp_path / "drive.txt").write_text("speed=", encoding="utf-8")
+        ring(tmp_path / "drive.txt")
         overlay.tick()
 
         assert [published.amplitude for published, _drives_itself in gate.asked] == [80, 80]
+
+    def test_the_motion_is_read_again_only_once_its_writer_rings(self, tmp_path, hud):
+        _give_it_the_osr2(hud)
+        _publish_motion(tmp_path / "drive.txt", 0.0)
+        gate = _Gate(DriveHud())
+        overlay = _overlay(tmp_path, hud, FakeEngine(), drive=DriveFeed(
+            tmp_path / "drive.txt", gate, DrivePublisher(tmp_path / "visualizer.txt")))
+        overlay.tick()
+
+        (tmp_path / "drive.txt").write_text(drive_text(DriveHud(speed=50, amplitude=30, center=50)),
+                                            encoding="utf-8")
+        overlay.tick()
+        ring(tmp_path / "drive.txt")
+        overlay.tick()
+
+        assert [published.amplitude for published, _drives_itself in gate.asked] == [80, 80, 30]
 
     def test_the_gate_is_told_when_the_device_is_running_itself(self, tmp_path, hud):
         _give_it_the_osr2(hud)
