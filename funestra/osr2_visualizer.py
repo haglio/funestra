@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from app_support.bell import WrittenSinceAsked
+from app_support.written_file import WrittenFile
 from PIL import Image, ImageDraw
 from shared_ui.palette import (
     BG_BUTTON,
@@ -40,6 +40,7 @@ from .hud import (
     text_width,
 )
 from .hud_button import Button
+from .off_the_loop import Follows
 from .robot_hand import (
     FULL_INTENSITY,
     POSITION_MAX,
@@ -378,21 +379,24 @@ def published_here(path: Path) -> DriveHud | None:
 
 
 class HeardDrive:
-    def __init__(self, path: Path) -> None:
-        self._path = Path(path)
-        self._written = WrittenSinceAsked(self._path)
-        self._unread = False
+    def __init__(self, path: Path, follow: Follows) -> None:
+        self._file = WrittenFile(path)
+        self._heard = follow(self._read, rung_by=[path])
         self._latest: DriveHud | None = None
 
     def latest(self) -> DriveHud | None:
-        here = published_here(self._path)
-        if here is not None:
-            self._latest = here
-        elif self._written() or self._unread:
-            drive = read_drive(self._path)
-            self._unread = drive is None and self._path.exists()
-            self._latest = drive or self._latest
+        for heard in self._heard():
+            self._latest = heard
+        self._latest = published_here(self._file.path) or self._latest
         return self._latest
+
+    def _read(self) -> DriveHud | None:
+        if published_here(self._file.path) or not self._file.may_have_been_written():
+            return None
+        drive = read_drive(self._file.path)
+        if drive is not None:
+            self._file.was_read()
+        return drive
 
 
 class DrivePublisher:
