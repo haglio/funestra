@@ -10,7 +10,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from funestra.funestra_priority import (
-    D3DKMT_SCHEDULINGPRIORITYCLASS_HIGH,
     D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME,
     ahead_on_the_processor,
 )
@@ -131,23 +130,23 @@ def test_a_refused_priority_still_plays_and_puts_nothing_back():
     assert kernel32.SetPriorityClass.call_count == 1
 
 
-def test_the_funestra_draws_ahead_of_background_work_on_the_graphics_card_and_puts_it_back():
+def test_the_funestra_goes_first_on_the_graphics_card_and_puts_it_back():
     gdi32 = _Gdi32(found=D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL)
 
     with _ahead(gdi32=gdi32):
         while_playing = list(gdi32.classes_set)
 
-    assert while_playing == [D3DKMT_SCHEDULINGPRIORITYCLASS_HIGH]
-    assert gdi32.classes_set == [D3DKMT_SCHEDULINGPRIORITYCLASS_HIGH, D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL]
+    assert while_playing == [D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME]
+    assert gdi32.classes_set == [D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME, D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL]
 
 
-def test_the_headset_can_ask_to_go_first_on_the_graphics_card():
+def test_a_caller_can_ask_for_another_place_on_the_graphics_card():
     gdi32 = _Gdi32()
 
-    with _ahead(gdi32=gdi32, graphics_card_class=D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME):
+    with _ahead(gdi32=gdi32, graphics_card_class=D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL):
         while_playing = list(gdi32.classes_set)
 
-    assert while_playing == [D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME]
+    assert while_playing == [D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL]
 
 
 def test_a_graphics_card_refusal_is_said_and_nothing_is_put_back(caplog):
@@ -157,7 +156,7 @@ def test_a_graphics_card_refusal_is_said_and_nothing_is_put_back(caplog):
         pass
 
     assert "status 0xc0000022" in caplog.text
-    assert gdi32.classes_set == [D3DKMT_SCHEDULINGPRIORITYCLASS_HIGH]
+    assert gdi32.classes_set == [D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME]
 
 
 def test_a_playing_funestra_holds_the_live_session_mark_and_lets_it_go_after():
