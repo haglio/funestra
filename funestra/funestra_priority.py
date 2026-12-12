@@ -12,7 +12,6 @@ from app_support.win32 import put_this_process_at
 logger = logging.getLogger(__name__)
 
 _ABOVE_NORMAL_PRIORITY_CLASS = 0x8000
-D3DKMT_SCHEDULINGPRIORITYCLASS_HIGH = 4
 D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME = 5
 _THIS_PROCESS = ctypes.wintypes.HANDLE(-1)
 
@@ -38,7 +37,7 @@ def _declared(gdi32):
 def ahead_on_the_processor(kernel32=None,
                            last_error: Callable[[], int] | None = None, *,
                            gdi32=None,
-                           graphics_card_class: int = D3DKMT_SCHEDULINGPRIORITYCLASS_HIGH,
+                           graphics_card_class: int = D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME,
                            live_session: Callable[[], AbstractContextManager[None]] = holding_a_live_session,
                            ) -> Iterator[None]:
     with (live_session(),
@@ -70,7 +69,7 @@ def _ahead_on_the_graphics_card(gdi32, graphics_card_class: int) -> Iterator[Non
         _THIS_PROCESS, graphics_card_class)
     if status:
         logger.warning(
-            "Windows would not put this Funestra ahead of background work on the graphics card "
+            "Windows would not put this Funestra first on the graphics card "
             "(status 0x%08x), so a busy graphics card can hold its frames up", status & 0xFFFFFFFF)
     try:
         yield
