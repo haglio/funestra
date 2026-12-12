@@ -64,6 +64,7 @@ class DriveFeed:
     file: Path | None = None
     gate: object = None
     visualizer: DrivePublisher | None = None
+    follow: Follows = AtOnce().follow
 
 
 NO_DRIVE = DriveFeed()
@@ -206,7 +207,7 @@ class HudOverlay:
         self._thumbnails_came_for: HudModel | None = None
         self._step_here = step_here
         self._clipboard = clipboard
-        self._drive = None if drive.file is None else HeardDrive(drive.file)
+        self._drive = None if drive.file is None else HeardDrive(drive.file, drive.follow)
         self._drive_gate = drive.gate
         self._visualizer = drive.visualizer
         self._engine = drawn_on.engine

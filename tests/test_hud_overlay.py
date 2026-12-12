@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from app_support.bell import ring
 from app_support.copied import CHECK_MARK_SHOWN_MS
 from PIL import Image
 from shared_ui.spacing import BUTTON_SIZE_HUD
@@ -834,25 +833,33 @@ class TestAHudWithTheOsr2ItsOwnFunestraScripts:
         overlay.tick()
 
         (tmp_path / "drive.txt").write_text("speed=", encoding="utf-8")
-        ring(tmp_path / "drive.txt")
         overlay.tick()
 
         assert [published.amplitude for published, _drives_itself in gate.asked] == [80, 80]
 
-    def test_the_motion_is_read_again_only_once_its_writer_rings(self, tmp_path, hud):
+    def test_the_motion_is_followed_by_its_own_bell_and_read_only_when_told(self, tmp_path, hud):
         _give_it_the_osr2(hud)
         _publish_motion(tmp_path / "drive.txt", 0.0)
         gate = _Gate(DriveHud())
+        bells: list[Path] = []
+        told: list[bool] = [True]
+
+        def follow(read, *, rung_by):
+            bells.extend(rung_by)
+            return lambda: [read()] if told else []
+
         overlay = _overlay(tmp_path, hud, FakeEngine(), drive=DriveFeed(
-            tmp_path / "drive.txt", gate, DrivePublisher(tmp_path / "visualizer.txt")))
+            tmp_path / "drive.txt", gate, DrivePublisher(tmp_path / "visualizer.txt"), follow))
         overlay.tick()
+        told.clear()
 
         (tmp_path / "drive.txt").write_text(drive_text(DriveHud(speed=50, amplitude=30, center=50)),
                                             encoding="utf-8")
         overlay.tick()
-        ring(tmp_path / "drive.txt")
+        told.append(True)
         overlay.tick()
 
+        assert bells == [tmp_path / "drive.txt"]
         assert [published.amplitude for published, _drives_itself in gate.asked] == [80, 80, 30]
 
     def test_the_gate_is_told_when_the_device_is_running_itself(self, tmp_path, hud):
