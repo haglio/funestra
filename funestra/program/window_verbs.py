@@ -29,6 +29,7 @@ def stack_without_the_keyboard(pygame, after: int) -> None:
 class WindowVerbs:
     def __init__(self, pygame, *, stack: Callable[[object, int], None] | None = None) -> None:
         self._pygame = pygame
+        self._on_top = False
         self._stack = stack if stack is not None else (
             lambda _window, after: stack_without_the_keyboard(pygame, after))
 
@@ -38,8 +39,8 @@ class WindowVerbs:
             return self._place(values)
         answer = {WINDOW_SHOW: self._show, WINDOW_HIDE: self._hide,
                   WINDOW_MINIMIZE: self._minimize,
-                  WINDOW_ON_TOP: lambda: self._stack(self._window(), HWND_TOPMOST),
-                  WINDOW_NOT_ON_TOP: lambda: self._stack(self._window(), HWND_NOTOPMOST)}.get(verb)
+                  WINDOW_ON_TOP: lambda: self._keep_on_top(True),
+                  WINDOW_NOT_ON_TOP: lambda: self._keep_on_top(False)}.get(verb)
         if answer is None or values:
             return False
         answer()
@@ -55,6 +56,16 @@ class WindowVerbs:
         window.restore()
         window.show()
         window.focus()
+        self._back_on_top()
+
+    def _keep_on_top(self, on: bool) -> None:
+        self._on_top = on
+        self._stack(self._window(), HWND_TOPMOST if on else HWND_NOTOPMOST)
+
+    def _back_on_top(self) -> None:
+        # SDL takes a window out of Windows' topmost band whenever it moves, sizes or restores it.
+        if self._on_top:
+            self._stack(self._window(), HWND_TOPMOST)
 
     def _hide(self) -> None:
         self._window().hide()
@@ -70,4 +81,5 @@ class WindowVerbs:
         window = self._window()
         window.position = (x, y)
         window.size = (width, height)
+        self._back_on_top()
         return True

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from funestra.program.window_verbs import (
     HWND_NOTOPMOST,
     HWND_TOPMOST,
@@ -71,6 +73,30 @@ def test_on_top_keeps_the_window_over_every_other_programs_until_it_is_told_othe
 
     assert [verbs(WINDOW_ON_TOP), verbs(WINDOW_NOT_ON_TOP)] == [True, True]
     assert stacked == [(window, HWND_TOPMOST), (window, HWND_NOTOPMOST)]
+
+
+@pytest.mark.parametrize("verb", [window_place(0, 0, 1440, 2560), WINDOW_SHOW])
+def test_a_window_kept_on_top_is_still_on_top_once_it_is_moved_or_shown(verb):
+    stacked = []
+    verbs, window = _verbs(stacked)
+    verbs(WINDOW_ON_TOP)
+
+    verbs(verb)
+
+    assert stacked[1:] == [(window, HWND_TOPMOST)]
+
+
+@pytest.mark.parametrize("verb", [window_place(0, 0, 1440, 2560), WINDOW_SHOW])
+def test_a_window_not_kept_on_top_is_moved_and_shown_without_rising(verb):
+    stacked = []
+    verbs, _window = _verbs(stacked)
+    verbs(WINDOW_ON_TOP)
+    verbs(WINDOW_NOT_ON_TOP)
+    stacked.clear()
+
+    verbs(verb)
+
+    assert stacked == []
 
 
 def test_a_place_that_cannot_be_read_and_any_other_verb_are_not_the_windows():
