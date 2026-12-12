@@ -86,3 +86,12 @@ def test_a_copy_told_a_corner_nobody_knows_or_a_fact_about_something_else_stays_
 
     assert copy.told("hud_corner", "middle") == copy
     assert copy.told("osr2", "0") == copy
+
+
+def test_a_place_saved_under_names_of_its_own_reads_back_from_among_other_things():
+    place = HudPlace(corner=HudCorner.LOWER_RIGHT, edge=HudEdge.RIGHT, minimized=True)
+
+    saved = {"active": False, "minimized": False} | place.saved("hud_")
+
+    assert saved["hud_minimized"] is True
+    assert HudPlace.restored(saved, "hud_") == place

@@ -6,8 +6,8 @@ from shared_ui.spacing import BUTTON_GAP
 from funestra.hud import tooltip_size
 from funestra.hud_corners import (
     CORNER_PLUS_OVERLAY_ID,
+    HudAnchor,
     HudCorners,
-    HudPlace,
     plus_bgra,
     plus_button,
 )
@@ -22,7 +22,7 @@ LOWER_RIGHT = (WINDOW[0] - 3, WINDOW[1] - 3)
 class _Hud:
     def __init__(self, *, corner: HudCorner = HudCorner.UPPER_LEFT,
                  covering: tuple[int, int, int, int] = (0, 0, 0, 0)) -> None:
-        self.hud_place = HudPlace("portrait", corner, 12)
+        self.hud_anchor = HudAnchor("portrait", corner, 12)
         self._covering = covering
 
     def covers(self, x: int, y: int) -> bool:
@@ -127,13 +127,13 @@ def test_the_plus_leaves_its_name_the_room_tooltip_size_gives_it():
 
 class TestWhereAPlaceSits:
     def test_open_its_hud_sits_at_the_margin(self):
-        place = HudPlace("portrait", HudCorner.LOWER_RIGHT, 12, inset=(10, 13))
+        place = HudAnchor("portrait", HudCorner.LOWER_RIGHT, 12, inset=(10, 13))
 
         assert place.origin(hud=(200, 100), viewport=WINDOW) == (
             WINDOW[0] - 12 - 200, WINDOW[1] - 12 - 100)
 
     def test_minimized_its_plus_sits_in_from_the_margin_on_the_minus_spot(self):
-        place = HudPlace("portrait", HudCorner.LOWER_RIGHT, 12, minimized=True, inset=(10, 13))
+        place = HudAnchor("portrait", HudCorner.LOWER_RIGHT, 12, minimized=True, inset=(10, 13))
 
         assert place.origin(hud=(24, 24), viewport=WINDOW) == (
             WINDOW[0] - 12 - 10 - 24, WINDOW[1] - 12 - 13 - 24)

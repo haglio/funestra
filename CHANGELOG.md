@@ -9,6 +9,14 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-11 — Where a HUD sits is kept in one type
+
+`hud_place.HudPlace` is new: a HUD's corner, the edge it hangs from in the
+headset and whether it is minimized, with every way the apps move, minimize,
+open, save and tell it. The two HUD models read and write those three fields
+through it. The drawing geometry that had the name, in `hud_corners`, is now
+`HudAnchor`, and the painters' `hud_place` is `hud_anchor`; no app read either.
+
 ## 2026-12-06 — The old names other repos spoke are gone
 
 Origenerator sends `HOLD_IMAGE` and reads the zoom's `shown_part`, and Fun Time

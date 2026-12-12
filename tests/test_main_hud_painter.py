@@ -22,7 +22,7 @@ from funestra.hud import (
     text_width,
 )
 from funestra.hud_button import Button
-from funestra.hud_corners import HudPlace
+from funestra.hud_corners import HudAnchor
 from funestra.hud_icons import BROKER_ICON, shared_icon
 from funestra.hud_minimize import minimize_command
 from funestra.hud_osr2 import COLORS as _OSR2_COLORS
@@ -1214,10 +1214,10 @@ class TestWhereTheMainHudSits:
     def test_it_says_where_the_hud_it_painted_sits_and_whether_it_is_minimized(self):
         painter = self._painted(HudCorner.LOWER_LEFT, hud_minimized=True)
 
-        assert painter.hud_place == HudPlace("main", HudCorner.LOWER_LEFT, MARGIN,
+        assert painter.hud_anchor == HudAnchor("main", HudCorner.LOWER_LEFT, MARGIN,
                                              minimized=True, inset=(PAD, PAD))
 
     def test_before_it_has_painted_anything_it_says_nowhere(self):
-        assert Osr2PartPainter().hud_place is None
+        assert Osr2PartPainter().hud_anchor is None
 
 

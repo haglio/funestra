@@ -340,8 +340,8 @@ class Funestra:
 
     @property
     def outside_buttons(self) -> OutsideButtons | None:
-        place = None if self._hud_surface is None else self._hud.hud_place
-        return None if place is None else OutsideButtons(place.funestra, minimized=place.minimized,
+        anchor = None if self._hud_surface is None else self._hud.hud_anchor
+        return None if anchor is None else OutsideButtons(anchor.funestra, minimized=anchor.minimized,
                                                          flash=self._flash)
 
     def set_muted(self, muted: bool) -> None:
