@@ -273,10 +273,8 @@ class _MpvControl:
         self._asked_to_show: tuple[str, float] | None = None
         self._video_dims = (0, 0)
         self._source_dims = (0, 0)
-        self._source_dims_of: str | None = None
         self._tiling = (1, "no")
         self._panscan = 0.0
-        self._decoder: str | None = None
         self._decoder_said_for: str | None = None
         self._zoomed: WheelZoom | None = None
         self._zoomed_on: str | None = None
@@ -297,7 +295,6 @@ class _MpvControl:
         # not read, since a property read waits on mpv's core lock, which a file being opened holds
         # for hundreds of milliseconds.
         handle.observe_property("video-out-params", self._note_video_dims)
-        handle.observe_property("hwdec-current", self._note_decoder)
         handle.observe_property("video-dec-params", self._note_source_dims)
         # Watched for the same reason, and because a Funestra asks for these several times a pass.
         # mpv tells a watcher of a change only when the value it then reads differs from the last
@@ -317,7 +314,6 @@ class _MpvControl:
 
     def _note_image_track(self, _name: str, value) -> None:
         self._image_track = value
-        self._say_the_decoder_once_a_file()
 
     def _note_file(self, _name: str, path) -> None:
         self._path = path
@@ -349,6 +345,7 @@ class _MpvControl:
         elif kind == _MPV_EVENT_PLAYBACK_RESTART:
             self._seeking = False
             self._say_how_long_the_item_took_to_show()
+            self._say_the_decoder_once_a_file()
 
     # mpv's reload_audio_output (a Windows default sound device change) throws the decoded sound
     # away and asks for a seek to refill it only once the sound already plays, so mid-seek it
@@ -383,25 +380,26 @@ class _MpvControl:
         else:
             self._video_dims = (0, 0)
 
-    def _note_decoder(self, _name: str, value) -> None:
-        self._decoder = value
-        self._say_the_decoder_once_a_file()
-
     def _note_source_dims(self, _name: str, value) -> None:
         if isinstance(value, dict) and value.get("dw") and value.get("dh"):
             self._source_dims = (int(value["dw"]), int(value["dh"]))
-            self._source_dims_of = self._path
-            self._say_the_decoder_once_a_file()
 
+    # mpv tells a watcher of each property in its own time, so while one file gives way to the next
+    # the watched values can be one file's beside another's; read together, they are one file's
+    # when the path is the same before and after.
+    @mpv_call()
     def _say_the_decoder_once_a_file(self) -> None:
-        if (not self._decoder or self._image_track is not False or self._source_dims_of != self._path
-                or self._decoder_said_for == self._path):
+        path = self._mpv.path
+        if path is None or path == self._decoder_said_for:
             return
-        self._decoder_said_for = self._path
-        width, height = self._source_dims
-        rate = (f"{self._frame_rate:.2f}" if self._frame_rate
-                else "an unknown number of")
-        decoder = self._decoder
+        an_image = getattr(self._mpv, "current-tracks/video/image")
+        decoder, source, frames_a_second = (
+            self._mpv.hwdec_current, self._mpv.video_dec_params, self._mpv.container_fps)
+        if an_image is not False or not decoder or not source or self._mpv.path != path:
+            return
+        self._decoder_said_for = path
+        width, height = source["dw"], source["dh"]
+        rate = f"{frames_a_second:.2f}" if frames_a_second else "an unknown number of"
         if decoder == "no":
             logger.warning("mpv decodes this %dx%d video at %s frames a second on the "
                            "processor, with no help from the graphics card", width, height, rate)
