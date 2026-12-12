@@ -6,8 +6,9 @@ from dataclasses import dataclass, replace
 from funestra.hud_placement import HudCorner, HudEdge
 from funestra.modes import read_mode
 
-HUD_CORNER = "hud_corner"
-HUD_MINIMIZED = "hud_minimized"
+WORN = "hud_"
+HUD_CORNER = f"{WORN}corner"
+HUD_MINIMIZED = f"{WORN}minimized"
 
 
 @dataclass(frozen=True)
@@ -35,14 +36,19 @@ class HudPlace:
             return replace(self, edge=place)
         return replace(self, corner=place)
 
-    def saved(self) -> dict[str, str | bool]:
-        return {"corner": self.corner, "edge": self.edge, "minimized": self.minimized}
+    def saved(self, prefix: str = "") -> dict[str, HudCorner | HudEdge | bool]:
+        return {f"{prefix}corner": self.corner, f"{prefix}edge": self.edge,
+                f"{prefix}minimized": self.minimized}
 
     @classmethod
-    def restored(cls, saved: Mapping[str, object]) -> HudPlace:
-        return cls(read_mode(HudCorner, saved.get("corner"), cls.corner),
-                   read_mode(HudEdge, saved.get("edge"), cls.edge),
-                   saved.get("minimized") in (True, "1"))
+    def restored(cls, saved: Mapping[str, object], prefix: str = "") -> HudPlace:
+        return cls(read_mode(HudCorner, saved.get(f"{prefix}corner"), cls.corner),
+                   read_mode(HudEdge, saved.get(f"{prefix}edge"), cls.edge),
+                   saved.get(f"{prefix}minimized") in (True, "1"))
+
+    @classmethod
+    def worn_by(cls, hud) -> HudPlace:
+        return cls(hud.hud_corner, hud.hud_edge, hud.hud_minimized)
 
     def facts(self) -> list[str]:
         return [f"{HUD_CORNER}|{self.corner}", f"{HUD_MINIMIZED}|{1 if self.minimized else 0}"]

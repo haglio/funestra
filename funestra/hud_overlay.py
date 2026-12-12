@@ -15,7 +15,7 @@ from .dashboard import already_done, ask
 from .host_controls import HostControls, HostControlsHud, HostControlsPress
 from .hud_button import Button
 from .hud_controls import steps_of
-from .hud_corners import HudPlace
+from .hud_corners import HudAnchor
 from .hud_kinds import HudFacts, HudKind, main_title
 from .hud_placement import HudCorner, HudEdge, PointerReading
 from .hud_row import RowHud, RowLayout, RowPress, ScrubberRowDraw, time_under, track_on_screen
@@ -243,10 +243,10 @@ class HudOverlay:
         self.targets: HudTargets = _EMPTY_TARGETS
 
     @property
-    def hud_place(self) -> HudPlace | None:
+    def hud_anchor(self) -> HudAnchor | None:
         if self._model is None:
             return None
-        return HudPlace(self._model.funestra, self._model.hud_corner, MARGIN,
+        return HudAnchor(self._model.funestra, self._model.hud_corner, MARGIN,
                         minimized=self._model.hud_minimized, inset=MINUS_INSET)
 
     @property
@@ -489,7 +489,7 @@ class HudOverlay:
     def _place(self, corner: HudCorner, size: tuple[int, int]) -> tuple[int, int]:
         if self._viewport is None:
             return MARGIN, MARGIN
-        return replace(self.hud_place, corner=corner).origin(hud=size, viewport=self._viewport)
+        return replace(self.hud_anchor, corner=corner).origin(hud=size, viewport=self._viewport)
 
     def _motion(self) -> DriveHud | None:
         if (self._visualizer is None or self._drive_file is None or self._model is None

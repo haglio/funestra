@@ -22,7 +22,7 @@ from .hud import (
 )
 from .hud_button import reading_its_host_value
 from .hud_controls import PLAYBACK_SPEED
-from .hud_corners import HudPlace
+from .hud_corners import HudAnchor
 from .hud_osr2 import HEIGHT as _OSR2_H
 from .hud_osr2 import Osr2Line, Osr2Section, VisualizerResolver, line_shown_for
 from .hud_placement import HudCorner, PointerReading, block_x
@@ -280,18 +280,18 @@ class PressableHud:
         self._pointer.take(None)
 
     @property
-    def hud_place(self) -> HudPlace | None:
+    def hud_anchor(self) -> HudAnchor | None:
         painted = self._painted[0]
         if painted is None:
             return None
         model = painted.main_hud_model
-        return HudPlace(model.funestra, model.hud_corner, MARGIN,
+        return HudAnchor(model.funestra, model.hud_corner, MARGIN,
                         minimized=model.hud_minimized, inset=_MINUS_INSET)
 
     def place(self, *, viewport: tuple[int, int], lower_edge: int = 0) -> tuple[int, int]:
-        place = self.hud_place or HudPlace("", HudCorner.UPPER_LEFT, MARGIN)
+        anchor = self.hud_anchor or HudAnchor("", HudCorner.UPPER_LEFT, MARGIN)
         size = self._image.size if self._image is not None else (0, 0)
-        self._origin = place.origin(hud=size, viewport=viewport, lower_edge=lower_edge)
+        self._origin = anchor.origin(hud=size, viewport=viewport, lower_edge=lower_edge)
         return self._origin
 
     def _local(self, mx: int, my: int) -> tuple[int, int]:

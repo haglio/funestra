@@ -22,7 +22,7 @@ _FAR = 1 << 16
 
 
 @dataclass(frozen=True)
-class HudPlace:
+class HudAnchor:
     funestra: str
     corner: HudCorner
     margin: int
@@ -37,7 +37,7 @@ class HudPlace:
                           lower_edge=lower_edge)
 
 
-def _corner_beside(place: HudPlace, x: int, y: int, *,
+def _corner_beside(anchor: HudAnchor, x: int, y: int, *,
                    viewport: tuple[int, int]) -> HudCorner | None:
     width, height = viewport
     if not (0 <= x < width and 0 <= y < height):
@@ -46,7 +46,7 @@ def _corner_beside(place: HudPlace, x: int, y: int, *,
     if not ((right or x < REACH) and (lower or y < REACH)):
         return None
     corner = corner_at(right=right, lower=lower)
-    return None if corner is place.corner else corner
+    return None if corner is anchor.corner else corner
 
 
 def plus_button(funestra: str, place: str, *, minimized: bool) -> Button:
@@ -118,21 +118,21 @@ class HudCorners:
         self._shown = plus
 
     @staticmethod
-    def _button(place: HudPlace, corner: HudCorner) -> Button:
-        return plus_button(place.funestra, corner, minimized=place.minimized)
+    def _button(anchor: HudAnchor, corner: HudCorner) -> Button:
+        return plus_button(anchor.funestra, corner, minimized=anchor.minimized)
 
     def _target(self, x: int, y: int,
-                viewport: tuple[int, int]) -> tuple[HudPlace, HudCorner] | None:
-        place = self._hud.hud_place
-        corner = None if place is None else _corner_beside(place, x, y, viewport=viewport)
-        return None if corner is None else (place, corner)
+                viewport: tuple[int, int]) -> tuple[HudAnchor, HudCorner] | None:
+        anchor = self._hud.hud_anchor
+        corner = None if anchor is None else _corner_beside(anchor, x, y, viewport=viewport)
+        return None if corner is None else (anchor, corner)
 
     def _plus(self, viewport: tuple[int, int]) -> _Plus | None:
         target = None if self._pointer is None else self._target(*self._pointer, viewport)
         if target is None:
             return None
-        place, corner = target
-        button = self._button(place, corner)
+        anchor, corner = target
+        button = self._button(anchor, corner)
         height, width = plus_bgra(button, corner).shape[:2]
-        return _Plus(button, corner, replace(place, corner=corner, minimized=True).origin(
+        return _Plus(button, corner, replace(anchor, corner=corner, minimized=True).origin(
             hud=(width, height), viewport=viewport))

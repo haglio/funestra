@@ -20,6 +20,7 @@ from .hud_button import (
     rows_raw,
 )
 from .hud_icons import BROKER_ICON, TOGGLE_SWITCH, shared_icon
+from .hud_place import WORN, HudPlace
 from .hud_placement import HudCorner, HudEdge
 from .modes import LengthMode, MainMode, Osr2State, read_mode
 from .robot_hand import WaveformShape
@@ -163,9 +164,7 @@ def main_hud_text(model: MainHudModel) -> str:
     return json.dumps({
         "main_mode": model.main_mode,
         "funestra": model.funestra,
-        "hud_corner": model.hud_corner,
-        "hud_edge": model.hud_edge,
-        "hud_minimized": model.hud_minimized,
+        **HudPlace.worn_by(model).saved(WORN),
         "active": model.active,
         "latest": model.latest,
         "filters": list(model.filters),
@@ -191,9 +190,7 @@ def parse_main_hud(text: str) -> MainHudModel | None:
     return MainHudModel(
         main_mode=read_mode(MainMode, raw.get("main_mode"), MainMode.KINO),
         funestra=str(raw.get("funestra") or "main"),
-        hud_corner=read_mode(HudCorner, raw.get("hud_corner"), HudCorner.UPPER_LEFT),
-        hud_edge=read_mode(HudEdge, raw.get("hud_edge"), HudEdge.LOWER),
-        hud_minimized=bool(raw.get("hud_minimized", False)),
+        **HudPlace.restored(raw, WORN).saved(WORN),
         active=bool(raw.get("active", False)),
         latest=(None if raw.get("latest") is None else bool(raw.get("latest"))),
         filters=_filters_from_raw(raw.get("filters")),

@@ -33,6 +33,7 @@ from .hud_button import (
 )
 from .hud_controls import PLAYBACK_SPEED, playback_speed_buttons
 from .hud_kinds import ADVANCE_INTERVAL, HudFacts, HudKind, facts_from_raw, facts_raw, hud_rows
+from .hud_place import WORN, HudPlace
 from .hud_placement import HudCorner, HudEdge
 from .hud_sections import blocks_height, stack
 from .hud_title import SEPARATOR
@@ -573,9 +574,7 @@ def _cell_raw(cell: HudCell) -> dict[str, str]:
 def hud_text(model: HudModel) -> str:
     return json.dumps({
         "funestra": model.funestra,
-        "hud_corner": model.hud_corner,
-        "hud_edge": model.hud_edge,
-        "hud_minimized": model.hud_minimized,
+        **HudPlace.worn_by(model).saved(WORN),
         "locked": model.locked,
         "title": model.title,
         "active": model.active,
@@ -616,9 +615,7 @@ def parse_hud(text: str) -> HudModel | None:
     actions = [_cell(item) for item in raw.get("actions", []) or []]
     return HudModel(
         funestra=str(raw["funestra"]),
-        hud_corner=read_mode(HudCorner, raw.get("hud_corner"), HudCorner.UPPER_LEFT),
-        hud_edge=read_mode(HudEdge, raw.get("hud_edge"), HudEdge.LOWER),
-        hud_minimized=bool(raw.get("hud_minimized", False)),
+        **HudPlace.restored(raw, WORN).saved(WORN),
         locked=bool(raw.get("locked", False)),
         title=str(raw.get("title", "") or ""),
         active=bool(raw.get("active", False)),

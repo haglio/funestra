@@ -12,7 +12,7 @@ from shared_ui.spacing import BUTTON_SIZE_HUD
 
 from funestra import satellite_hud
 from funestra.hud_button import Button
-from funestra.hud_corners import HudPlace
+from funestra.hud_corners import HudAnchor
 from funestra.hud_kinds import HudFacts, HudKind
 from funestra.hud_minimize import collapsed_hud
 from funestra.hud_overlay import (
@@ -1011,7 +1011,7 @@ def test_its_place_is_the_corner_the_room_put_it_in_and_whether_it_is_minimized(
     overlay = _hud_at(tmp_path, hud, FakeEngine(), hud_minimized=True,
                       hud_corner="upper_right")
 
-    assert overlay.hud_place == HudPlace("portrait", HudCorner.UPPER_RIGHT, MARGIN,
+    assert overlay.hud_anchor == HudAnchor("portrait", HudCorner.UPPER_RIGHT, MARGIN,
                                          minimized=True, inset=MINUS_INSET)
 
 
@@ -1020,7 +1020,7 @@ def test_a_hud_with_nothing_published_has_no_place(tmp_path: Path):
 
     overlay.tick(viewport=(1200, 800))
 
-    assert overlay.hud_place is None
+    assert overlay.hud_anchor is None
 
 
 def test_a_minimized_hud_is_the_plus_button_in_that_corner(tmp_path: Path, hud: Path):
