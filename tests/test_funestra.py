@@ -2221,9 +2221,9 @@ class _Opened:
 class TestAPassWithNothingChanged:
     def test_opens_none_of_the_files_a_main_funestra_is_told_through(self, tmp_path, monkeypatch):
         _radio_beside_the_playlist(tmp_path, ["a.mp4"])
+        publish_drive(tmp_path / "drive.txt", DriveHud(speed=40))
         funestra, _engine, _kino = _main(tmp_path, osr2_visualizer=tmp_path / "visualizer.txt")
         (tmp_path / "paused.txt").write_text("0", encoding="utf-8")
-        publish_drive(tmp_path / "drive.txt", DriveHud(speed=40))
         stamped_long_ago(*(tmp_path / name for name in (
             "paused.txt", "playlist.tsv", "playlist.radio.tsv", "main_hud.json", "drive.txt")))
         funestra.tick(viewport=WINDOW)
