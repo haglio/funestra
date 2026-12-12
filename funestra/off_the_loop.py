@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 from typing import Protocol
 
-from app_support.bell import ListeningBell, Wakeup
+from app_support.bell import NewsListener
 from app_support.file_channel import publish_whole
 from app_support.threading_utils import start_daemon_thread
 
@@ -167,28 +167,19 @@ class _Followed[T]:
 class _Listening:
     def __init__(self) -> None:
         self._followed: tuple[_Followed, ...] = ()
-        self._bells: list[ListeningBell] = []
-        self._wakeup = Wakeup()
-        self._stopped = threading.Event()
-        self._thread = start_daemon_thread(target=self._listen, name="funestra-listening")
+        self._news = NewsListener(self._listen, name="funestra-listening")
 
     def follow[T](self, read: Callable[[], T | None], rung_by: Iterable[Path]) -> Heard[T]:
         followed = _Followed(read)
         self._followed = (*self._followed, followed)
-        self._bells += [ListeningBell(path, on_ring=self._wakeup.ring) for path in rung_by]
-        self._wakeup.ring()
+        for path in rung_by:
+            self._news.listen_to(path)
+        self._news.ring()
         return followed.take
 
     def _listen(self) -> None:
-        while not self._stopped.is_set():
-            for followed in self._followed:
-                followed.listen()
-            self._wakeup.wait_for_a_ring_or_the_end_of(None)
+        for followed in self._followed:
+            followed.listen()
 
     def stop(self) -> None:
-        self._stopped.set()
-        self._wakeup.ring()
-        self._thread.join()
-        for bell in self._bells:
-            bell.close()
-        self._wakeup.close()
+        self._news.close()
