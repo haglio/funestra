@@ -215,22 +215,23 @@ _SHARE_SPENT_RISING = {
 }
 
 
+def travel_around(center: float, amplitude: float) -> tuple[float, float]:
+    return max(0.0, center - amplitude / 2), min(100.0, center + amplitude / 2)
+
+
 def travel_of(hand: RobotHandState) -> tuple[float, float]:
-    half = hand.amplitude / 2
-    return max(0.0, hand.center - half), min(100.0, hand.center + half)
+    return travel_around(hand.center, hand.amplitude)
 
 
-def _waveform_raw(phase: float, shape: WaveformShape) -> float:
+def _waveform_raw(phase: float, form: WaveformShape) -> float:
     frac = phase % 1.0
-    if shape is WaveformShape.TRIANGLE:
+    if form is WaveformShape.TRIANGLE:
         return 1 - abs(2 * frac - 1)
-    if shape is WaveformShape.ROUNDED_SQUARE:
+    if form is WaveformShape.ROUNDED_SQUARE:
         k = 3.0
         return (1 - math.tanh(k * math.cos(2 * math.pi * frac)) / math.tanh(k)) / 2
-    if shape is WaveformShape.SAWTOOTH:
-        return _climb_then_fall(frac, climb=1 - _SAWTOOTH_FAST_SHARE)
-    if shape is WaveformShape.REVERSE_SAWTOOTH:
-        return _climb_then_fall(frac, climb=_SAWTOOTH_FAST_SHARE)
+    if form in _SHARE_SPENT_RISING:
+        return _climb_then_fall(frac, climb=_SHARE_SPENT_RISING[form])
     return (1 - math.cos(2 * math.pi * phase)) / 2
 
 
@@ -282,10 +283,8 @@ def position_fraction(
     center: int = 50,
 ) -> float:
     raw = _waveform_raw(phase, shape)
-    half = amplitude / 100 / 2
-    low = max(0.0, center / 100 - half)
-    high = min(1.0, center / 100 + half)
-    return min(1.0, max(0.0, low + raw * (high - low)))
+    low, high = travel_around(center, amplitude)
+    return min(1.0, max(0.0, (low + raw * (high - low)) / 100))
 
 
 _PHASE_SEARCH_SAMPLES = 720
