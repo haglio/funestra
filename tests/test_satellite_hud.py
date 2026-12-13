@@ -684,6 +684,13 @@ class TestTheLoopOfTheListBeingPlayed:
         assert (shown.filter_query, shown.title) == (
             "gamma", "Looping seeds · Latest · Favorites · gamma")
 
+    def test_off_seeds_drops_the_act_a_hud_published_on_seeds_lit(self):
+        published_on_seeds = showing_the_loop(_a_slideshows_hud(action_filter=""), "seed")
+
+        shown = showing_the_loop(published_on_seeds, "")
+
+        assert (shown.filter_query, shown.title) == ("", "Unlocked · Latest · Favorites")
+
     def test_stands_over_a_loop_the_hud_names_itself(self):
         assert showing_the_loop(_a_slideshows_hud(active_loop="action"), "").active_loop == ""
 
@@ -709,7 +716,7 @@ class TestThePublishedHudIsWrittenWhereItIsRead:
             seeds=(HudCell(path="C:/v/s1.mp4", thumb="C:/t/s1.jpg"),
                    HudCell(path="C:/v/s2.mp4")),
             actions=(HudCell(path="C:/v/a1.mp4", thumb="C:/t/a1.jpg", label="gamma"),),
-            current_action="alpha", filter_query="alpha", active_loop="seed",
+            current_action="alpha", filter_query="alpha", action_filter="", active_loop="seed",
             seed_count=7, action_count=3, playing=("seed", 1),
             item_note="Enhance 1 — 1 of 2 · Enhancing…", paused=True,
             rows=((Button("origenerator_activate", "Origenerator", "Shows", width=0),

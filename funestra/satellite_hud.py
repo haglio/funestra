@@ -167,6 +167,7 @@ class HudModel:
     actions: tuple[HudCell, ...] = ()
     current_action: str = ""
     filter_query: str = ""
+    action_filter: str | None = None
     active_loop: str = ""
     seed_count: int = 0
     action_count: int = 0
@@ -251,10 +252,11 @@ def showing_the_loop(model: HudModel, loop: str | None) -> HudModel:
     facts = model.facts
     if loop is None or facts is None or shows_on(model.kind, facts) is not Shows.SLIDES:
         return model
+    action_filter = model.filter_query if model.action_filter is None else model.action_filter
     return replace(
-        model, active_loop=loop,
-        title=slideshow_title(facts, loop=loop, action_filter=model.filter_query),
-        filter_query=model.filter_query or (model.current_action if loop == SEED else ""),
+        model, active_loop=loop, action_filter=action_filter,
+        title=slideshow_title(facts, loop=loop, action_filter=action_filter),
+        filter_query=action_filter or (model.current_action if loop == SEED else ""),
         next_up_waits=next_up_waits_for(locked=facts.locked, loop=loop))
 
 
@@ -678,6 +680,7 @@ def hud_text(model: HudModel) -> str:
         "item_name": model.item_name,
         "item_note": model.item_note,
         "filter_query": model.filter_query,
+        "action_filter": model.action_filter,
         "seed_count": model.seed_count,
         "action_count": model.action_count,
         "active_loop": model.active_loop,
@@ -699,6 +702,10 @@ def hud_text(model: HudModel) -> str:
         "kind": model.kind,
         "facts": None if model.facts is None else facts_raw(model.facts),
     })
+
+
+def _text_or_none(value) -> str | None:
+    return None if value is None else str(value)
 
 
 def parse_hud(text: str) -> HudModel | None:
@@ -725,6 +732,7 @@ def parse_hud(text: str) -> HudModel | None:
         actions=tuple(cell for cell in actions if cell is not None),
         current_action=str(raw.get("current_action", "") or ""),
         filter_query=str(raw.get("filter_query", "") or ""),
+        action_filter=_text_or_none(raw.get("action_filter")),
         active_loop=str(raw.get("active_loop", "") or ""),
         seed_count=int(raw.get("seed_count", 0) or 0),
         action_count=int(raw.get("action_count", 0) or 0),
