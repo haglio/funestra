@@ -8,6 +8,8 @@ from funestra.said_to_either_app import (
     AMP_UP,
     CENTER,
     CENTER_DOWN,
+    FUNSCRIPTS_OFF,
+    FUNSCRIPTS_ON,
     GENAU,
     HUMAN_INSPIRED_OFF,
     LOCK_FLICK,
@@ -47,6 +49,8 @@ from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
     ("oh es are two control off", PARK),
     ("amp up", AMP_UP), ("center down", CENTER_DOWN),
     ("h i off", HUMAN_INSPIRED_OFF),
+    ("fun scripts on", FUNSCRIPTS_ON), ("fun script on", FUNSCRIPTS_ON),
+    ("fun scripts off", FUNSCRIPTS_OFF), ("fun script off", FUNSCRIPTS_OFF),
 ])
 def test_a_phrase_either_app_hears_means_one_verb_in_both(said, verb):
     assert SAID_TO_EITHER_APP[said] == verb

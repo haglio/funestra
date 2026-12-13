@@ -15,6 +15,7 @@ from funestra.as_he_reads_it import as_he_reads_it
     ("osr two off", "OSR2 off"),
     ("enter v r", "enter VR"),
     ("jump to fun script", "jump to funscript"),
+    ("fun scripts on", "funscripts on"),
     ("next", "next"),
     ("go now mode", "genau mode"),
 ])

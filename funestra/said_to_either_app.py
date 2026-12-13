@@ -27,6 +27,8 @@ PREVIOUS_SHAPE = f"{_ROBOT_HAND}cycle_shape_prev"
 HUMAN_INSPIRED = f"{_ROBOT_HAND}toggle_learned"
 HUMAN_INSPIRED_ON = f"{_ROBOT_HAND}learned_on"
 HUMAN_INSPIRED_OFF = f"{_ROBOT_HAND}learned_off"
+FUNSCRIPTS_ON = "funscripts_on"
+FUNSCRIPTS_OFF = "funscripts_off"
 
 GENAU_SAID = ("genau", "go now")
 GENAU = "genau_activate"
@@ -81,6 +83,9 @@ _say(UNPARK, "un park")
 for _osr2 in OSR2_SAID:
     _say(PARK, f"{_osr2} control off")
     _say(UNPARK, f"{_osr2} control on")
+for _funscripts in ("fun scripts", "fun script"):
+    _say(FUNSCRIPTS_ON, f"{_funscripts} on")
+    _say(FUNSCRIPTS_OFF, f"{_funscripts} off")
 
 _say(AMP_UP, "amp up")
 _say(AMP_DOWN, "amp down")
