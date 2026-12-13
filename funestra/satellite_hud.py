@@ -53,6 +53,7 @@ MARGIN = MARGIN_STANDARD
 PAD = MARGIN_STANDARD
 BLOCK_GAP = GAP_MEDIUM
 MAP_THUMB_LONG_SIDE = 80
+MAP_THUMB_H = 54
 NAV_MAP_GAP = GAP_SMALL
 THUMBNAIL_GAP = GAP_MEDIUM
 ROW_GAP = GAP_DIALOG
@@ -331,13 +332,14 @@ class NavMapRects(NamedTuple):
 def place_rects(
     *,
     origin: tuple[int, int],
-    place: tuple[int, int],
+    place: tuple[int, int] = (0, 0),
+    place_w: int = 0,
     seeds: int,
     actions: int,
     playing: Cell = ("corner", 0),
 ) -> NavMapRects:
     nav_map_x, nav_map_y = origin
-    place_w, place_h = place
+    place_w, place_h = (place_w, MAP_THUMB_H) if place_w else place
     corner = (nav_map_x, nav_map_y, place_w, place_h)
     seed_rects = [(nav_map_x + step * (place_w + THUMBNAIL_GAP), nav_map_y, place_w, place_h)
                   for step in range(1, min(seeds + 1, NAV_MAP_CELLS))]
