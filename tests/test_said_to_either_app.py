@@ -10,6 +10,7 @@ from funestra.said_to_either_app import (
     CENTER_DOWN,
     FUNSCRIPTS_OFF,
     FUNSCRIPTS_ON,
+    FUNSCRIPTS_SAID,
     GENAU,
     HUMAN_INSPIRED_OFF,
     LOCK_FLICK,
@@ -49,8 +50,6 @@ from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
     ("oh es are two control off", PARK),
     ("amp up", AMP_UP), ("center down", CENTER_DOWN),
     ("h i off", HUMAN_INSPIRED_OFF),
-    ("fun scripts on", FUNSCRIPTS_ON), ("fun script on", FUNSCRIPTS_ON),
-    ("fun scripts off", FUNSCRIPTS_OFF), ("fun script off", FUNSCRIPTS_OFF),
 ])
 def test_a_phrase_either_app_hears_means_one_verb_in_both(said, verb):
     assert SAID_TO_EITHER_APP[said] == verb
@@ -68,8 +67,17 @@ def test_a_verb_that_sets_no_bar_says_so():
     assert level_said(AMP_UP) is None
 
 
-def test_no_phrase_is_also_said_to_a_funestra_or_the_osr2():
-    assert not set(SAID_TO_EITHER_APP) & (set(SAID_TO_A_FUNESTRA) | set(SAID_TO_THE_OSR2))
+def test_the_words_for_the_funscript_button_are_kept_apart_for_an_app_that_answers_them():
+    assert FUNSCRIPTS_SAID == {
+        "fun scripts on": FUNSCRIPTS_ON, "fun script on": FUNSCRIPTS_ON,
+        "fun scripts off": FUNSCRIPTS_OFF, "fun script off": FUNSCRIPTS_OFF,
+    }
+    assert not set(FUNSCRIPTS_SAID.values()) & set(SAID_TO_EITHER_APP.values())
+
+
+@pytest.mark.parametrize("said", [SAID_TO_EITHER_APP, FUNSCRIPTS_SAID])
+def test_no_phrase_is_also_said_to_a_funestra_or_the_osr2(said):
+    assert not set(said) & (set(SAID_TO_A_FUNESTRA) | set(SAID_TO_THE_OSR2))
 
 
 @pytest.mark.parametrize("said", ["genau", "go now", "genau mode", "go now mode"])
