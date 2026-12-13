@@ -83,9 +83,6 @@ _say(UNPARK, "un park")
 for _osr2 in OSR2_SAID:
     _say(PARK, f"{_osr2} control off")
     _say(UNPARK, f"{_osr2} control on")
-for _funscripts in ("fun scripts", "fun script"):
-    _say(FUNSCRIPTS_ON, f"{_funscripts} on")
-    _say(FUNSCRIPTS_OFF, f"{_funscripts} off")
 
 _say(AMP_UP, "amp up")
 _say(AMP_DOWN, "amp down")
@@ -106,6 +103,14 @@ _say(GENAU, *(phrase for said in GENAU_SAID for phrase in (said, f"{said} mode")
 _say(KINO, "kino", "kino mode")
 
 SAID_TO_EITHER_APP: Mapping[str, str] = MappingProxyType(_SAID)
+
+FUNSCRIPTS_SAID: Mapping[str, str] = MappingProxyType({
+    "fun scripts on": FUNSCRIPTS_ON,
+    "fun script on": FUNSCRIPTS_ON,
+    "fun scripts off": FUNSCRIPTS_OFF,
+    "fun script off": FUNSCRIPTS_OFF,
+})
+
 
 def _spoken_seconds() -> dict[str, int]:
     seconds = {**SPOKEN_ONES, **SPOKEN_TEN_TO_NINETEEN}
