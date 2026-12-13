@@ -3,9 +3,11 @@ from __future__ import annotations
 from functools import partial
 from pathlib import Path
 
+from app_support.osr2_slot import Osr2Sender
+
 from ..flick_list import FlickList, GenauOnAList
 from ..funestra import Users
-from ..genau import STANDARD_SEAMS, Genau, GenauOutputs, seams_that_zoom
+from ..genau import ROBOT_HAND, STANDARD_SEAMS, Genau, GenauOutputs, seams_that_zoom
 from ..genau_engine import EngineSeams, GenauChannels
 from ..genau_notifier import TellsNobody
 from ..genau_settings import GenauSettings
@@ -25,11 +27,17 @@ def kino_and_genau(launch: GenauLaunch, *, notice: Path | None,
             MainMode.GENAU: lambda _playback: GenauOnAList(FlickList(launch.flicks), start)}
 
 
+def the_robot_hands_sink(launch: GenauLaunch) -> Osr2Sender | SendsNowhere:
+    if not launch.robot_hand_port:
+        return SendsNowhere()
+    return Osr2Sender(ROBOT_HAND, port=launch.robot_hand_port)
+
+
 def _genau(launch: GenauLaunch, messages: MessageWriter, seams: EngineSeams,
            flicks: FlickList) -> Genau:
     return Genau(flicks, settings=GenauSettings(),
                  channels=GenauChannels(command=launch.command, paused=launch.paused,
                                         status=launch.status, drive=launch.drive),
-                 outputs=GenauOutputs(notifier=TellsNobody(), tcode_sink=SendsNowhere(),
+                 outputs=GenauOutputs(notifier=TellsNobody(), tcode_sink=the_robot_hands_sink(launch),
                                       messages=messages),
                  seams=seams)
