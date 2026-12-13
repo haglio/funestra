@@ -23,7 +23,6 @@ from funestra.satellite_hud import (
     ELLIPSIS,
     FILTER_BTN,
     LOOP_BTN,
-    MAP_THUMB_H,
     NAV_MAP_CELLS,
     NAV_MAP_GAP,
     ROW_GAP,
@@ -228,11 +227,6 @@ def test_slot_rects_lays_the_row_and_the_column_out_in_fixed_slots_three_to_a_si
     assert corner == (100, 50, 30, 54)
     assert seeds == [(100 + 30 + THUMBNAIL_GAP, 50, 30, 54), (100 + 2 * (30 + THUMBNAIL_GAP), 50, 30, 54)]
     assert actions == [(100, 50 + 54 + ROW_GAP, 30, 54), (100, 50 + 2 * (54 + ROW_GAP), 30, 54)]
-
-
-def test_an_app_still_naming_a_slot_by_its_width_alone_gets_slots_of_the_old_height():
-    assert (place_rects(origin=(0, 0), place_w=30, seeds=2, actions=2)
-            == place_rects(origin=(0, 0), place=(30, MAP_THUMB_H), seeds=2, actions=2))
 
 
 def test_slot_rects_draws_only_the_slots_an_axis_has_clips_for():

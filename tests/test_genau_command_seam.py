@@ -83,7 +83,7 @@ class Seam:
                 play_file=self.played.append,
             ),
             FlicksOnScreen(FakeLoader(), FakeRenderer(path=tmp_path / "flicks" / "example.mp4"),
-                           self.selection, FakeNotifier(), lambda _text: None),
+                           self.selection, FakeNotifier()),
             files=GenauFiles(self.command_file, tmp_path / "genau_paused.txt"),
             tuning=BeatTuning(beats_per_loop=4.0, bpm_smoothing=0.5),
             logger=MagicMock(),

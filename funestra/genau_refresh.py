@@ -138,7 +138,6 @@ class GenauRefreshController:
         self.under_the_device.follow_the_room_hold(now)
         if not self._over_a_video:
             self._show_the_frame(beat, now, None if told is None else told.height_at(wall))
-            self.flicks.say_what_is_loading()
             self.flicks.fetch_the_ones_nearby()
         self._publish_status(now)
 

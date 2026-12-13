@@ -581,23 +581,6 @@ class TestItsFrame:
 
         assert world.genau.own_frame().elapsed_ms == 7_000.0
 
-    def test_nothing_still_decoding_is_named_once_it_has_decoded(self, tmp_path):
-        world = World(tmp_path)
-
-        assert world.genau.loading is None
-
-    def test_the_flick_still_decoding_is_named_while_the_last_stays_up(self, tmp_path):
-        decodes = HeldDecodes()
-        world = World(tmp_path, WorldSetup(start_thread=decodes))
-        world.tick()
-        decodes.holding = True
-        world.send("NEXT")
-
-        world.send("NEXT")
-
-        assert world.genau.top_block() == ModeHud(video="Beta Two")
-        assert world.genau.loading == "Loading gamma three.mp4"
-
     def test_the_flick_still_decoding_is_the_one_its_status_says_is_coming(self, tmp_path):
         decodes = HeldDecodes()
         world = World(tmp_path, WorldSetup(start_thread=decodes))

@@ -110,8 +110,7 @@ def _placed(facts: HudFacts) -> dict[str, tuple]:
 
 _EVERY_FACE_SLOTS = (
     _main_facts(main_mode=MainMode.KINO, latest=False, length_mode=LengthMode.MIXED, plays_vr=True, plays_flat=True,
-                has_compilation=True, has_other_versions=True, jump_to="scene"),
-    _main_facts(main_mode=MainMode.KINO, jump_to="clip"),
+                other_versions=1),
     _main_facts(main_mode=MainMode.GENAU, latest=False),
 )
 
@@ -202,12 +201,12 @@ class TestTheSpecialCollections:
             lock = commands.index(f"{facts.funestra}_lock")
             assert commands.index(f"{facts.funestra}_enhanced") > lock + 1, (kind, facts)
 
-    def test_they_close_the_inclusions_in_kino_and_come_before_the_compilation(self):
+    def test_they_close_the_inclusions_in_kino_and_come_before_the_versions(self):
         actions = _actions(_main_facts(main_mode=MainMode.KINO))
 
         last_length = max(index for index, action in enumerate(actions) if "_length_" in action)
         assert actions.index("main_enhanced") == last_length + 1
-        assert actions.index("main_favorites") < actions.index("main_funestra_compilation")
+        assert actions.index("main_favorites") < actions.index("main_funestra_cycle_version")
 
     def test_favorites_wears_the_star_with_the_filter_s_funnel_and_lights_green_while_it_is_on(self):
         for mode in MainMode:
@@ -432,20 +431,9 @@ class TestLengthPair:
         assert (clips.tooltip, full.tooltip) == ("Including clips", "Not including full videos")
 
 
-class TestCompilationAndJumps:
+class TestCompilationAndVersions:
     def _button_for(self, action: str, **over):
         return _button(_main_facts(main_mode=MainMode.KINO, latest=False, length_mode=LengthMode.MIXED, **over), action)
-
-    def test_the_compilation_button_enters_and_the_lit_one_leaves(self):
-        outside = self._button_for("main_funestra_compilation", has_compilation=True)
-        inside = self._button_for("main_funestra_end_compilation", compilation="Volume 6")
-
-        assert outside.lit is False
-        assert outside.dim is False
-        assert inside.lit is True
-
-    def test_a_video_in_no_compilation_cannot_be_pressed_into_one(self):
-        assert self._button_for("main_funestra_compilation").dim is True
 
     def test_inside_a_compilation_the_order_and_length_read_as_held(self):
         rows = main_hud_rows(_main_facts(main_mode=MainMode.KINO, latest=False, length_mode=LengthMode.MIXED,
@@ -456,20 +444,9 @@ class TestCompilationAndJumps:
         assert held
         assert all(b.remembered and not b.lit for b in held)
 
-    def test_the_clip_jump_says_which_way_it_would_go(self):
-        to_scene = self._button_for("main_funestra_full_vid", jump_to="scene")
-        to_clip = self._button_for("main_funestra_clip_jump", jump_to="clip")
-
-        assert to_scene.icon != to_clip.icon
-        assert to_scene.dim is False
-        assert to_clip.dim is False
-
-    def test_a_video_with_nothing_on_the_other_end_is_dim(self):
-        assert self._button_for("main_funestra_clip_jump").dim is True
-
     def test_the_version_step_is_dim_without_another_version(self):
         assert self._button_for("main_funestra_cycle_version").dim is True
-        assert self._button_for("main_funestra_cycle_version", has_other_versions=True).dim is False
+        assert self._button_for("main_funestra_cycle_version", other_versions=1).dim is False
 
 
 class TestLock:
@@ -961,7 +938,7 @@ def test_the_order_the_set_plays_in_is_the_one_lit_of_the_pair():
 class TestSlideshowWords:
 
     def test_the_controls_both_modes_share_read_as_kino_reads_them(self):
-        row = _by_name(has_other_versions=True)
+        row = _by_name(other_versions=1)
 
         assert row["prev"].tooltip == "Previous slide"
         assert row["next"].tooltip == "Next slide"
@@ -1104,7 +1081,7 @@ def test_a_hosted_slideshow_declares_its_band_and_nothing_around_it():
 
 def test_the_versions_button_is_dim_where_the_item_has_only_itself():
     assert _by_name()["cycle_version"].dim
-    assert not _by_name(has_other_versions=True)["cycle_version"].dim
+    assert not _by_name(other_versions=1)["cycle_version"].dim
 
 
 def test_reset_says_the_orientation_s_whole_library_comes_back_wherever_it_is_shown():
@@ -1286,15 +1263,6 @@ def test_genaus_flip_ends_its_row():
     assert _commands(_second_row(main_mode=MainMode.GENAU))[-1] == "genau_flip_ends"
 
 
-def test_compilation_full_scene_and_versions_close_kinos_row_as_one_group():
-    row = _second_row(main_mode=MainMode.KINO)
-    last_three = row[-3:]
-
-    assert [b.command for b in last_three] == [
-        "main_funestra_compilation", "main_funestra_clip_jump", "main_funestra_cycle_version"]
-    assert [b.group_break for b in last_three] == [True, False, False]
-
-
 def _trash_of(kind: HudKind, facts: HudFacts) -> Button:
     return next(b for row in hud_rows(kind, facts) for b in row if "trash" in b.command)
 
@@ -1389,14 +1357,13 @@ def test_a_slideshow_on_its_own_says_the_one_shape_it_plays_in_its_title():
 
 
 def test_kinos_rows_leave_compilations_and_full_videos_to_its_nav_map():
-    commands = set(_actions(_main_facts(main_mode=MainMode.KINO, compilation="Volume 6",
-                                        has_compilation=True, jump_to="scene", kino_nav_map=True)))
+    commands = set(_actions(_main_facts(main_mode=MainMode.KINO, compilation="Volume 6")))
 
     assert not commands & {"main_funestra_compilation", "main_funestra_end_compilation",
                            "main_funestra_full_vid", "main_funestra_clip_jump"}
 
 
-def test_beside_kinos_nav_map_the_versions_button_is_a_group_of_its_own():
-    last = _second_row(main_mode=MainMode.KINO, kino_nav_map=True)[-1]
+def test_the_versions_button_closes_kinos_row_as_a_group_of_its_own():
+    last = _second_row(main_mode=MainMode.KINO)[-1]
 
     assert (last.command, last.group_break) == ("main_funestra_cycle_version", True)

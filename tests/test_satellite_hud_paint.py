@@ -1988,12 +1988,6 @@ def test_two_shadows_leave_half_the_gap_between_thumbnails_clear():
     assert satellite_hud_paint.MOST_SHADOWS * satellite_hud_paint.SHADOW_STEP == THUMBNAIL_GAP // 2
 
 
-def test_other_versions_light_the_versions_button_as_the_old_flag_did():
-    facts = HudFacts(funestra="portrait", other_versions=1)
-
-    assert facts.has_other_versions
-
-
 def _kinos_map(thumb: str) -> HudModel:
     return _model(
         funestra="main", kind=HudKind.MAIN,

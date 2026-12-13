@@ -125,7 +125,6 @@ def test_step_switches_immediately_when_cached():
     assert renderer.current_flick_path == Path("b.mp4")
     assert notifier.flick_notifications == [Path("b.mp4")]
     assert renderer.prepare_calls == 1
-    assert controller.pending_flick_name is None
 
 
 @pytest.mark.parametrize(("pressed_at", "number"), [(9.5, 2), (10.5, 3)])
@@ -150,7 +149,7 @@ def test_step_waits_for_the_next_flick_to_decode_so_the_screen_never_goes_blank(
     assert renderer.current_flick_path == Path("a.mp4")
     assert notifier.flick_notifications == []
     assert loader.load_requests == [Path("b.mp4")]
-    assert controller.pending_flick_name == "b.mp4"
+    assert controller.coming_path == Path("b.mp4")
 
 
 def test_adopt_pending_flick_switches_when_loaded():
@@ -166,7 +165,6 @@ def test_adopt_pending_flick_switches_when_loaded():
     assert renderer.current_flick_path == Path("b.mp4")
     assert notifier.flick_notifications == [Path("b.mp4")]
     assert renderer.prepare_calls == 1
-    assert controller.pending_flick_name is None
 
 
 def test_a_flick_still_decoding_is_not_adopted():
@@ -179,7 +177,7 @@ def test_a_flick_still_decoding_is_not_adopted():
 
     assert result is False
     assert renderer.current_flick_path == Path("a.mp4")
-    assert controller.pending_flick_name == "b.mp4"
+    assert controller.coming_path == Path("b.mp4")
 
 
 def test_adopt_pending_flick_noop_when_no_pending():
@@ -246,14 +244,13 @@ class TestReorder:
         assert renderer.current_flick_path == Path("newest.mp4")
         assert notifier.flick_notifications == [Path("newest.mp4")]
         assert loader.load_requests == [Path("newest.mp4")]
-        assert controller.pending_flick_name is None
         assert controller.count == 2
 
     def test_drops_a_switch_that_was_still_waiting_to_load(self):
         controller, flick_store, _loader, renderer, _notifier = _build_controller("a.mp4", "b.mp4")
         renderer.current_flick_path = Path("a.mp4")
         controller.step(1)
-        assert controller.pending_flick_name == "b.mp4"
+        assert controller.coming_path == Path("b.mp4")
 
         controller.reorder([Path("newest.mp4")])
         flick_store.flick_cache[Path("b.mp4")] = {"frames": ["f0"]}
@@ -292,7 +289,7 @@ class TestNarrow:
             "a.mp4", "b.mp4", "c.mp4")
         controller.set_current_flick(Path("a.mp4"))
         controller.step(1)
-        assert controller.pending_flick_name == "b.mp4"
+        assert controller.coming_path == Path("b.mp4")
 
         controller.narrow([Path("a.mp4"), Path("c.mp4")])
         flick_store.flick_cache[Path("b.mp4")] = {"frames": ["f0"]}

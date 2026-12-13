@@ -9,6 +9,14 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-13 — What Kino's Nav Map replaced is gone
+
+Kino's HUD draws its Nav Map where its compilation and full video buttons were,
+so those two buttons, their facts (`HudFacts.has_compilation` and `jump_to`) and
+`has_other_versions` (an app says how many, in `other_versions`) are taken out,
+with `GenauHost.set_loading_text` and `Genau.loading`, whose notice the item
+coming next replaced, and `MAP_THUMB_H` and `place_rects`'s `place_w`.
+
 ## 2026-12-11 — Where a HUD sits is kept in one type
 
 `hud_place.HudPlace` is new: a HUD's corner, the edge it hangs from in the

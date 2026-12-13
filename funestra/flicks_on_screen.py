@@ -15,7 +15,6 @@ class FlicksOnScreen:
     renderer: Any
     selection: Any
     notifier: Any
-    set_loading_text: Callable[[str | None], None]
 
     def read_on_the_decode_thread(self, read: Callable[[Path], None]) -> None:
         self.loader.read_beside_the_frames = read
@@ -71,10 +70,6 @@ class FlicksOnScreen:
 
     def heard(self, heard: bool) -> None:
         self.notifier.notify_visible(heard)
-
-    def say_what_is_loading(self) -> None:
-        pending = self.selection.pending_flick_name
-        self.set_loading_text(f"Loading {pending}" if pending else None)
 
     def fetch_the_ones_nearby(self) -> None:
         self.selection.request_nearby_prefetch()
