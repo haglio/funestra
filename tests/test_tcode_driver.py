@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from osr2_fakes import FakeOsr2
+
 from funestra.funscript import Funscript
+from funestra.robot_hand import travel_cap
 from funestra.tcode import to_tcode_position
 from funestra.tcode_driver import FunscriptTCodeDriver
 
@@ -291,3 +294,56 @@ class TestAStalledPlayhead:
         driver.update(0, fs, now=0.15)
 
         assert sink.sent == ["L09999I1000", "L09999I850"]
+
+
+_A_HAIR = 1.02
+
+
+def _opening_at(height: int) -> Funscript:
+    return Funscript(actions=[(0, height), (150, height), (3000, height), (6000, height)])
+
+
+class TestGettingToTheScriptWithinTheMaxIntensity:
+    def _skip_through(self, osr2, scripts, *, max_intensity, every_s=0.4):
+        driver = FunscriptTCodeDriver(osr2)
+        for k in range(round(every_s * len(scripts) * 60)):
+            now = 10 + k / 60
+            item, into_it = divmod(k / 60, every_s)
+            if k and into_it < 1 / 60:
+                driver.new_script()
+            driver.update(round(into_it * 1000), scripts[int(item)],
+                          now=osr2.at(now)._clock, max_intensity=max_intensity)
+
+    def test_skipping_rapidly_through_scripts_that_open_far_apart_never_moves_the_osr2_faster_than_the_max_intensity(self):
+        osr2 = FakeOsr2()
+
+        self._skip_through(osr2, [_opening_at(95), _opening_at(5)] * 6, max_intensity=37)
+
+        assert 0 < osr2.fastest <= travel_cap(37) * _A_HAIR
+
+    def test_at_full_max_intensity_a_script_that_opens_far_away_is_reached_on_its_own_time(self):
+        osr2 = FakeOsr2()
+
+        self._skip_through(osr2, [_opening_at(95), _opening_at(5)] * 2, max_intensity=100)
+
+        assert osr2.fastest > travel_cap(37) * 2
+
+    def test_the_first_move_after_another_sender_had_the_osr2_allows_for_it_standing_at_the_far_end(self):
+        osr2 = FakeOsr2(standing_at=100)
+
+        self._skip_through(osr2, [_opening_at(5)], max_intensity=37)
+
+        assert 0 < osr2.fastest <= travel_cap(37) * _A_HAIR
+
+    def test_skipping_to_a_video_with_no_script_parks_the_osr2_within_the_max_intensity(self):
+        osr2 = FakeOsr2()
+        driver = FunscriptTCodeDriver(osr2)
+        driver.update(0, _opening_at(100), now=osr2.at(0)._clock, max_intensity=20)
+        osr2.at(5)
+        osr2.fastest = 0.0
+
+        for k in range(300):
+            driver.park(now=osr2.at(5 + k / 60)._clock, max_intensity=20)
+
+        assert osr2.height == 0
+        assert 0 < osr2.fastest <= travel_cap(20) * _A_HAIR

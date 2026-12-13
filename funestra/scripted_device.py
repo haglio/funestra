@@ -10,7 +10,7 @@ class _Unconnected:
                max_intensity: int = FULL_INTENSITY) -> None:
         pass
 
-    def park(self) -> None:
+    def park(self, *, max_intensity: int = FULL_INTENSITY) -> None:
         pass
 
     def reset(self) -> None:
@@ -87,7 +87,7 @@ class ScriptedDevice:
         if script is not None:
             self._tcode.update(int(position_ms), script, speed=speed, max_intensity=self._max_intensity)
         else:
-            self._tcode.park()
+            self._tcode.park(max_intensity=self._max_intensity)
 
     def close(self) -> None:
         self._tcode.close()

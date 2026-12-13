@@ -2,16 +2,13 @@ from __future__ import annotations
 
 import bisect
 import time
+from functools import partial
 from typing import NamedTuple
 
 from .funscript import HANDOFF_RAMP_MS, PARK_SETTLE_MS, Funscript
+from .osr2_moves import Osr2Moves
 from .robot_hand import FULL_INTENSITY
-from .tcode import (
-    HandoffGlide,
-    TCodeSink,
-    format_tcode_command,
-    to_tcode_position,
-)
+from .tcode import HandoffGlide, TCodeSink, send_move, to_tcode_position
 
 _RESEND_INTERVAL = 0.1
 _PARK_INTERVAL_MS = PARK_SETTLE_MS
@@ -26,6 +23,7 @@ class _Pace(NamedTuple):
 class FunscriptTCodeDriver:
     def __init__(self, sink: TCodeSink) -> None:
         self._sink = sink
+        self._moves = Osr2Moves(partial(send_move, sink))
         self._last_send_time: float = -1.0
         self._last_segment: int = -1
         self._glide = HandoffGlide()
@@ -43,7 +41,7 @@ class FunscriptTCodeDriver:
             now = time.monotonic()
 
         if fs.is_parked_at(position_ms):
-            self.park(now=now)
+            self.park(now=now, max_intensity=max_intensity)
             return
 
         next_index = bisect.bisect_right(fs._times, position_ms)
@@ -52,7 +50,8 @@ class FunscriptTCodeDriver:
             self._mark_sent(next_index, now)
             self._took_over = False
 
-    def park(self, *, now: float | None = None) -> None:
+    def park(self, *, now: float | None = None,
+             max_intensity: int = FULL_INTENSITY) -> None:
         if now is None:
             now = time.monotonic()
         if self._last_segment != _PARK_SEGMENT:
@@ -63,7 +62,8 @@ class FunscriptTCodeDriver:
             started = now if self._park_started is None else self._park_started
             elapsed_ms = round((now - started) * 1000)
             remaining = max(50, self._park_total_ms - elapsed_ms)
-            self._sink.send(format_tcode_command("L0", 0, remaining))
+            self._moves.send(
+                0, max(remaining, self._moves.ms_to_reach(0, now, max_intensity)), now)
             self._mark_sent(_PARK_SEGMENT, now)
 
     def _should_send(self, segment: int, now: float) -> bool:
@@ -89,14 +89,12 @@ class FunscriptTCodeDriver:
             next_t, remaining = fs.actions[-1][0], 100
         if next_index == self._last_segment and self._segment_deadline is not None:
             remaining = min(remaining, max(50, round((self._segment_deadline - now) * 1000)))
-        self._send(
-            to_tcode_position(fs.paced_position_at(next_t, speed, max_intensity=max_intensity)),
-            remaining, now)
-
-    def _send(self, position: int, interval_ms: int, now: float) -> None:
-        interval_ms = self._glide.interval_ms(interval_ms, now)
+        position = to_tcode_position(
+            fs.paced_position_at(next_t, speed, max_intensity=max_intensity))
+        interval_ms = max(self._glide.interval_ms(remaining, now),
+                          self._moves.ms_to_reach(position, now, max_intensity))
         self._segment_deadline = now + interval_ms / 1000
-        self._sink.send(format_tcode_command("L0", position, interval_ms))
+        self._moves.send(position, interval_ms, now)
 
     def reset(self) -> None:
         self._last_segment = -1

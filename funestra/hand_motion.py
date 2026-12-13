@@ -100,6 +100,10 @@ class HandMotion:
         self._ways = tuple(ways)
 
     @property
+    def max_intensity(self) -> int:
+        return self._hand.max_intensity
+
+    @property
     def _way(self) -> Way | AtHome:
         if self._hand.off:
             return _AT_HOME

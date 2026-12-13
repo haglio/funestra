@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import threading
+from functools import partial
 from typing import TYPE_CHECKING
 
 from .flick_flip import HALF_A_LOOP
 from .funscript import HANDOFF_RAMP_MS
 from .hand_motion import HandMotion, ways_the_hand_moves
+from .osr2_moves import Osr2Moves
 from .robot_hand import ON_THE_PARK_WITHIN, POSITION_MAX
-from .tcode import HandoffGlide, TCodeSink, format_tcode_command
+from .tcode import HandoffGlide, TCodeSink, send_move
 
 if TYPE_CHECKING:
     from .robot_hand import RobotHandState
@@ -25,6 +27,7 @@ class RobotHandTCodeDriver:
         min_interval: float = 1.0 / 30.0,
     ) -> None:
         self._sink = sink
+        self._moves = Osr2Moves(partial(send_move, sink))
         self._motion = HandMotion(robot_hand, ways_the_hand_moves(learned))
         self._min_interval = min_interval
         self._last_send_time: float = 0.0
@@ -48,6 +51,7 @@ class RobotHandTCodeDriver:
                 self._rise = 1.0
                 self._let_go_position = None
             self._glide.begin()
+            self._moves.set_off_for_a_motion()
 
     def hand_over(self) -> None:
         with self._one_thread_at_a_time:
@@ -106,13 +110,16 @@ class RobotHandTCodeDriver:
             if self._output_was_off:
                 self._output_was_off = False
                 self._glide.begin()
+                self._moves.set_off_for_a_motion()
             elapsed = now - self._last_send_time
             if elapsed < no_sooner_than:
                 return
             interval_ms = max(1, min(9999, round(elapsed * 1000)))
             position = round(self._compute_position() * self._rise)
-            self._sink.send(format_tcode_command(
-                "L0", position, self._glide.interval_ms(interval_ms, now)))
+            catching_up = self._moves.ms_to_catch_up(
+                position, now, self._motion.max_intensity, tick_ms=self._min_interval * 1000)
+            self._moves.send(
+                position, max(self._glide.interval_ms(interval_ms, now), catching_up), now)
             self._last_send_time = now
 
     def want(self, wanted: bool) -> None:
