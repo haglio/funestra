@@ -24,6 +24,7 @@ def app_mark_letter(icon: str) -> str:
 
 
 BROKER_ICON = app_icon("B")
+FUNSCRIPTS_ICON = app_icon("F")
 FAVORITES_ICON = shared_icon("favorite_filter")
 ENHANCED_ICON = shared_icon("enhance_filter")
 
