@@ -120,6 +120,15 @@ def _where_it_looked() -> str:
     return f"Looked in: {', '.join(answers)}. PATH starts: {front}"
 
 
+# python-mpv opens two clients of mpv and reads the events of only the second.
+def open_with_every_event_read(mpv, options: dict):
+    player = mpv.MPV(**options)
+    for event in mpv.MpvEventID.ANY:
+        if event != mpv.MpvEventID.SHUTDOWN:
+            mpv.backend.mpv_request_event(player.handle, event, 0)
+    return player
+
+
 def _shared_options(*, muted: bool, loop_file: bool, prefetch: bool, audio: bool = True) -> dict:
     options = dict(
         # python-mpv's own two keywords, not mpv options.
@@ -773,7 +782,7 @@ class MpvEngine(_MpvControl):
             log_handler=self._hear,
         )
         self._wid = int(wid)
-        self._adopt(mpv.MPV(**options))
+        self._adopt(open_with_every_event_read(mpv, options))
         OutputColors().watch(self._mpv)
 
     def _hear(self, level: str, prefix: str, text: str) -> None:
@@ -832,7 +841,8 @@ class MpvStation:
     @classmethod
     def opened(cls, videos: Sequence[Path], *, audio_device: str | None = None,
                playable: Callable[[Path], str] = str) -> MpvStation:
-        return cls(_import_mpv().MPV(**_station_options(audio_device)), videos, playable=playable)
+        handle = open_with_every_event_read(_import_mpv(), _station_options(audio_device))
+        return cls(handle, videos, playable=playable)
 
     def tune(self, level: int | None) -> None:
         if level == self._heard_at:

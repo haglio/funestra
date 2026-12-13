@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-from types import SimpleNamespace
 
+from mpv_library_fake import FakeMpvLibrary
 from test_mpv_control import FakeMpv
 
 from funestra import mpv_engine, output_colors
@@ -13,7 +13,7 @@ HDR_TARGET = {"w": 2560, "h": 1440, "gamma": "pq", "primaries": "bt.2020", "sig-
 
 
 def an_engine_over(mpv: FakeMpv, monkeypatch) -> MpvEngine:
-    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: SimpleNamespace(MPV=lambda **_: mpv))
+    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: FakeMpvLibrary(lambda **_: mpv))
     return MpvEngine(4242)
 
 
@@ -82,8 +82,8 @@ def test_moving_to_another_display_logs_the_colors_again(monkeypatch, caplog):
 
 def test_an_on_screen_funestra_renders_sdr_colors_on_any_monitor(monkeypatch):
     asked = {}
-    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: SimpleNamespace(
-        MPV=lambda **options: asked.update(options) or FakeMpv()))
+    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: FakeMpvLibrary(
+        lambda **options: asked.update(options) or FakeMpv()))
 
     MpvEngine(4242)
 

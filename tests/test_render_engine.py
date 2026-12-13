@@ -4,11 +4,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from mpv_library_fake import FILE_LOADED, PLAYBACK_RESTART, FakeMpvLibrary
 
 from funestra import render_engine
 
-FILE_LOADED = 8
-PLAYBACK_RESTART = 21
 FRAME_PRESENT = 1
 FRAME_REDRAW = 2
 
@@ -71,12 +70,11 @@ def _next_frame_info(handle, param) -> None:
 
 @pytest.fixture
 def engine(monkeypatch):
-    fake = SimpleNamespace(
-        MPV=FakeHandle,
+    fake = FakeMpvLibrary(
+        FakeHandle,
         MpvGlGetProcAddressFn=lambda function: function,
         MpvRenderContext=FakeRenderContext,
         MpvRenderParam=FakeRenderParam,
-        MpvEventID=SimpleNamespace(FILE_LOADED=FILE_LOADED, PLAYBACK_RESTART=PLAYBACK_RESTART),
         _mpv_render_context_get_info=_next_frame_info,
     )
     monkeypatch.setattr(render_engine, "_import_mpv", lambda: fake)
@@ -110,7 +108,7 @@ def _options_mpv_opened_with(monkeypatch, engine, **engine_args) -> dict:
         opened.update(options)
         return FakeHandle()
 
-    monkeypatch.setattr(engine, "MPV", open_mpv)
+    monkeypatch.setattr(engine, "_open_mpv", open_mpv)
     render_engine.MpvRenderEngine(lambda _name: 0, **engine_args)
     return opened
 
