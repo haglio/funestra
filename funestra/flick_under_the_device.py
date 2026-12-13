@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 from .device_walk import Walk, the_broker_holding, the_hand_taking_back
-from .flick_flip import HALF_A_LOOP
-from .flick_scrub import FlickScrub, motion_phase_showing
+from .flick_scrub import FlickScrub, is_on_the_way_down, motion_phase_showing
 from .genau_controls import GenauControls
 from .hands_device import HandsDevice
 from .main_hud import HELD_HEIGHT, HOLD_VERB
@@ -36,7 +35,7 @@ class FlickUnderTheDevice:
 
     @property
     def on_the_way_down(self) -> bool:
-        return self._scrub.phase > HALF_A_LOOP
+        return is_on_the_way_down(self._scrub.phase)
 
     def phase(self, now: float, *, with_no_device: float) -> float:
         live = self._device.height

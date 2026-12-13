@@ -40,10 +40,14 @@ class FlickScrub:
     def _phase_at_the_turn(self, *, upward: bool) -> float:
         if not upward:
             return LOOPS_END
-        return HALF_A_LOOP if self.phase <= HALF_A_LOOP else LOOPS_END + HALF_A_LOOP
+        return LOOPS_END + HALF_A_LOOP if is_on_the_way_down(self.phase) else HALF_A_LOOP
+
+
+def is_on_the_way_down(phase: float) -> bool:
+    return phase > HALF_A_LOOP
 
 
 def motion_phase_showing(phase: float, hand: RobotHandState) -> float:
-    back_half = phase > HALF_A_LOOP
+    falling = is_on_the_way_down(phase)
     return phase_for_position_fraction(
-        2 * (1 - phase) if back_half else 2 * phase, shape=hand.shape, rising=not back_half)
+        2 * (1 - phase) if falling else 2 * phase, shape=hand.shape, rising=not falling)
