@@ -7,7 +7,7 @@ from funestra_fakes import make_playback as _make_playback
 
 from funestra.play_points import PlayPoints
 from funestra.playback_rate import MAX_RATE, MIN_RATE
-from funestra.playlist import PlaylistItem
+from funestra.playlist import Playlist, PlaylistItem
 
 
 class TestLoadAndPlay:
@@ -808,6 +808,16 @@ class TestPlayNext:
 
 
 class TestPlaylistReplacement:
+    def test_the_loop_it_plays_is_the_one_its_list_came_with(self, tmp_path):
+        playback, _engine = _make_playback(tmp_path)
+        item = PlaylistItem(tmp_path / "v0.mp4")
+
+        playback.take_the_list(Playlist([item], loop="seed"))
+        on_a_loop = playback.loop
+        playback.take_the_list([item])
+
+        assert (on_a_loop, playback.loop) == ("seed", None)
+
     def test_replace_playlist_keeps_the_current_clip_when_it_survives(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=3)
         playback.step(1)

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -13,7 +15,7 @@ from shared_ui.spacing import BUTTON_SIZE_HUD
 from funestra import satellite_hud
 from funestra.hud_button import Button
 from funestra.hud_corners import HudAnchor
-from funestra.hud_kinds import HudFacts, HudKind
+from funestra.hud_kinds import HudFacts, HudKind, slideshow_title
 from funestra.hud_minimize import collapsed_hud
 from funestra.hud_overlay import (
     LOCK_LIGHT_WAITS_S,
@@ -29,7 +31,7 @@ from funestra.hud_row import UNDER_THE_HUD_GAP, RowHud, RowPress, ScrubberRowDra
 from funestra.name_copy import COPY_NAME, COPY_TOOLTIP
 from funestra.osr2_visualizer import DriveHud, DrivePublisher, drive_text, publish_drive, read_drive
 from funestra.overlay_hand_over import Handed
-from funestra.satellite_hud import MARGIN, MINUS_INSET, PAD, HudModel
+from funestra.satellite_hud import MARGIN, MINUS_INSET, PAD, HudModel, hud_text, parse_hud
 from funestra.satellite_hud_paint import DrawnWith, HudRenderer
 from funestra.scrubber_bar import SCRUBBER_HEIGHT
 from funestra.testing import FakeEngine
@@ -715,6 +717,35 @@ def test_pressing_an_unlit_filter_button_filters_to_its_act(tmp_path: Path, hud:
     overlay.press(rect[0] + MARGIN + 2, rect[1] + MARGIN + 2)
 
     assert _commands(tmp_path) == ["filter_portrait_gamma"]
+
+
+def test_the_loop_of_the_list_being_played_is_drawn_over_the_one_published(tmp_path: Path, hud: Path):
+    facts = HudFacts(funestra="portrait", latest=False)
+    hud.write_text(hud_text(replace(
+        parse_hud(hud.read_text(encoding="utf-8")), kind=HudKind.SATELLITE, facts=facts,
+        active_loop="action", title=slideshow_title(facts, loop="action"))), encoding="utf-8")
+    overlay = _overlay(tmp_path, hud, FakeEngine())
+    with patch.object(HudRenderer, "render", autospec=True, side_effect=HudRenderer.render) as drawn:
+        overlay.tick(loop="")
+        overlay.tick(loop="seed")
+
+    models = [call.args[1] for call in drawn.call_args_list]
+    assert [(model.active_loop, model.title) for model in models] == [
+        ("", "Unlocked · Shuffle"), ("seed", "Looping seeds · Shuffle")]
+
+
+def test_pressing_the_loop_lit_for_the_list_being_played_ends_it(tmp_path: Path, hud: Path):
+    hud.write_text(hud_text(replace(
+        parse_hud(hud.read_text(encoding="utf-8")), kind=HudKind.SATELLITE,
+        facts=HudFacts(funestra="portrait"))), encoding="utf-8")
+    overlay = _overlay(tmp_path, hud, FakeEngine())
+    overlay.tick(loop="")
+    overlay.tick(loop="seed")
+
+    rect = {kind: r for r, kind in overlay.targets.loop}["seed"]
+    overlay.press(rect[0] + MARGIN + 2, rect[1] + MARGIN + 2)
+
+    assert _commands(tmp_path) == ["portrait_no_loop"]
 
 
 def test_the_published_loop_state_wins_over_the_optimistic_one(tmp_path: Path, hud: Path):

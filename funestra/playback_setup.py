@@ -23,6 +23,7 @@ class PlaybackSetup:
     play_points: PlayPoints | None = None
     funscripts: Mapping[Path, Path] | None = None
     points_of_interest: Mapping[Path, tuple] | None = None
+    loop: str | None = None
     tcode: object = None
     clock: Callable[[], float] = time.monotonic
     behind: Callable = at_once

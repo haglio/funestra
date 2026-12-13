@@ -12,7 +12,7 @@ from .lineup import Lineup
 from .play_points import PlayPoints
 from .playback_rate import NORMAL_RATE, clamp_rate
 from .playback_setup import PLAIN_PLAYBACK, PlaybackSetup
-from .playlist import PlaylistItem
+from .playlist import PlaylistItem, loop_of
 from .rides_along import RidesAlong, funscripts_of, points_of_interest_of
 from .scripted_device import ScriptedDevice
 from .seeking import OwedSeek, seek_if_taken
@@ -34,6 +34,7 @@ class Playback:
     ) -> None:
         self._lineup = Lineup(playlist)
         self._rides = RidesAlong(setup.funscripts, setup.points_of_interest)
+        self._loop = setup.loop
         self._device = ScriptedDevice(setup.tcode, enabled=False)
         self._engine = engine
         self._points_told: tuple = ()
@@ -55,6 +56,10 @@ class Playback:
         if setup.locked:
             engine.set_loop_file(True)
         self.load(0)
+
+    @property
+    def loop(self) -> str | None:
+        return self._loop
 
     @property
     def is_paused(self) -> bool:
@@ -397,14 +402,16 @@ class Playback:
         self, playlist: list[Path], funscripts: Mapping[Path, Path] | None = None,
         points_of_interest: Mapping[Path, tuple] | None = None,
     ) -> None:
+        self._loop = None
         self._lineup.start_over_with(playlist)
         self._rides = RidesAlong(funscripts, points_of_interest, read_before=self._rides)
         self.load(0)
 
     def replace_playlist(
         self, playlist: list[Path], funscripts: Mapping[Path, Path] | None = None,
-        points_of_interest: Mapping[Path, tuple] | None = None,
+        points_of_interest: Mapping[Path, tuple] | None = None, *, loop: str | None = None,
     ) -> None:
+        self._loop = loop
         stands_on_what_is_on_screen = self._lineup.take(playlist)
         self._rides = RidesAlong(funscripts, points_of_interest, read_before=self._rides)
         if stands_on_what_is_on_screen:
@@ -415,7 +422,7 @@ class Playback:
 
     def take_the_list(self, items: Sequence[PlaylistItem]) -> None:
         self.replace_playlist([item.path for item in items], funscripts_of(items),
-                              points_of_interest_of(items))
+                              points_of_interest_of(items), loop=loop_of(items))
 
     @property
     def has_nothing_to_play(self) -> bool:

@@ -34,7 +34,7 @@ from funestra.funestra_setup import FunestraSetup
 from funestra.funestra_verbs import LOCK_PRESSED, set_fill_height
 from funestra.hud_button import Button
 from funestra.hud_corners import CORNER_PLUS_OVERLAY_ID
-from funestra.hud_kinds import HudFacts, HudKind
+from funestra.hud_kinds import HudFacts, HudKind, slideshow_title
 from funestra.hud_minimize import BUTTON, FLASH_S, collapsed_hud
 from funestra.hud_overlay import HUD_OVERLAY_ID
 from funestra.hud_placement import HudEdge
@@ -1012,6 +1012,56 @@ def test_the_hud_its_source_publishes_is_the_one_thing_over_the_item(tmp_path):
     funestra.tick(viewport=WINDOW)
 
     assert list(engine.overlays) == [HUD_OVERLAY_ID]
+
+
+def _a_list_on_a_loop(tmp_path: Path, loop: str, *videos: Path) -> None:
+    write_playlist(tmp_path / "playlist.tsv", [PlaylistItem(video) for video in videos], loop=loop)
+
+
+def _publish_a_slideshows_hud(tmp_path: Path, *, loop: str = "") -> None:
+    facts = HudFacts(funestra="portrait", latest=True)
+    (tmp_path / "portrait_hud.json").write_text(hud_text(HudModel(
+        funestra="portrait", kind=HudKind.SATELLITE, facts=facts, active_loop=loop,
+        title=slideshow_title(facts, loop=loop))), encoding="utf-8")
+
+
+def _on_a_list(tmp_path: Path, loop: str) -> tuple[Funestra, list[Path]]:
+    videos = _videos(tmp_path, "v0", "v1")
+    channels = _channels(tmp_path, [], hud=True, commands="")
+    _a_list_on_a_loop(tmp_path, loop, *videos)
+    return Funestra(FakeEngine(), FunestraSetup(
+        channels=channels, playlist=read_playlist(channels.playlist))), videos
+
+
+@pytest.mark.parametrize(("playing", "published"), [("seed", ""), ("", "seed"), ("action", "seed")])
+def test_a_funestra_the_next_list_never_reached_shows_the_loop_of_the_list_it_still_plays(
+        tmp_path, playing, published):
+    funestra, _videos_listed = _on_a_list(tmp_path, playing)
+
+    _publish_a_slideshows_hud(tmp_path, loop=published)
+    funestra.tick(viewport=WINDOW)
+
+    assert funestra.hud.active_loop == playing
+
+
+def test_the_hud_changes_its_loop_in_the_tick_the_list_on_another_loop_is_taken(tmp_path):
+    funestra, videos = _on_a_list(tmp_path, "")
+    _publish_a_slideshows_hud(tmp_path)
+    funestra.tick(viewport=WINDOW)
+
+    _a_list_on_a_loop(tmp_path, "seed", *videos)
+    funestra.tick(viewport=WINDOW)
+
+    assert funestra.playback.loop == funestra.hud.active_loop == "seed"
+
+
+def test_a_list_that_names_no_loop_leaves_the_loop_to_the_hud_its_source_publishes(tmp_path):
+    funestra, _engine = _funestra(tmp_path, [str(video) for video in _videos(tmp_path, "v0")], hud=True)
+
+    _publish_a_slideshows_hud(tmp_path, loop="seed")
+    funestra.tick(viewport=WINDOW)
+
+    assert funestra.hud.active_loop == "seed"
 
 
 def test_a_hud_over_the_item_carries_its_own_minus_so_none_hangs_outside_it(tmp_path):
