@@ -116,7 +116,8 @@ READER_HOLD_BUDGET_S = 1.0
 _RETRY_SPACING_S = 0.005
 
 
-def write_playlist(path: Path, items: Iterable[PlaylistItem], *, loop: str | None = None) -> None:
+def write_playlist(path: Path, items: Iterable[PlaylistItem]) -> None:
+    loop = loop_of(items)
     lines = [] if loop is None else [f"{_LOOP_LINE}{loop}"]
     lines.extend(item_line(item) for item in items)
     write_whole(path, "".join(f"{line}\n" for line in lines),

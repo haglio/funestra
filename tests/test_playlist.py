@@ -8,6 +8,7 @@ import pytest
 
 import funestra.playlist
 from funestra.playlist import (
+    Playlist,
     PlaylistItem,
     item_from_line,
     item_line,
@@ -165,7 +166,7 @@ class TestTheLoopAListIs:
         playlist = tmp_path / "portrait_playlist.tsv"
         items = [PlaylistItem(Path("C:/vids/a.mp4"))]
 
-        write_playlist(playlist, items, loop=loop)
+        write_playlist(playlist, Playlist(items, loop=loop))
 
         assert read_playlist(playlist) == items
         assert read_playlist(playlist).loop == loop
@@ -180,7 +181,7 @@ class TestTheLoopAListIs:
     def test_is_a_line_every_earlier_reader_passes_over(self, tmp_path):
         playlist = tmp_path / "portrait_playlist.tsv"
 
-        write_playlist(playlist, [PlaylistItem(Path("C:/vids/a.mp4"))], loop="seed")
+        write_playlist(playlist, Playlist([PlaylistItem(Path("C:/vids/a.mp4"))], loop="seed"))
 
         assert playlist.read_text(encoding="utf-8").splitlines()[0] == "#loop=seed"
 

@@ -39,11 +39,11 @@ class TestAListWrittenUnderTheWindow:
     def test_is_taken_when_only_the_loop_it_is_changed(self, tmp_path):
         playlist = tmp_path / "landscape.tsv"
         items = [PlaylistItem(tmp_path / "a show.png")]
-        write_playlist(playlist, items, loop="seed")
+        write_playlist(playlist, Playlist(items, loop="seed"))
         taken: list[Playlist] = []
         follower = PlaylistFollower(playlist, take=taken.append)
 
-        write_playlist(playlist, items, loop="")
+        write_playlist(playlist, Playlist(items, loop=""))
         _follow(follower)
 
         assert [items.loop for items in taken] == [""]
