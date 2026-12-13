@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .drawn_file import DrawnFile
-from .mpv_engine import _import_mpv, _MpvControl, _shared_options
+from .mpv_engine import _import_mpv, _MpvControl, _shared_options, open_with_every_event_read
 from .mpv_gate import mpv_call
 from .zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 
@@ -33,7 +33,7 @@ class MpvRenderEngine(_MpvControl):
         # No window to own: libmpv renders on demand into the caller's FBO.
         options["vo"] = "libmpv"
         options["log_handler"] = self.hear_mpv
-        self._adopt(mpv.MPV(**options))
+        self._adopt(open_with_every_event_read(mpv, options))
         self._drawn_file = DrawnFile()
         self._file_heard = {
             mpv.MpvEventID.FILE_LOADED: self._drawn_file.opened,

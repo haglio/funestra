@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from types import SimpleNamespace
+
+from mpv_library_fake import FakeMpvLibrary
 
 from funestra import mpv_engine
 from funestra.mpv_engine import MpvStation
@@ -36,7 +37,7 @@ def opened(monkeypatch, videos=CLIPS, **station_args) -> tuple[MpvStation, FakeS
         handles.append(FakeStationMpv(**options))
         return handles[-1]
 
-    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: SimpleNamespace(MPV=open_mpv))
+    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: FakeMpvLibrary(open_mpv))
     station = MpvStation.opened(videos, **station_args)
     return station, handles[0]
 

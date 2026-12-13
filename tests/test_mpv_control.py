@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from app_support.black_margins import ShownPart
 from dealt_moves import DRIFT, Deals
+from mpv_library_fake import FakeMpvLibrary
 
 from funestra import audio_outputs, mpv_engine
 from funestra.ken_burns import Fit, zoom_in
@@ -342,7 +343,7 @@ def _options_mpv_opened_with(monkeypatch, **engine_args) -> dict:
         opened.update(options)
         return FakeMpv()
 
-    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: SimpleNamespace(MPV=open_mpv))
+    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: FakeMpvLibrary(open_mpv))
     MpvEngine(4242, **engine_args)
     return opened
 
@@ -680,7 +681,7 @@ def test_a_radio_station_the_engine_opens_sounds_where_the_engine_does(monkeypat
         def loadfile(self, path, mode):
             pass
 
-    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: SimpleNamespace(MPV=StationMpv))
+    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: FakeMpvLibrary(StationMpv))
     monkeypatch.setattr(audio_outputs, "software_outputs", frozenset)
     mpv = FakeMpv()
     mpv.audio_device_list = [STREAMING, HEADSET]
@@ -1589,7 +1590,7 @@ def test_a_window_that_is_not_there_has_no_size():
 def test_a_windowed_engine_frames_its_close_ups_for_the_window_it_draws_into(monkeypatch):
     desktop = ctypes.windll.user32.GetDesktopWindow()
     monkeypatch.setattr(mpv_engine, "_import_mpv",
-                        lambda: SimpleNamespace(MPV=lambda **_options: FakeMpv()))
+                        lambda: FakeMpvLibrary(lambda **_options: FakeMpv()))
 
     engine = MpvEngine(desktop)
 
@@ -1599,8 +1600,8 @@ def test_a_windowed_engine_frames_its_close_ups_for_the_window_it_draws_into(mon
 def test_an_on_screen_engine_draws_without_flip_mode_so_windows_keeps_no_memory_after_it_closes(
         monkeypatch):
     asked = {}
-    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: SimpleNamespace(
-        MPV=lambda **options: asked.update(options) or FakeMpv()))
+    monkeypatch.setattr(mpv_engine, "_import_mpv", lambda: FakeMpvLibrary(
+        lambda **options: asked.update(options) or FakeMpv()))
 
     MpvEngine(4242)
 
