@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from osr2_fakes import FakeOsr2
-
 from funestra.funscript import Funscript
 from funestra.robot_hand import travel_cap
 from funestra.tcode import to_tcode_position
 from funestra.tcode_driver import FunscriptTCodeDriver
+from funestra.testing import FakeOsr2
 
 
 class FakeSink:

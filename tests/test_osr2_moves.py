@@ -3,12 +3,12 @@ from __future__ import annotations
 from functools import partial
 
 import pytest
-from osr2_fakes import FakeOsr2
 
 from funestra.funscript import HANDOFF_RAMP_MS
 from funestra.osr2_moves import Osr2Moves
 from funestra.robot_hand import FULL_INTENSITY, travel_cap
 from funestra.tcode import POSITION_MAX, send_move
+from funestra.testing import FakeOsr2
 
 
 def _moves_of(osr2: FakeOsr2) -> Osr2Moves:
