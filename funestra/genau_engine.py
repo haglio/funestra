@@ -64,9 +64,7 @@ class GenauEngine:
         return (entry.get("frames") if entry else None) or ()
 
     def playhead(self) -> tuple[int, int]:
-        count = len(self.frames_on_screen())
-        index = self.renderer.current_frame_index
-        return (0 if index is None else max(0, count - 1 - index), count)
+        return self.renderer.playhead or (0, len(self.frames_on_screen()))
 
     @property
     def time_on_screen(self) -> tuple[float, float]:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import json
 import logging
 import os
@@ -26,9 +27,11 @@ from funestra.genau import (
 from funestra.genau_engine import EngineSeams, GenauChannels
 from funestra.genau_refresh import SEND_THREAD
 from funestra.genau_settings import GenauSettings
+from funestra.items_row import frame_row
 from funestra.main_hud import ModeHud
 from funestra.modes import MessageLevel
 from funestra.off_the_loop import AtOnce
+from funestra.playhead import FIGURE_SPACE
 from funestra.runs_here import User
 from funestra.testing import (
     FakeNotifier,
@@ -37,6 +40,7 @@ from funestra.testing import (
     ThreadsAsked,
     every_thread_now_but_the_ones_that_run_for_good,
 )
+from funestra.volume import VolumeHud
 
 KEEP_ONLY = "KEEP_ONLY"
 
@@ -505,6 +509,22 @@ class TestItsFrame:
                 assert 0 <= flick_frame.played < 8
 
         assert len(shown) > 1
+
+    def test_the_hud_s_dial_and_frame_number_go_up_as_the_flick_plays_forward(self, tmp_path):
+        world = World(tmp_path)
+        world.send("RESUME")
+        rows, shown = [], []
+        for _ in range(40):
+            world.tick(0.02)
+            flick_frame = world.genau.own_frame()
+            rows.append(frame_row(flick_frame, VolumeHud()))
+            shown.append(int(flick_frame.frame[0, 0, 0]))
+
+        dial = [row.loop[0] for row in rows]
+        numbers = [int(row.playhead.text.split()[1].strip(FIGURE_SPACE)) for row in rows]
+        steps = {(after - before) % 8 for before, after in itertools.pairwise(dial)}
+        assert numbers == dial == shown
+        assert steps == {0, 1}
 
     def test_a_press_on_its_dial_moves_the_device(self, tmp_path):
         world = World(tmp_path)
