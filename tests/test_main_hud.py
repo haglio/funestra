@@ -123,6 +123,12 @@ class TestTheRowThatAimsTheDevice:
         assert not button.lit
         assert button.tooltip.startswith("FunScripts off")
 
+    def test_an_app_that_does_not_say_about_funscripts_gets_no_button_for_them(self):
+        row = aim_row(learned=False, shape="sine", control=OSR2_DRIVING, off=False)
+
+        assert [button.command for button in row[4:]] == [
+            "robot_hand_learned_on", "robot_hand_cycle_shape", "robot_hand_off"]
+
     def test_the_robot_hand_off_button_comes_last_wearing_the_familys_cross(self):
         last = _aim_row()[-1]
 
