@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from app_support.ports import GENAU_UDP
 
 from .device_walk import Walk
-from .flick_flip import HALF_A_LOOP
+from .flick_flip import phase_flipped
 from .flick_renderer import phase_showing
 from .flick_scrub_by_the_host import frame_at
 
@@ -64,8 +64,7 @@ class FlickShowing:
 def the_phase_showing(position_ms: int, *, frame_count: int, frames_per_second: float,
                       flipped: bool) -> float:
     frame = frame_at(position_ms, frames_per_second=frames_per_second, frame_count=frame_count)
-    phase = phase_showing(frame, frame_count)
-    return (phase + HALF_A_LOOP) % 1.0 if flipped else phase
+    return phase_flipped(phase_showing(frame, frame_count), flipped)
 
 
 _OFF_BY_MORE_THAN = 0.02
