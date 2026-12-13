@@ -45,14 +45,13 @@ class FakeRenderer:
 
 
 class FakeSelection:
-    def __init__(self, *, current_number: int = 2, count: int = 5, pending_flick_name: str | None = None):
+    def __init__(self, *, current_number: int = 2, count: int = 5):
         self.current_number = current_number
         self.count = count
         self.step_calls: list[int] = []
         self.discard_calls = 0
         self.prefetch_calls = 0
         self.adopt_calls = 0
-        self.pending_flick_name = pending_flick_name
         self.coming_path = None
 
     def step(self, delta: int, *, pressed_at: float | None = None) -> None:

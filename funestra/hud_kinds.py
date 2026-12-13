@@ -89,7 +89,6 @@ class HudFacts:
     in_order: str = LATEST_LABEL
     longer_than_a_step: bool = False
     image: bool = False
-    has_other_versions: bool = False
     other_versions: int = 0
     has_osr2: bool = False
     has_funscript: bool = False
@@ -107,8 +106,6 @@ class HudFacts:
     pace_s: int = 0
     length_mode: LengthMode = LengthMode.MIXED
     compilation: str = ""
-    has_compilation: bool = False
-    jump_to: str = ""
     kino_nav_map: bool = False
     flipped: bool = False
     favorite: bool = False
@@ -117,11 +114,6 @@ class HudFacts:
     media: Included = BOTH
     hosted: bool = False
     clip_seconds: int | None = None
-
-    def __post_init__(self) -> None:
-        other_versions = max(self.other_versions, int(self.has_other_versions))
-        object.__setattr__(self, "other_versions", other_versions)
-        object.__setattr__(self, "has_other_versions", other_versions > 0)
 
 
 def facts_raw(facts: HudFacts) -> dict:
@@ -170,9 +162,6 @@ RECORD_ICON = shared_icon("disc")
 SAVE_ICON = shared_icon("save")
 LESS_ICON = shared_icon("minus")
 MORE_ICON = shared_icon("plus")
-COMPILATION_ICON = shared_icon("compilation")
-CLIP_TO_SCENE_ICON = shared_icon("clip_to_scene")
-SCENE_TO_CLIP_ICON = shared_icon("scene_to_clip")
 FLIP_ENDS_ICON = shared_icon("flip_ends")
 CROWN_ICON = shared_icon("crown")
 
@@ -344,41 +333,11 @@ def _inclusion_buttons(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
         for button in pair.buttons(included, remembered=_remembered(facts, shows), things=things))
 
 
-def _compilation(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
-    if facts.kino_nav_map:
-        return ()
-    inside = bool(facts.compilation)
-    return (Button(
-        "main_funestra_end_compilation" if inside else "main_funestra_compilation",
-        COMPILATION_ICON,
-        "Playing this compilation in order — press to leave it" if inside
-        else "Play this video's compilation, in order"
-        + ("" if facts.has_compilation else " (this one belongs to none)"),
-        lit=inside, dim=not (inside or facts.has_compilation), group_break=True,
-    ),)
-
-
-def _clip_scene(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
-    if facts.kino_nav_map:
-        return ()
-    to_scene = facts.jump_to == "scene"
-    return (Button(
-        "main_funestra_full_vid" if to_scene else "main_funestra_clip_jump",
-        CLIP_TO_SCENE_ICON if to_scene else SCENE_TO_CLIP_ICON,
-        "Play the full scene this clip came from" if to_scene
-        else "Back to the clip taken from this scene" if facts.jump_to == "clip"
-        else "Play the full scene this clip came from"
-             " (no full scene in the library for this one)",
-        dim=not facts.jump_to,
-    ),)
-
-
 def _versions(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
     command = ("main_funestra_cycle_version" if shows is Shows.KINO
                else f"{facts.funestra}_cycle_version")
-    return (replace(versions_button(command, noun=_noun(facts, shows),
-                                    has_other_versions=facts.has_other_versions),
-                    group_break=shows is not Shows.KINO or facts.kino_nav_map),)
+    return (versions_button(command, noun=_noun(facts, shows),
+                            has_other_versions=facts.other_versions > 0),)
 
 
 _KINO, _GENAU, _SLIDES = (frozenset({shows}) for shows in Shows)
@@ -402,8 +361,6 @@ TRANSPORT_CONTROLS: tuple[HudControl, ...] = (
     HudControl("orientation_on_its_own", _SLIDES, _orientation_on_its_own),
     HudControl("media", _SLIDES, _media),
     HudControl("special_collections", EVERY_SHOW, _special_collections),
-    HudControl("compilation", _KINO, _compilation),
-    HudControl("clip_scene", _KINO, _clip_scene),
     HudControl("versions", _KINO | _SLIDES, _versions),
     HudControl("flip", _GENAU, _flip),
 )

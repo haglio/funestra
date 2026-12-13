@@ -115,7 +115,6 @@ class GenauHost:
     notifier: object
     tcode_sink: object
     blit_frame: Callable[[object, Path | None], None]
-    set_loading_text: Callable[[str | None], None]
     rescan: Rescan
     trash: FlickTrash | None = None
     narrow: Narrow | None = None
@@ -205,7 +204,7 @@ def build_genau_engine(
     )
     controller = GenauRefreshController(
         controls,
-        FlicksOnScreen(loader, renderer, selection, host.notifier, host.set_loading_text),
+        FlicksOnScreen(loader, renderer, selection, host.notifier),
         files=GenauFiles(Path(channels.command), Path(channels.paused), channels.status,
                          Path(channels.drive),
                          None if channels.beat is None else BeatEnd(BEAT_TOLD_BY, ports=channels.beat)),

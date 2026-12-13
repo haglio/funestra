@@ -101,7 +101,6 @@ class Genau:
         self._messages = outputs.messages
         self._frame = None
         self._flick: Path | None = None
-        self._loading: str | None = None
         self._showing = False
         opening = source.opening(recent=latest, shuffled=self._shuffled)
         self._engine = build_genau_engine(
@@ -112,7 +111,6 @@ class Genau:
                 notifier=outputs.notifier,
                 tcode_sink=outputs.tcode_sink,
                 blit_frame=self._take_frame,
-                set_loading_text=self._set_loading,
                 rescan=self._rescan,
                 narrow=None if source.keep_shapes is None else self._kept_to_shapes,
                 say_no_other_flicks=self._say_no_other_flicks,
@@ -125,10 +123,6 @@ class Genau:
         if opening.none_kept:
             self._engine.narrow(list)
         self._put_up_what_arrived()
-
-    @property
-    def loading(self) -> str | None:
-        return self._loading
 
     def apply_command(self, command: str) -> bool:
         if a_step_shown_genau_takes(command, showing=self._showing):
@@ -189,9 +183,6 @@ class Genau:
 
     def _take_frame(self, frame, flick: Path | None) -> None:
         self._frame, self._flick = frame, flick
-
-    def _set_loading(self, text: str | None) -> None:
-        self._loading = text
 
     def _say_no_other_flicks(self) -> None:
         if self._messages is not None:

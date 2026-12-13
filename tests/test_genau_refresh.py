@@ -44,7 +44,6 @@ class _OnScreen:
     path: str | None = "demo.mp4"
     entry: object = None
     current_frame_index: int | None = None
-    pending_flick_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,7 +91,6 @@ def _build_controller(*, told: Osr2Beat | None = None,
         beat = beat or BeatInProcess("genau")
         beat.other_tells(told)
     assert not choices, choices
-    loading_texts: list[str | None] = []
     command_file = files.command_file or _COMMAND_DIR / "command.txt"
     for line in said.commands if said.commands is not None else filter(None, [said.command]):
         append_command(command_file, line)
@@ -106,7 +104,7 @@ def _build_controller(*, told: Osr2Beat | None = None,
         entry=screen.entry,
         current_frame_index=screen.current_frame_index,
     )
-    selection = FakeSelection(pending_flick_name=screen.pending_flick_name)
+    selection = FakeSelection()
     engine = BeatEngine(phase=0.25, last_tick=5.0)
     logger = MagicMock()
     controls = GenauControls(
@@ -125,7 +123,7 @@ def _build_controller(*, told: Osr2Beat | None = None,
     )
     controller = GenauRefreshController(
         controls,
-        FlicksOnScreen(loader, renderer, selection, notifier, loading_texts.append),
+        FlicksOnScreen(loader, renderer, selection, notifier),
         files=GenauFiles(command_file, paused_file, files.status_file, files.drive_file,
                          beat),
         tuning=BeatTuning(beats_per_loop=4.0, bpm_smoothing=0.5),
@@ -144,7 +142,6 @@ def _build_controller(*, told: Osr2Beat | None = None,
         "selection": selection,
         "engine": engine,
         "logger": logger,
-        "loading_texts": loading_texts,
     }
 
 
@@ -223,24 +220,6 @@ def test_a_fault_that_repeats_every_frame_is_said_once():
 
     assert built["logger"].error.call_count == 1
     assert built["logger"].debug.call_count == 99
-
-
-def test_refresh_sets_loading_text_when_pending_flick():
-    entry = {"frames": [object() for _ in range(4)]}
-    built = _build_controller(entry=entry, pending_flick_name="next.mp4")
-
-    built["controller"].refresh()
-
-    assert built["loading_texts"][-1] == "Loading next.mp4"
-
-
-def test_refresh_clears_loading_text_when_no_pending_flick():
-    entry = {"frames": [object() for _ in range(4)]}
-    built = _build_controller(entry=entry, pending_flick_name=None)
-
-    built["controller"].refresh()
-
-    assert built["loading_texts"][-1] is None
 
 
 def test_refresh_calls_adopt_pending_flick():
@@ -710,13 +689,12 @@ def test_the_stroke_is_sent_as_shown_only_while_it_has_the_main_screen(hud_on, t
 
 def test_no_flick_read_ahead_is_adopted_drawn_or_fetched_while_a_video_has_the_main_screen():
     built = _build_controller(
-        entry={"frames": [object() for _ in range(8)]}, hud=Flag(on=True), pending_flick_name="next")
+        entry={"frames": [object() for _ in range(8)]}, hud=Flag(on=True))
 
     built["controller"].refresh()
 
     assert (built["loader"].prefetch_adopt_calls, built["selection"].adopt_calls,
-            built["renderer"].display_calls, built["selection"].prefetch_calls,
-            built["loading_texts"]) == (0, 0, [], 0, [])
+            built["renderer"].display_calls, built["selection"].prefetch_calls) == (0, 0, [], 0)
 
 
 def test_the_flick_asked_for_is_taken_up_behind_a_video_once_decoded_so_genau_can_come_up_on_it_whole():

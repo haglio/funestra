@@ -103,7 +103,6 @@ def test_an_advance_to_a_flick_decoded_ahead_puts_it_up_with_no_wait():
     pipeline.selection.step(1)
 
     assert pipeline.on_screen == "after.mp4"
-    assert pipeline.selection.pending_flick_name is None
 
 
 def test_a_flick_that_goes_up_gives_its_decode_ahead_slot_back():
@@ -129,7 +128,7 @@ def test_an_advance_that_catches_a_decode_running_does_not_start_it_again():
     assert pipeline.decodes == ["on_screen.mp4"]
 
     pipeline.selection.step(1)
-    assert pipeline.selection.pending_flick_name == "after.mp4"
+    assert pipeline.selection.coming_path == Path("after.mp4")
     pipeline.turn()
 
     assert pipeline.on_screen == "after.mp4"
