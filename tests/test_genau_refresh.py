@@ -746,6 +746,19 @@ def test_the_frame_shown_is_where_the_device_is():
     assert built["renderer"].display_calls[-1] == 2
 
 
+def test_a_robot_hand_turned_off_leaves_the_stroke_playing_at_the_speed_s_pace():
+    hand = RobotHandState(playing=True, bpm=120.0, off=True)
+    tcode = FakeTCodeSender()
+    tcode._position = 0
+    built = _build_controller(entry={"frames": [object() for _ in range(8)]}, robot_hand=hand,
+                              tcode_sender=tcode)
+    built["engine"].phase = 0.5
+
+    built["controller"].refresh()
+
+    assert built["renderer"].display_calls == [4]
+
+
 def test_turning_at_the_top_puts_the_other_half_of_the_flick_on_the_way_down():
     dc = RobotHandState(playing=True, bpm=120.0)
     tcode = FakeTCodeSender()
@@ -784,15 +797,11 @@ def _resumed_by_the_room(tick, _hand, at):
     return tick(at, "RESUME")
 
 
-def _switched_back_on(tick, _hand, at):
-    return tick(at, "SET_TCODE_ENABLED 1")
-
-
 _FRAMES = 1000
 
 
 def _height_framed(index: int) -> float:
-    phase = ((_FRAMES - 1) - index + 0.5) / _FRAMES
+    phase = (index + 0.5) / _FRAMES
     return 2 * phase if phase <= 0.5 else 2 * (1 - phase)
 
 
@@ -842,20 +851,36 @@ class TestTheRoomHoldingTheDevice:
 
         assert shown == _heights(0.5, 0.5, 0.75, 1.0, 1.0)
 
-    def test_a_hold_the_hand_plays_on_under_unheard_keeps_the_frame_with_the_device(self):
+    @pytest.mark.parametrize("hold", ["PARK", "RETRACT"])
+    def test_the_stroke_plays_on_with_the_hand_s_own_motion_while_the_device_is_held_without_it(
+            self, hold):
         tick, hand, tcode = self._room(position=5000)
+        tick(5.0)
+
+        shown = [tick(self.ASKED, "RESUME", "SET_TCODE_ENABLED 0", hold)]
+        tcode._position = 8000
+        shown.append(tick(self.ASKED + self.GLIDES / 2))
+        tcode._position = 3000
+        shown.append(tick(self.SETTLED + 1.0))
+
+        assert (hand.playing, shown) == (True, _heights(0.5, 0.8, 0.3))
+
+    def test_a_pause_while_the_device_is_held_without_the_hand_stops_the_stroke_where_it_is(self):
+        tick, _hand, tcode = self._room(position=5000)
         tick(5.0)
         tick(self.ASKED, "RESUME", "SET_TCODE_ENABLED 0", "PARK")
         tcode._position = 8000
+        tick(self.SETTLED)
+        paused = self.SETTLED + 1.0
 
-        shown = [tick(self.ASKED + self.GLIDES / 2), tick(self.SETTLED + 1.0)]
+        shown = [tick(paused, "PAUSE", "SET_TCODE_ENABLED 0", "PARK"),
+                 tick(paused + self.GLIDES)]
 
-        assert (hand.playing, shown) == (True, _heights(0.25, 0.0))
+        assert shown == _heights(0.8, 0.8)
 
     @pytest.mark.parametrize(("held_by", "taken_back_by", "held_at"), [
         (("PAUSE", "PARK"), _resumed_by_the_room, 0.0),
         (("PAUSE", "RETRACT"), _resumed_by_the_room, 1.0),
-        (("RESUME", "SET_TCODE_ENABLED 0", "PARK"), _switched_back_on, 0.0),
     ])
     def test_the_frame_eases_back_onto_the_hand_as_the_device_does(
             self, held_by, taken_back_by, held_at):

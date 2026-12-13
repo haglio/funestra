@@ -21,12 +21,12 @@ class FlickUnderTheDevice:
         self._following = self._hand.playing
 
     def follow_the_room_hold(self, now: float) -> None:
-        if self._hand.playing and self._heard.on:
+        if self._hand.playing:
             self._room.held = None
-        held = self._room.held
+        held = self._room.held if self._heard.on else None
         if held is not None and held != self._held:
             self._walk = the_broker_holding(self._scrub.height, now, HOLD_VERB[held])
-        following = held is None and self._hand.playing
+        following = self._hand.playing
         if following and not self._following:
             self._walk = the_hand_taking_back(self._scrub.height, now)
         self._held, self._following = held, following
