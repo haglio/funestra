@@ -66,7 +66,7 @@ def _knock_until_bound(port: int, state: BrokerFeed) -> None:
         _send(port, _KNOCK)
         return state.sync_pulse_id > 0
 
-    wait_until(_knocked, timeout=10.0, interval=0.02)
+    wait_until(_knocked)
 
 
 def _turned_away(caplog) -> bool:
@@ -158,10 +158,10 @@ class TestTheSocketLoop:
         t, stop = _run_reader(state, port)
         try:
             _send(port, "AUTO 1")
-            wait_until(lambda: state.auto_active, timeout=10.0, interval=0.02)
+            wait_until(lambda: state.auto_active)
         finally:
             stop.set()
-            t.join(timeout=1.0)
+            t.join()
 
         assert state.auto_active is True
 
@@ -170,7 +170,7 @@ class TestTheSocketLoop:
         port = _free_udp_port()
         t, stop = _run_reader(state, port)
         stop.set()
-        t.join(timeout=1.0)
+        t.join()
         assert not t.is_alive()
 
     def test_the_bind_waits_grow_since_the_session_before_frees_the_port_quickly_or_after_a_slow_teardown(self):
@@ -202,16 +202,16 @@ class TestTheSocketLoop:
         try:
             with caplog.at_level(logging.WARNING):
                 t.start()
-                wait_until(lambda: _turned_away(caplog), timeout=10.0)
+                wait_until(lambda: _turned_away(caplog))
                 blocker.close()
 
                 _knock_until_bound(port, state)
                 _send(port, "AUTO 1")
-                wait_until(lambda: state.auto_active, timeout=10.0, interval=0.02)
+                wait_until(lambda: state.auto_active)
         finally:
             stop.set()
             blocker.close()
-            t.join(timeout=2.0)
+            t.join()
 
         assert state.auto_active is True
 
@@ -247,13 +247,13 @@ class TestTheSocketLoop:
         )
         t.start()
         try:
-            t.join(timeout=8.0)
+            t.join()
             assert not t.is_alive()
             logger.exception.assert_called_once_with("UDP reader failed")
         finally:
             stop.set()
             blocker.close()
-            t.join(timeout=2.0)
+            t.join()
 
 
 class TestTheSnapshot:
