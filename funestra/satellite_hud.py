@@ -233,6 +233,10 @@ def next_up_alone_rect(funestra: str, *, x: int, nav_map_top: int) -> Rect:
     return (x, nav_map_top, *next_up_box_size(funestra))
 
 
+def next_up_waits_for(*, locked: bool, loop: str = "") -> bool:
+    return locked or bool(loop)
+
+
 NEXT_UP_PAD = GAP_SMALL
 NEXT_UP_LABEL_H = COL_LABEL_H
 

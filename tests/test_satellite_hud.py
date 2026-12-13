@@ -51,6 +51,7 @@ from funestra.satellite_hud import (
     name_line,
     nav_map_row_width,
     nav_map_window,
+    next_up_waits_for,
     parse_hud,
     place_rects,
     place_size,
@@ -814,6 +815,12 @@ def test_a_label_stacked_over_a_strike_is_centered_with_it():
     top = satellite_hud.label_stack_top(row_y, row_h, label_h, room_for_the_strike)
 
     assert abs((top - row_y) - ((row_y + row_h) - (top + label_h + room_for_the_strike))) <= 1
+
+
+def test_the_next_item_waits_while_the_one_on_screen_is_locked_or_a_loop_holds_the_list():
+    assert next_up_waits_for(locked=True)
+    assert next_up_waits_for(locked=False, loop="seed")
+    assert not next_up_waits_for(locked=False)
 
 
 def test_the_next_item_and_whether_it_waits_cross_the_hud_file():
