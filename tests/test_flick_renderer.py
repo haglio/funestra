@@ -116,10 +116,10 @@ class TestHowFarRoundTheLoopTheFlickIs:
             controller.show_frame_at(index)
         return controller
 
-    def test_it_goes_round_once_as_the_frames_run_back_to_the_first(self):
-        assert self._showing(19, 20).playhead == (0, 20)
-        assert self._showing(12, 20).playhead == (7, 20)
-        assert self._showing(0, 20).playhead == (19, 20)
+    def test_it_goes_round_once_as_the_frames_run_from_the_first_to_the_last(self):
+        assert self._showing(0, 20).playhead == (0, 20)
+        assert self._showing(12, 20).playhead == (12, 20)
+        assert self._showing(19, 20).playhead == (19, 20)
 
     def test_there_is_no_playhead_before_a_frame_is_up(self):
         assert self._showing(None, 20).playhead is None

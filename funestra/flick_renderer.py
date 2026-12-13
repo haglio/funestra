@@ -50,7 +50,7 @@ class FlickRenderController:
         if entry is None or not entry["frames"] or index is None:
             return None
         count = len(entry["frames"])
-        return max(0, count - 1 - index), count
+        return index, count
 
     def prepare_active_flick_for_current_size(self) -> None:
         path = self.current_flick_path
