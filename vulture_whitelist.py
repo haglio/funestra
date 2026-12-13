@@ -14,3 +14,4 @@ _.vo  # mpv_engine: python-mpv sets mpv's vo option on assignment, which builds 
 
 # --- called by the other apps' tests, which this scan does not read ---
 _.other_shows  # testing.BeatInProcess: Origenerator's tests play Genau telling what it shows
+_.last_told  # testing.BeatInProcess: Origenerator's tests read the beat its OSR2 controls told

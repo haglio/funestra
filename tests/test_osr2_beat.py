@@ -13,11 +13,10 @@ from funestra.osr2_beat import (
     SHOWING_HEARD_FOR_S,
     SHOWING_TOLD_AGAIN_EVERY_S,
     BeatEnd,
-    FlickMoment,
+    DeviceMoving,
     FlickShowing,
     Osr2Beat,
     beat_ports,
-    moment_the_beat_shows,
     the_phase_showing,
 )
 
@@ -203,72 +202,44 @@ def test_a_beat_port_another_program_holds_leaves_the_controls_able_to_tell():
             end.close()
 
 
-def test_the_beat_shows_the_frame_of_the_stroke_its_loop_has_got_to_and_how_fast_the_frames_go():
-    beat = Osr2Beat("genau", phase=0.25, at=100.0, loop_seconds=2.0)
-
-    moment = moment_the_beat_shows(beat, 100.5, frame_count=8, frames_per_second=4.0,
-                                   flipped=False)
-
-    assert moment == FlickMoment(position_ms=1000, speed=1.0)
+@pytest.mark.parametrize(("flipped", "phase"), [(False, 0.4375), (True, 0.9375)])
+def test_a_moment_of_the_stroke_is_the_phase_its_frame_shows_at(flipped, phase):
+    assert the_phase_showing(750, frame_count=8, frames_per_second=4.0, flipped=flipped) == phase
 
 
-def test_a_stroke_the_beat_drives_goes_from_its_first_frame_to_its_last():
-    beat = Osr2Beat("genau", phase=0.0, at=100.0, loop_seconds=2.0)
-
-    moments = [moment_the_beat_shows(beat, 100.0 + step * 0.25, frame_count=8,
-                                     frames_per_second=4.0, flipped=False)
-               for step in range(8)]
-
-    assert [moment.position_ms for moment in moments] == [0, 250, 500, 750,
-                                                         1000, 1250, 1500, 1750]
-    assert all(moment.speed == 1.0 for moment in moments)
-
-
-def test_the_beat_shows_a_flipped_stroke_half_a_loop_on():
-    beat = Osr2Beat("genau", phase=0.5, at=100.0, loop_seconds=2.0)
-
-    moment = moment_the_beat_shows(beat, 100.0, frame_count=8, frames_per_second=4.0,
-                                   flipped=True)
-
-    assert moment.position_ms == 0
-
-
-def test_a_beat_told_while_the_controls_are_paused_shows_its_frame_standing_still():
-    beat = Osr2Beat("genau", phase=0.5, at=100.0, loop_seconds=0.0)
-
-    moment = moment_the_beat_shows(beat, 101.0, frame_count=8, frames_per_second=4.0,
-                                   flipped=False)
-
-    assert moment == FlickMoment(position_ms=1000, speed=0.0)
-
-
-@pytest.mark.parametrize("flipped", [False, True])
-def test_controls_moved_to_a_moment_of_the_stroke_show_that_moment(flipped):
-    phase = the_phase_showing(750, frame_count=8, frames_per_second=4.0, flipped=flipped)
-
-    moment = moment_the_beat_shows(Osr2Beat("origenerator", phase, 100.0, 0.0), 100.0,
-                                   frame_count=8, frames_per_second=4.0, flipped=flipped)
-
-    assert moment.position_ms == 750
-
-
-def test_the_beat_driving_is_an_app_s_own_while_its_controls_tell_one_and_else_the_one_it_hears():
+def test_the_device_is_heard_on_its_way_to_where_the_controls_sent_it():
     def test(genau, origenerator, clock):
-        origenerator.tell(0.0, loop_seconds=2.0)
+        origenerator.tell(0.0, loop_seconds=2.0, moving=DeviceMoving(0.2, 0.6, 0.04))
+
+        heard = genau.heard(now=clock.now, waiting_up_to=2.0)
+
+        assert [heard.height_at(100.0 + late) for late in (0.0, 0.02, 0.04, 0.5)] == (
+            pytest.approx([0.2, 0.4, 0.6, 0.6]))
+    _with_ends(test)
+
+
+def test_a_device_standing_still_is_heard_where_it_stands():
+    def test(genau, origenerator, clock):
+        origenerator.tell(0.0, loop_seconds=0.0, moving=DeviceMoving(0.3, 0.3, 0.0))
+
+        assert genau.heard(now=clock.now, waiting_up_to=2.0).height_at(100.4) == 0.3
+    _with_ends(test)
+
+
+def test_controls_tell_again_the_moment_the_device_is_sent_elsewhere():
+    def test(genau, origenerator, clock):
+        origenerator.tell(0.0, loop_seconds=0.0, moving=DeviceMoving(0.2, 0.2, 0.04))
         genau.heard(now=clock.now, waiting_up_to=2.0)
-        assert genau.the_beat_driving(now=clock.now).by == "origenerator"
 
-        genau.tell(0.5, loop_seconds=1.0)
-        assert genau.the_beat_driving(now=clock.now).by == "genau"
+        origenerator.tell(0.0, loop_seconds=0.0, moving=DeviceMoving(0.2, 0.3, 0.04))
 
-        genau.stop()
-        assert genau.the_beat_driving(now=clock.now).by == "origenerator"
+        assert genau.heard(now=clock.now, waiting_up_to=2.0).moving.toward == 0.3
     _with_ends(test)
 
 
 def test_the_stroke_genau_shows_is_heard_by_the_app_it_is_sent_to():
     def test(genau, origenerator, clock):
-        showing = FlickShowing("C:/flicks/flick one.mp4", frame_count=8, frames_per_second=4.0,
+        showing = FlickShowing("C:/flicks/flick one.mp4", frame=3, frame_count=8, frames_per_second=4.0,
                                flipped=True)
         origenerator.show(showing)
 
@@ -276,7 +247,7 @@ def test_the_stroke_genau_shows_is_heard_by_the_app_it_is_sent_to():
     _with_ends(test)
 
 
-_A_STROKE = FlickShowing("C:/flicks/flick one.mp4", frame_count=8, frames_per_second=4.0,
+_A_STROKE = FlickShowing("C:/flicks/flick one.mp4", frame=3, frame_count=8, frames_per_second=4.0,
                          flipped=False)
 
 
@@ -297,7 +268,7 @@ def test_what_genau_shows_is_sent_again_only_once_it_changes_or_a_second_has_gon
     marker = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     clock = _Clock(100.0)
     genau = BeatEnd("genau", ports={"origenerator": listener.getsockname()[1]}, clock=clock)
-    flipped = FlickShowing(_A_STROKE.flick, frame_count=8, frames_per_second=4.0, flipped=True)
+    flipped = FlickShowing(_A_STROKE.flick, frame=3, frame_count=8, frames_per_second=4.0, flipped=True)
 
     def sent() -> int:
         marker.sendto(b"marker", listener.getsockname())

@@ -17,33 +17,34 @@ open, save and tell it. The two HUD models read and write those three fields
 through it. The drawing geometry that had the name, in `hud_corners`, is now
 `HudAnchor`, and the painters' `hud_place` is `hud_anchor`; no app read either.
 
-## 2026-12-06 — One beat for every OSR2 control, sent to whoever follows it
+## 2026-12-06 — The beat of Origenerator's OSR2 controls, and the frame Genau shows
 
-Whichever OSR2 controls are driving send their beat straight to the apps that
-follow it, as a UDP message on this computer to each one's own port
+OSR2 controls of another app's send Genau their beat straight, as a UDP message on this computer to each one's own port
 (`osr2_beat.beat_ports()`: Genau hears on app_support's `GENAU_UDP`, Origenerator
 on `ORIGENERATOR_HEARS_THE_BEAT`, until app_support's port list carries it): an
 `Osr2Beat` with who told it, the phase, the wall-clock time and the seconds a
-loop takes (0 while they stand, below 0 for a flick playing forward on its own),
-sent again at least every half second, heard for one second, and taken back with
+loop takes (0 while they stand) and, as a `DeviceMoving`, the height the device is
+at, the height it was sent to and how long it takes to get there, sent again at least every half second, heard for one second, and taken back with
 a stop message. `BeatEnd` is one app's end of it, telling its own beat and
 hearing the others'; `BeatsHeard` is what a `BeatEnd` has heard, and
 `testing.BeatInProcess` stands in for a `BeatEnd` in a test. Genau follows a beat
-other controls tell, and tells its own controls' beat while they drive;
-`GenauChannels.beat` names the ports, and Genau lets go of its port when it
-closes. `moment_the_beat_shows` says which moment of a flick a beat shows, and
-`the_phase_showing` the phase that shows a given moment.
+other controls tell, showing the frame for the height they have the device at,
+the way it does for its own hand; `GenauChannels.beat` names the ports, and Genau lets go of its port when it
+closes. `the_phase_showing` is the phase that shows a given moment of a flick, and
+`flick_scrub.motion_phase_showing` the phase of a hand's motion that does.
 
 So the beat Origenerator alone sent Genau is gone: `broker_feed` (`BrokerFeed`,
 `BeatSender`, `UdpListener`), `GenauSettings.udp_host`, `udp_port` and
 `sync_strength`, `GenauLaunch.beat_port`, and the sync pulse of
 `robot_hand_beat`. `GenauStatus.moment` and `FlickMoment`'s place in
 `genau_status` went with the beat too. Genau sends the flick on its main
-screen the same way, as a `FlickShowing` (the flick, its frame count, its
+screen the same way, as a `FlickShowing` (the flick, the frame up, its frame count, its
 frames a second and whether it is flipped), sent again each second and on any
 change, heard for three seconds, and `None` once it shows none or closes;
 `BeatEnd.show` sends it and `BeatEnd.flick_showing` hears it, so no app reads
-Genau's status file on a timer to learn what it shows.
+Genau's status file on a timer to learn what it shows. An app drawing the same
+frames reads them with `flick_decode.load_flick_frames`, whose `longest_side` keeps
+them no larger than they are drawn.
 
 ## 2026-12-06 — The old names other repos spoke are gone
 

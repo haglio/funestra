@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import patch
 
 from .genau_refresh import SEND_THREAD
+from .osr2_beat import BeatsHeard, DeviceMoving, FlickShowing, Osr2Beat
 from .osr2_beat import BeatsHeard, FlickShowing, Osr2Beat
 from .osr2_beat import BeatsHeard, Osr2Beat
 from .tcode import POSITION_MAX
@@ -383,15 +384,13 @@ class BeatInProcess:
     def last_shown(self) -> FlickShowing | None:
         return self.shown[-1] if self.shown else None
 
-    def tell(self, phase: float, *, loop_seconds: float) -> None:
-        self.told.append(Osr2Beat(self._own, phase, self._clock(), loop_seconds))
+    def tell(self, phase: float, *, loop_seconds: float,
+             moving: DeviceMoving | None = None) -> None:
+        self.told.append(Osr2Beat(self._own, phase, self._clock(), loop_seconds, moving))
 
     def stop(self) -> None:
         if self.told and self.told[-1] is not None:
             self.told.append(None)
-
-    def the_beat_driving(self, *, now: float) -> Osr2Beat | None:
-        return self.last_told or self.heard(now=now)
 
     @property
     def last_told(self) -> Osr2Beat | None:

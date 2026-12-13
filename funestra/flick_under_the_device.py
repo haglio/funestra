@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 from .device_walk import Walk, the_broker_holding, the_hand_taking_back
-from .flick_flip import HALF_A_LOOP
-from .flick_scrub import FlickScrub, scrub_flick
+from .flick_scrub import FlickScrub, motion_phase_showing, scrub_flick
 from .genau_controls import GenauControls
 from .hands_device import HandsDevice
 from .main_hud import HELD_HEIGHT, HOLD_VERB
-from .robot_hand import Waveform, phase_for_position_fraction
 
 
 class FlickUnderTheDevice:
@@ -43,7 +41,10 @@ class FlickUnderTheDevice:
         live = self._device.height
         if live is None:
             return with_no_device
-        return scrub_flick(self._scrub, self._height(live, now), frame_count)
+        return self.phase_at(self._height(live, now), frame_count)
+
+    def phase_at(self, height: float, frame_count: int) -> float:
+        return scrub_flick(self._scrub, height, frame_count)
 
     def _height(self, live: float, now: float) -> float:
         if self._walk is None:
@@ -51,11 +52,5 @@ class FlickUnderTheDevice:
         return self._walk.height_at(now, live if self._held is None else HELD_HEIGHT[self._held])
 
     def stand_at(self, phase: float) -> None:
-        back_half = phase > HALF_A_LOOP
-        height = 2 * (1 - phase) if back_half else 2 * phase
-        self._scrub.back_half = back_half
-        self._scrub.started = False
-        swing = Waveform.of(self._hand)
-        self._device.stand_at(phase_for_position_fraction(
-            height, shape=swing.shape, amplitude=swing.amplitude, center=swing.center,
-            rising=not back_half))
+        self._scrub.stand_at(phase)
+        self._device.stand_at(motion_phase_showing(phase, self._hand))

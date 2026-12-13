@@ -270,6 +270,18 @@ def test_a_flick_still_too_big_at_the_size_that_should_fit_is_refused_and_its_de
     assert len(commands) == 2
 
 
+@pytest.mark.parametrize(("longest_side", "shape", "scaled"), [
+    (4, (2, 4, 3), True), (8, (4, 8, 3), False), (20, (4, 8, 3), False)])
+def test_a_flick_drawn_small_is_decoded_no_larger_than_it_is_drawn(
+        monkeypatch, answering, longest_side, shape, scaled):
+    commands = _too_big_to_hold_whole(monkeypatch, answering, frames=1)
+
+    frames = load_flick_frames(Path("scene one.mp4"), longest_side=longest_side)
+
+    assert ([frame.shape for frame in frames], ["scale=4:2" in command for command in commands]) == (
+        [shape], [scaled])
+
+
 def test_a_too_big_flick_with_black_margins_is_shrunk_from_the_image_inside_them(monkeypatch, answering):
     commands = _too_big_to_hold_whole(monkeypatch, answering, frames=4, frame_size="16,4")
 
