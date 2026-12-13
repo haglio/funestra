@@ -4,13 +4,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def frame_at(ms: float, *, frames_per_second: float, frame_count: int) -> int:
+    return min(frame_count - 1, max(0, round(ms * frames_per_second / 1000)))
+
+
 @dataclass(frozen=True)
 class HostsMoment:
     ms: float
     flick: Path
 
     def frame(self, frames_per_second: float, frame_count: int) -> int:
-        return min(frame_count - 1, max(0, round(self.ms * frames_per_second / 1000)))
+        return frame_at(self.ms, frames_per_second=frames_per_second, frame_count=frame_count)
 
 
 class FlickScrubByTheHost:

@@ -269,3 +269,10 @@ def test_a_status_with_nothing_coming_says_so():
     values = dict(line.split("=", 1) for line in build_status_text(RobotHandState()).splitlines())
 
     assert genau_status_from(values).coming == ""
+
+
+def test_a_status_that_tells_a_moment_is_read_with_it_and_one_that_tells_none_without():
+    told = {"position_ms": "110", "speed": "1.000", "read_at": "1.100"}
+
+    assert genau_status.genau_status_from(told).moment == genau_status.FlickMoment(110, 1.0, 1.1)
+    assert genau_status.genau_status_from({"position_ms": "110"}).moment is None

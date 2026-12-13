@@ -14,6 +14,7 @@ from app_support.ports import GENAU_UDP
 from .device_walk import Walk
 from .flick_flip import HALF_A_LOOP
 from .flick_renderer import phase_showing
+from .flick_scrub_by_the_host import frame_at
 
 BEAT_TOLD_AGAIN_WITHIN_S = 1.0
 SHOWING_TOLD_AGAIN_EVERY_S = 1.0
@@ -62,7 +63,7 @@ class FlickShowing:
 
 def the_phase_showing(position_ms: int, *, frame_count: int, frames_per_second: float,
                       flipped: bool) -> float:
-    frame = round(position_ms * frames_per_second / 1000) % frame_count
+    frame = frame_at(position_ms, frames_per_second=frames_per_second, frame_count=frame_count)
     phase = phase_showing(frame, frame_count)
     return (phase + HALF_A_LOOP) % 1.0 if flipped else phase
 

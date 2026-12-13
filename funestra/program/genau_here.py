@@ -11,6 +11,7 @@ from ..genau_notifier import TellsNobody
 from ..genau_settings import GenauSettings
 from ..messages import MessageWriter
 from ..modes import MainMode
+from ..osr2_beat import beat_ports
 from ..runs_here import AddsNothing
 from ..tcode import SendsNowhere
 from ..zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
@@ -25,11 +26,16 @@ def kino_and_genau(launch: GenauLaunch, *, notice: Path | None,
             MainMode.GENAU: lambda _playback: GenauOnAList(FlickList(launch.flicks), start)}
 
 
+def ports_of_the_beat(launch: GenauLaunch) -> dict[str, int]:
+    return beat_ports() | ({"genau": launch.beat_port} if launch.beat_port else {})
+
+
 def _genau(launch: GenauLaunch, messages: MessageWriter, seams: EngineSeams,
            flicks: FlickList) -> Genau:
     return Genau(flicks, settings=GenauSettings(),
                  channels=GenauChannels(command=launch.command, paused=launch.paused,
-                                        status=launch.status, drive=launch.drive),
+                                        status=launch.status, drive=launch.drive,
+                                        beat=ports_of_the_beat(launch)),
                  outputs=GenauOutputs(notifier=TellsNobody(), tcode_sink=SendsNowhere(),
                                       messages=messages),
                  seams=seams)

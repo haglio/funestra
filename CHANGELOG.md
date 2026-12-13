@@ -33,11 +33,12 @@ the way it does for its own hand; `GenauChannels.beat` names the ports, and Gena
 closes. `the_phase_showing` is the phase that shows a given moment of a flick, and
 `flick_scrub.motion_phase_showing` the phase of a hand's motion that does.
 
-So the beat Origenerator alone sent Genau is gone: `broker_feed` (`BrokerFeed`,
-`BeatSender`, `UdpListener`), `GenauSettings.udp_host`, `udp_port` and
-`sync_strength`, `GenauLaunch.beat_port`, and the sync pulse of
-`robot_hand_beat`. `GenauStatus.moment` and `FlickMoment`'s place in
-`genau_status` went with the beat too. Genau sends the flick on its main
+So nothing Origenerator alone sent Genau is needed once both apps tell this beat.
+Until each has moved, what their shipped code calls stays and works:
+`broker_feed` (its `BeatSender` now tells the new beat), `GenauLaunch.beat_port`,
+`GenauSettings.udp_host`, `udp_port` and `sync_strength`, and
+`GenauStatus.moment`, which Genau no longer writes. The sync pulse of
+`robot_hand_beat` is gone. Genau sends the flick on its main
 screen the same way, as a `FlickShowing` (the flick, the frame up, its frame count, its
 frames a second and whether it is flipped), sent again each second and on any
 change, heard for three seconds, and `None` once it shows none or closes;
