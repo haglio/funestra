@@ -116,7 +116,7 @@ def _funscripts_button(on: bool | None) -> tuple[Button, ...]:
     if on is None:
         return ()
     return (Button(FUNSCRIPTS_ON_OFF, FUNSCRIPTS_ICON, _FUNSCRIPTS_SAY[on],
-                   lit=on, green=True, group_break=True),)
+                   lit=on, favorite=True, group_break=True),)
 
 
 def _osr2_switch(control: str) -> tuple[Button, ...]:
