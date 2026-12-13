@@ -82,6 +82,7 @@ class FakeTCodeSender:
         self.closed = False
         self.wanted: bool | None = None
         self._position = 5000
+        self.turns_at = 1.0
         self._motion_phase = 0.0
 
     def want(self, wanted: bool) -> None:

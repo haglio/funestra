@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from .device_walk import Walk, the_broker_holding, the_hand_taking_back
-from .flick_scrub import FlickScrub, motion_phase_showing, scrub_flick
+from .flick_flip import HALF_A_LOOP
+from .flick_scrub import FlickScrub, motion_phase_showing
 from .genau_controls import GenauControls
 from .hands_device import HandsDevice
 from .main_hud import HELD_HEIGHT, HOLD_VERB
@@ -35,16 +36,20 @@ class FlickUnderTheDevice:
 
     @property
     def on_the_way_down(self) -> bool:
-        return self._scrub.back_half
+        return self._scrub.phase > HALF_A_LOOP
 
-    def phase(self, frame_count: int, now: float, *, with_no_device: float) -> float:
+    def phase(self, now: float, *, with_no_device: float) -> float:
         live = self._device.height
         if live is None:
             return with_no_device
-        return self.phase_at(self._height(live, now), frame_count)
+        return self.phase_at(self._height(live, now), turns_at=self._turns_at)
 
-    def phase_at(self, height: float, frame_count: int) -> float:
-        return scrub_flick(self._scrub, height, frame_count)
+    def phase_at(self, height: float, *, turns_at: float) -> float:
+        return self._scrub.follow(height, turns_at=turns_at)
+
+    @property
+    def _turns_at(self) -> float:
+        return self._device.turns_at if self._held is None else HELD_HEIGHT[self._held]
 
     def _height(self, live: float, now: float) -> float:
         if self._walk is None:

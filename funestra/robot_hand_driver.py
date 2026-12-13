@@ -74,6 +74,11 @@ class RobotHandTCodeDriver:
         return round(self._compute_position() * self._rise)
 
     @property
+    def turns_at(self) -> float:
+        with self._one_thread_at_a_time:
+            return self._motion.turns_at(self._motion_phase) / 100
+
+    @property
     def motion_phase(self) -> float:
         return self._motion_phase
 

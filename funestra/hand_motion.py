@@ -5,7 +5,13 @@ from typing import Protocol
 
 from . import learned_motion
 from .learned_motion import LearnedMotionState
-from .robot_hand import RobotHandState, TraceSpan, Waveform, trace_window
+from .robot_hand import (
+    RobotHandState,
+    TraceSpan,
+    Waveform,
+    trace_window,
+    travel_of,
+)
 
 
 class Way(Protocol):
@@ -15,6 +21,8 @@ class Way(Protocol):
     def tick(self, hand: RobotHandState, now: float, *, start_fraction: float) -> None: ...
 
     def height(self, hand: RobotHandState, phase: float, lead_s: float) -> float: ...
+
+    def turns_at(self, hand: RobotHandState, phase: float) -> float: ...
 
     def trace(self, hand: RobotHandState, span: TraceSpan) -> tuple[list[float], float]: ...
 
@@ -30,6 +38,10 @@ class TheBars:
     def height(self, hand: RobotHandState, phase: float, lead_s: float) -> float:
         return 100.0 * Waveform.of(hand).height_at(phase + lead_s * hand.bpm / 60.0)
 
+    def turns_at(self, hand: RobotHandState, phase: float) -> float:
+        low, high = travel_of(hand)
+        return high if Waveform.of(hand).is_rising_at(phase) else low
+
     def trace(self, hand: RobotHandState, span: TraceSpan) -> tuple[list[float], float]:
         return trace_window(Waveform.of(hand), span)
 
@@ -39,6 +51,9 @@ class TheBars:
 
 class AtHome:
     def height(self, hand: RobotHandState, phase: float, lead_s: float) -> float:
+        return 0.0
+
+    def turns_at(self, hand: RobotHandState, phase: float) -> float:
         return 0.0
 
     def trace(self, hand: RobotHandState, span: TraceSpan) -> tuple[list[float], float]:
@@ -63,6 +78,9 @@ class Learned:
 
     def height(self, hand: RobotHandState, phase: float, lead_s: float) -> float:
         return learned_motion.position(self._state, hand, lead_s)
+
+    def turns_at(self, hand: RobotHandState, phase: float) -> float:
+        return learned_motion.turns_at(self._state, hand)
 
     def trace(self, hand: RobotHandState, span: TraceSpan) -> tuple[list[float], float]:
         return learned_motion.trace_window(self._state, hand, span.samples, span.span_s)
@@ -115,6 +133,9 @@ class HandMotion:
 
     def height(self, phase: float, *, lead_s: float = 0.0) -> float:
         return self._way.height(self._hand, phase, lead_s)
+
+    def turns_at(self, phase: float) -> float:
+        return self._way.turns_at(self._hand, phase)
 
     def trace(self, span: TraceSpan) -> tuple[list[float], float]:
         return self._way.trace(self._hand, span)

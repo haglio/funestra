@@ -1,47 +1,46 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from .flick_flip import HALF_A_LOOP
-from .robot_hand import RobotHandState, Waveform, phase_for_position_fraction
+from .robot_hand import RobotHandState, phase_for_position_fraction
+
+LOOPS_END = 1.0
 
 
-@dataclass
 class FlickScrub:
-    back_half: bool = False
-    extreme: float = 0.0
-    height: float = 0.0
-    started: bool = False
+    def __init__(self) -> None:
+        self.phase = 0.0
+        self.height = 0.0
+        self._stood_somewhere = False
+        self._height_known = False
 
     def stand_at(self, phase: float) -> None:
-        self.back_half = phase > HALF_A_LOOP
-        self.height = 2 * (1 - phase) if self.back_half else 2 * phase
-        self.started = False
+        self.phase = phase
+        self._stood_somewhere = True
+        self._height_known = False
+
+    def follow(self, height: float, *, turns_at: float) -> float:
+        if not self._stood_somewhere:
+            self.stand_at(height / 2 if turns_at > height else 1.0 - height / 2)
+        if self._height_known:
+            self._go_forward(height, turns_at)
+        self.height, self._height_known = height, True
+        return self.phase
+
+    def _go_forward(self, height: float, turns_at: float) -> None:
+        to_go, left = abs(turns_at - self.height), abs(turns_at - height)
+        if left >= to_go:
+            return
+        there = self._phase_at_the_turn(upward=turns_at > self.height)
+        phase = self.phase + (there - self.phase) * (1.0 - left / to_go)
+        self.phase = phase - 1.0 if phase > 1.0 else phase
+
+    def _phase_at_the_turn(self, *, upward: bool) -> float:
+        if not upward:
+            return LOOPS_END
+        return HALF_A_LOOP if self.phase <= HALF_A_LOOP else LOOPS_END + HALF_A_LOOP
 
 
 def motion_phase_showing(phase: float, hand: RobotHandState) -> float:
-    standing = FlickScrub()
-    standing.stand_at(phase)
-    swing = Waveform.of(hand)
+    back_half = phase > HALF_A_LOOP
     return phase_for_position_fraction(
-        standing.height, shape=swing.shape, amplitude=swing.amplitude, center=swing.center,
-        rising=not standing.back_half)
-
-
-def scrub_flick(state: FlickScrub, height: float, frame_count: int) -> float:
-    height = min(1.0, max(0.0, height))
-    epsilon = 2.0 / frame_count if frame_count > 0 else 0.0
-    if not state.started:
-        state.extreme, state.started = height, True
-    elif not state.back_half:
-        if height >= state.extreme:
-            state.extreme = height
-        elif height <= state.extreme - epsilon:
-            state.back_half, state.extreme = True, height
-    elif height <= state.extreme:
-        state.extreme = height
-    elif height >= state.extreme + epsilon:
-        state.back_half, state.extreme = False, height
-    state.height = height
-    half = state.extreme / 2
-    return 1.0 - half if state.back_half else half
+        2 * (1 - phase) if back_half else 2 * phase, shape=hand.shape, rising=not back_half)

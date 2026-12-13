@@ -13,8 +13,6 @@ from funestra.robot_hand import RobotHandState, Waveform
 from funestra.robot_hand_beat import BeatEngine
 from funestra.tcode import HANDOFF_MS
 
-FRAMES = 1000
-
 
 def _under(*, playing: bool = True, position: int = 5000, wired: bool = True):
     hand = RobotHandState(playing=playing, bpm=120.0)
@@ -34,22 +32,22 @@ class TestThePointOfTheLoopOnScreen:
     def test_it_is_where_the_device_is_on_its_way_up(self):
         under, _controls, _sender = _under(position=5000)
 
-        assert under.phase(FRAMES, 5.0, with_no_device=0.9) == pytest.approx(0.25, abs=0.001)
+        assert under.phase(5.0, with_no_device=0.9) == pytest.approx(0.25, abs=0.001)
 
     def test_a_turn_at_the_top_puts_the_other_half_of_the_loop_on_the_way_down(self):
         under, _controls, sender = _under(position=5000)
-        under.phase(FRAMES, 5.0, with_no_device=0.0)
+        under.phase(5.0, with_no_device=0.0)
         sender._position = 9999
-        under.phase(FRAMES, 5.1, with_no_device=0.0)
-        sender._position = 5000
+        under.phase(5.1, with_no_device=0.0)
+        sender._position, sender.turns_at = 5000, 0.0
 
-        assert under.phase(FRAMES, 5.2, with_no_device=0.0) == pytest.approx(0.75, abs=0.001)
+        assert under.phase(5.2, with_no_device=0.0) == pytest.approx(0.75, abs=0.001)
         assert under.on_the_way_down
 
     def test_with_no_osr2_wired_it_is_the_point_the_beat_is_at(self):
         under, _controls, _sender = _under(wired=False)
 
-        assert under.phase(FRAMES, 5.0, with_no_device=0.9) == 0.9
+        assert under.phase(5.0, with_no_device=0.9) == 0.9
 
 
 class TestTheRoomHoldingTheDevice:
@@ -58,7 +56,7 @@ class TestTheRoomHoldingTheDevice:
 
     def _shown(self, under, now: float) -> float:
         under.follow_the_room_hold(now)
-        return _height_shown(under.phase(FRAMES, now, with_no_device=0.0))
+        return _height_shown(under.phase(now, with_no_device=0.0))
 
     def test_a_park_walks_the_frame_home_from_the_moment_it_is_asked_for(self):
         under, controls, _sender = _under(position=5000)
