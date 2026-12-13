@@ -7,27 +7,25 @@ from pathlib import Path
 from PIL import Image
 
 
-def first_frame_of(path: Path) -> Image.Image | None:
+def _frame_of(path: Path, *, halfway: bool) -> Image.Image | None:
     import cv2  # noqa: PLC0415 (heavy; only a video needs it)
     capture = cv2.VideoCapture(str(path))
+    middle = int(capture.get(cv2.CAP_PROP_FRAME_COUNT) or 0) // 2
+    if halfway and middle > 0:
+        capture.set(cv2.CAP_PROP_POS_FRAMES, middle)
     read, frame = capture.read()
     capture.release()
     if not read:
         return None
     return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+
+
+def first_frame_of(path: Path) -> Image.Image | None:
+    return _frame_of(path, halfway=False)
 
 
 def middle_frame_of(path: Path) -> Image.Image | None:
-    import cv2  # noqa: PLC0415 (heavy; only a video needs it)
-    capture = cv2.VideoCapture(str(path))
-    frames = int(capture.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-    if frames > 1:
-        capture.set(cv2.CAP_PROP_POS_FRAMES, frames // 2)
-    read, frame = capture.read()
-    capture.release()
-    if not read:
-        return None
-    return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+    return _frame_of(path, halfway=True)
 
 
 def _thumbnail_name(video: Path, height: int, taken_by: str) -> str:
