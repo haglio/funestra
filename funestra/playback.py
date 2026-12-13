@@ -103,10 +103,6 @@ class Playback:
             return None
         return self._rides.funscript(self.showing, self.current_video)
 
-    @property
-    def funscripts_on(self) -> bool:
-        return self._funscripts_on
-
     def set_funscripts_on(self, on: bool) -> None:
         self._funscripts_on = on
 
@@ -142,8 +138,15 @@ class Playback:
 
     @property
     def funscript_resting(self) -> bool:
+        return self._rest_of_the_funscript() is True
+
+    @property
+    def funscript_driving(self) -> bool:
+        return self._rest_of_the_funscript() is False
+
+    def _rest_of_the_funscript(self) -> bool | None:
         script = self.funscript_as_played
-        return script is not None and script.is_resting_at(int(self.position_ms))
+        return None if script is None else script.is_resting_at(int(self.position_ms))
 
     def set_tcode_enabled(self, enabled: bool) -> None:
         self._device.set_enabled(enabled)

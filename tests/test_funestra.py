@@ -435,6 +435,25 @@ def test_a_lock_taken_or_let_go_is_in_the_status_file_on_the_pass_it_changes(tmp
         "would leave the padlock a fifth of a second behind the press")
 
 
+def test_funscripts_turned_off_are_in_the_status_file_on_the_pass_the_press_arrives(tmp_path):
+    video, = _videos(tmp_path, "v0")
+    script = tmp_path / "v0.funscript"
+    script.write_text('{"actions": [{"at": 0, "pos": 0}, {"at": 500, "pos": 90}]}', encoding="utf-8")
+    channels = _channels(tmp_path, [f"{video}\t{script}"], commands="")
+    funestra = Funestra(FakeEngine(), FunestraSetup(
+        channels=channels, playlist=read_playlist(channels.playlist), clock=lambda: 100.0))
+    funestra.tick(viewport=WINDOW)
+    said = []
+    for verb in ("SET_FUNSCRIPTS_ON 1", "SET_FUNSCRIPTS_ON 0"):
+        append_command(tmp_path / "cmd.txt", verb)
+        funestra.tick(viewport=WINDOW)
+        said.append("funscript_driving=1" in _status(tmp_path))
+
+    assert said == [True, False], (
+        "an app hands the OSR2 to the Robot Hand from the status alone, so a press waiting out "
+        "the interval would leave the funscript driving after it")
+
+
 def test_a_list_written_under_the_window_is_taken_with_no_verb_sent(tmp_path):
     videos = _videos(tmp_path, "v0", "v1", "v2")
     funestra, _engine = _funestra(tmp_path, [str(videos[0])], commands="")

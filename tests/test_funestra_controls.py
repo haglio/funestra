@@ -377,9 +377,9 @@ class TestApplyCommand:
         controls = FunestraControls(playback, reload_playlist=_never_reloads)
 
         assert apply_command(f"{SET_FUNSCRIPTS_ON} 0", controls) is True
-        assert playback.funscripts_on is False
+        assert playback.funscript_as_played is None
         assert apply_command(f"{SET_FUNSCRIPTS_ON} 1", controls) is True
-        assert playback.funscripts_on is True
+        assert playback.funscript_as_played is not None
 
     def test_the_room_holds_its_script_under_the_max_intensity(self, tmp_path):
         tcode = FakeTCode()

@@ -683,7 +683,6 @@ class TestTheOsr2:
 
         assert playback.has_funscript is True
         assert playback.funscript_as_played is None
-        assert playback.funscripts_on is False
         assert tcode.updates == []
 
     def test_funscripts_come_back_on_when_told(self, tmp_path):
@@ -702,6 +701,28 @@ class TestTheOsr2:
         engine.position_ms = 1000
         assert playback.has_funscript is True
         assert playback.funscript_resting is playback.current_funscript.is_resting_at(1000)
+
+    def test_a_funscript_drives_where_it_has_action_and_not_where_it_rests(self, tmp_path):
+        script = _script(tmp_path / "v0.funscript", (0, 0), (1000, 90), (60_000, 0))
+        playback, engine = _make_playback(tmp_path, duration_ms=90_000.0, funscripts={0: script})
+
+        engine.position_ms = 500
+        in_the_action = playback.funscript_driving
+        engine.position_ms = 80_000
+
+        assert (in_the_action, playback.funscript_driving) == (True, False)
+        assert playback.funscript_resting is True
+
+    def test_no_funscript_drives_a_video_without_one_or_with_funscripts_off(self, tmp_path):
+        unscripted, _engine = _make_playback(tmp_path)
+        scripted, engine, _tcode = _driving(tmp_path)
+        engine.position_ms = 500
+        with_funscripts_on = scripted.funscript_driving
+
+        scripted.set_funscripts_on(False)
+
+        assert (unscripted.funscript_driving, with_funscripts_on, scripted.funscript_driving) == (
+            False, True, False)
 
     def test_closing_closes_its_line_to_the_device(self, tmp_path):
         playback, _engine, tcode = _driving(tmp_path)
