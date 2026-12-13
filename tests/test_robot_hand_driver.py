@@ -4,6 +4,7 @@ import inspect
 import random
 
 from import_checks import assert_imports_without
+from osr2_fakes import FakeOsr2
 
 from funestra.funscript import HANDOFF_RAMP_MS
 from funestra.learned_model import LearnedModel, Phrase, classify
@@ -16,6 +17,7 @@ from funestra.robot_hand import (
     RobotHandState,
     WaveformShape,
     bpm_for_speed,
+    travel_cap,
 )
 from funestra.robot_hand_driver import DeviceHandoff, RobotHandTCodeDriver
 from funestra.tcode import HANDOFF_MS
@@ -483,3 +485,31 @@ class TestSendingOnAClockOfItsOwn:
         sender.send(1.0, output=False)
 
         assert sink.sent == []
+
+
+class TestGettingToTheHandWithinTheMaxIntensity:
+    def _taking_over_from_the_top(self, hand, *, seconds):
+        osr2 = FakeOsr2(standing_at=100)
+        driver = RobotHandTCodeDriver(osr2, robot_hand=hand)
+        driver.take_over()
+        for k in range(round(seconds * 30)):
+            now = 10 + k / 30
+            driver.follow(k / 30 * hand.bpm / 60 % 1.0, now)
+            driver.send(osr2.at(now)._clock)
+        return osr2, driver
+
+    def test_taking_the_osr2_from_the_far_end_never_moves_it_faster_than_the_max_intensity(self):
+        hand = RobotHandState(playing=True, speed=20, amplitude=20, center=10, max_intensity=20)
+
+        osr2, driver = self._taking_over_from_the_top(hand, seconds=6)
+
+        assert 0 < osr2.fastest <= travel_cap(20) * 1.02
+        assert abs(osr2.height - driver.current_position() / 100) < 2
+
+    def test_once_it_is_there_the_motions_own_fastest_stretch_is_left_alone(self):
+        hand = RobotHandState(playing=True, speed=60, amplitude=100, center=50,
+                              shape=WaveformShape.ROUNDED_SQUARE, max_intensity=37)
+
+        osr2, _driver = self._taking_over_from_the_top(hand, seconds=8)
+
+        assert osr2.fastest > travel_cap(37) * 1.5

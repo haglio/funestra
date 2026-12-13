@@ -45,8 +45,12 @@ def format_tcode_command(axis: str, position: int, interval_ms: int) -> str:
 
 class TCodeSink(Protocol):
     def want(self, wanted: bool) -> None: ...
-    def send(self, command: str) -> None: ...
+    def send(self, command: str) -> bool | None: ...
     def close(self) -> None: ...
+
+
+def send_move(sink: TCodeSink, position: int, interval_ms: int) -> bool | None:
+    return sink.send(format_tcode_command("L0", position, interval_ms))
 
 
 class SendsNowhere:

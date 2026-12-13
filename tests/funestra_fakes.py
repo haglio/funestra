@@ -45,8 +45,9 @@ class FakeTCode:
         self.updates.append((position_ms, fs, speed))
         self.max_intensities.append(max_intensity)
 
-    def park(self) -> None:
+    def park(self, *, max_intensity: int = FULL_INTENSITY) -> None:
         self.parks += 1
+        self.max_intensities.append(max_intensity)
 
     def reset(self) -> None:
         self.resets += 1
