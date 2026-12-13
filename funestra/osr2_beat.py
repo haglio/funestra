@@ -11,8 +11,9 @@ from dataclasses import asdict, dataclass
 
 from app_support.ports import GENAU_UDP
 
+from .device_walk import Walk
 from .flick_flip import HALF_A_LOOP
-from .flick_renderer import display_index_for_phase, phase_showing
+from .flick_renderer import phase_showing
 
 BEAT_TOLD_AGAIN_WITHIN_S = 1.0
 SHOWING_TOLD_AGAIN_EVERY_S = 1.0
@@ -22,41 +23,41 @@ ORIGENERATOR_HEARS_THE_BEAT = 50559
 
 
 @dataclass(frozen=True)
+class DeviceMoving:
+    height: float
+    toward: float
+    over_s: float
+
+    def height_after(self, seconds: float) -> float:
+        if not self.over_s:
+            return self.toward
+        return Walk(self.height, 0.0, self.over_s).height_at(seconds, self.toward)
+
+
+@dataclass(frozen=True)
 class Osr2Beat:
     by: str
     phase: float
     at: float
     loop_seconds: float
+    moving: DeviceMoving | None = None
 
     def phase_at(self, now: float) -> float:
         if not self.loop_seconds:
             return self.phase
         return (self.phase + (now - self.at) / self.loop_seconds) % 1.0
 
+    def height_at(self, now: float) -> float | None:
+        return None if self.moving is None else self.moving.height_after(now - self.at)
+
 
 @dataclass(frozen=True)
 class FlickShowing:
     flick: str
+    frame: int
     frame_count: int
     frames_per_second: float
     flipped: bool
-
-
-@dataclass(frozen=True)
-class FlickMoment:
-    position_ms: int
-    speed: float
-
-
-def moment_the_beat_shows(beat: Osr2Beat, now: float, *, frame_count: int,
-                          frames_per_second: float, flipped: bool) -> FlickMoment:
-    phase = beat.phase_at(now)
-    if flipped:
-        phase = (phase + HALF_A_LOOP) % 1.0
-    index = display_index_for_phase(phase, frame_count)
-    speed = (frame_count / (frames_per_second * beat.loop_seconds)
-             if beat.loop_seconds else 0.0)
-    return FlickMoment(position_ms=round(index * 1000 / frames_per_second), speed=speed)
 
 
 def the_phase_showing(position_ms: int, *, frame_count: int, frames_per_second: float,
@@ -120,8 +121,9 @@ class BeatsHeard:
             elif told.keys() == {"by", _STOPPED}:
                 self.stopped(told["by"])
             else:
-                self.told(Osr2Beat(**told))
-        except (ValueError, TypeError, AttributeError):
+                moving = told.pop("moving")
+                self.told(Osr2Beat(**told, moving=moving and DeviceMoving(**moving)))
+        except (ValueError, TypeError, AttributeError, KeyError):
             return
 
     def showing(self, now: float) -> FlickShowing | None:
@@ -154,13 +156,14 @@ class BeatEnd:
     def fileno(self) -> int:
         return self._socket.fileno()
 
-    def tell(self, phase: float, *, loop_seconds: float) -> None:
+    def tell(self, phase: float, *, loop_seconds: float,
+             moving: DeviceMoving | None = None) -> None:
         now = self._clock()
         told = self._told
-        if (told is None or told.loop_seconds != loop_seconds
+        if (told is None or (told.loop_seconds, told.moving) != (loop_seconds, moving)
                 or now - told.at >= BEAT_TOLD_AGAIN_WITHIN_S / 2
                 or _apart(told.phase_at(now), phase) > _OFF_BY_MORE_THAN):
-            self._told = Osr2Beat(self._own, phase, now, loop_seconds)
+            self._told = Osr2Beat(self._own, phase, now, loop_seconds, moving)
             self._say(asdict(self._told))
 
     def stop(self) -> None:
@@ -202,9 +205,6 @@ class BeatEnd:
                 break
             if self._hears:
                 self._heard.said(said)
-
-    def the_beat_driving(self, *, now: float) -> Osr2Beat | None:
-        return self._told or self.heard(now=now)
 
     def close(self) -> None:
         self._socket.close()

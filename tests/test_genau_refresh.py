@@ -23,7 +23,7 @@ from funestra.genau_refresh import SEND_THREAD, GenauRefreshController
 from funestra.genau_status import GENAU_STATUS_FILENAME
 from funestra.learned_model import LearnedModel, Phrase, classify
 from funestra.learned_motion import LearnedMotionState
-from funestra.osr2_beat import Osr2Beat, moment_the_beat_shows
+from funestra.osr2_beat import DeviceMoving, Osr2Beat
 from funestra.robot_hand import RobotHandState, position_fraction
 from funestra.robot_hand_beat import BeatEngine, BeatTuning
 from funestra.robot_hand_driver import RobotHandTCodeDriver
@@ -490,16 +490,6 @@ def _play_without_the_osr2(*, seconds: float, frames: int = 8, frames_per_second
     return built
 
 
-def test_playing_without_the_osr2_genau_tells_the_beat_of_its_stroke_playing_at_its_own_speed(
-        tmp_path):
-    built = _play_without_the_osr2(seconds=1.6, frames=60, frames_per_second=30.0)
-
-    moment = moment_the_beat_shows(built["beat"].last_told, 6.6, frame_count=60,
-                                   frames_per_second=30.0, flipped=False)
-    assert moment.position_ms == pytest.approx(1600, abs=1000 / 30)
-    assert moment.speed == pytest.approx(1.0)
-
-
 def _frames_in_turn(display_calls: list[int]) -> list[int]:
     return [index for at, index in enumerate(display_calls)
             if at == 0 or display_calls[at - 1] != index]
@@ -569,6 +559,20 @@ def test_a_flick_the_beat_drives_goes_on_from_the_frame_the_host_let_go_at(flipp
     assert built["renderer"].display_calls == [4]
 
 
+def test_a_flick_let_go_of_on_the_device_s_way_down_goes_on_down():
+    rates = FlickFrameRates(read=lambda _flick: 4.0)
+    rates.read_ahead(Path("demo.mp4"))
+    built = _build_controller(
+        told=Osr2Beat("origenerator", phase=0.1, at=1000.0, loop_seconds=2.0,
+                      moving=DeviceMoving(0.35, 0.35, 0.0)),
+        entry={"frames": [object() for _ in range(8)]}, frame_rates=rates,
+        commands=[scrub_to(1_500, "demo.mp4"), SCRUB_DONE])
+
+    built["controller"].refresh()
+
+    assert built["renderer"].display_calls == [6]
+
+
 def test_under_other_controls_the_stroke_goes_on_at_the_pace_of_their_beat():
     dc = RobotHandState(playing=False, bpm=60.0)
     entry = {"frames": [object() for _ in range(8)]}
@@ -599,6 +603,48 @@ def test_under_other_controls_the_frame_follows_their_beat_straight():
     built["controller"].refresh()
 
     assert built["renderer"].display_calls == [2]
+
+
+def _told_heights(*heights: float) -> tuple[dict, list[float]]:
+    wall = [1000.0]
+    beat = BeatInProcess("genau")
+    built = _build_controller(
+        entry={"frames": [object() for _ in range(8)]}, beat=beat,
+        robot_hand=RobotHandState(playing=False), wall_clock=lambda: wall[0])
+    for height in heights:
+        wall[0] += 0.025
+        beat.other_tells(Osr2Beat("origenerator", phase=0.1, at=wall[0], loop_seconds=2.0,
+                                  moving=DeviceMoving(height, height, 0.0)))
+        built["controller"].refresh()
+    return built, wall
+
+
+def test_under_other_controls_the_frame_is_where_they_have_the_device():
+    built, _wall = _told_heights(0.0, 0.5, 0.95, 0.5)
+
+    assert built["renderer"].display_calls == [0, 2, 3, 6]
+
+
+def test_between_two_tellings_the_frame_goes_on_toward_where_the_device_was_sent():
+    built = _build_controller(
+        told=Osr2Beat("origenerator", phase=0.1, at=1000.0, loop_seconds=2.0,
+                      moving=DeviceMoving(0.2, 0.7, 0.04)),
+        entry={"frames": [object() for _ in range(8)]},
+        robot_hand=RobotHandState(playing=False), wall_clock=lambda: 1000.03)
+
+    built["controller"].refresh()
+
+    assert built["renderer"].display_calls == [2]
+
+
+def test_once_other_controls_let_go_of_the_device_the_stroke_goes_on_from_the_frame_it_had_up():
+    built, wall = _told_heights(0.5, 0.95, 0.5)
+    built["renderer"].current_frame_index = None
+    wall[0] += 10.0
+
+    built["controller"].refresh()
+
+    assert built["renderer"].display_calls[-2:] == [6, 6]
 
 
 def test_once_other_controls_stop_telling_their_beat_genau_s_own_controls_drive_again():
@@ -639,6 +685,16 @@ def test_the_flick_is_heard_only_while_it_has_the_main_screen(hud_on, heard):
     built["controller"].refresh()
 
     assert built["notifier"].visible_updates[-1] is heard
+
+
+def test_the_frame_genau_has_up_is_sent_as_shown():
+    beat = BeatInProcess("genau")
+    built = _build_controller(entry={"frames": [object() for _ in range(8)]},
+                              told=_OTHER_CONTROLS, beat=beat)
+
+    built["controller"].refresh()
+
+    assert beat.last_shown.frame == built["renderer"].current_frame_index == 2
 
 
 @pytest.mark.parametrize(("hud_on", "told"), [(True, False), (False, True)])
@@ -1441,18 +1497,6 @@ def test_the_status_says_when_the_flick_named_could_not_be_read_so_a_reader_stop
     assert "unreadable=1\n" in status.read_text(encoding="utf-8")
 
 
-def test_genau_tells_the_beat_of_its_own_osr2_controls_while_they_drive(tmp_path):
-    beat = BeatInProcess("genau")
-    built = _build_controller(entry={"frames": [object() for _ in range(8)]},
-                              robot_hand=RobotHandState(playing=True, bpm=120.0),
-                              beat=beat)
-
-    built["controller"].refresh()
-
-    told = beat.last_told
-    assert (told.by, told.phase, told.loop_seconds) == ("genau", built["engine"].phase, 2.0)
-
-
 def test_genau_shows_the_stroke_where_the_beat_other_osr2_controls_tell_has_got_to(tmp_path):
     beat = BeatInProcess("genau")
     beat.other_tells(Osr2Beat(by="origenerator", phase=0.5, at=999.75, loop_seconds=1.0))
@@ -1462,18 +1506,16 @@ def test_genau_shows_the_stroke_where_the_beat_other_osr2_controls_tell_has_got_
     built["controller"].refresh()
 
     assert built["engine"].phase == 0.75
-    assert beat.told == []
 
 
-def test_genau_closing_stops_telling_its_beat_and_lets_go_of_its_port():
+def test_genau_closing_lets_go_of_its_port():
     beat = BeatInProcess("genau")
     built = _build_controller(entry={"frames": [object() for _ in range(8)]},
-                              robot_hand=RobotHandState(playing=True, bpm=120.0), beat=beat)
-    built["controller"].refresh()
+                              beat=beat)
 
     built["controller"].close()
 
-    assert (beat.last_told, beat.closed) == (None, True)
+    assert beat.closed
 
 
 def test_genau_sends_the_stroke_it_shows_to_the_apps_that_follow_it():

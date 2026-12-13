@@ -99,6 +99,14 @@ def _largest_size_that_fits(width: int, height: int, frames: int) -> tuple[int, 
     return max(2, int(width * shrink) // 2 * 2), max(2, int(height * shrink) // 2 * 2)
 
 
+def _no_larger_than(longest_side: int, size: tuple[int, int]) -> tuple[int, int] | None:
+    shrink = longest_side / max(size)
+    if shrink >= 1:
+        return None
+    width, height = (max(2, round(side * shrink / 2) * 2) for side in size)
+    return width, height
+
+
 def _decode_command(path: Path, shown_part: ShownPart | None, size: tuple[int, int] | None) -> list[str]:
     filters = [*([shown_part.as_ffmpeg_crop] if shown_part is not None else []),
                *([f"scale={size[0]}:{size[1]}"] if size is not None else [])]
@@ -114,7 +122,13 @@ def _end(proc, frames_stream) -> None:
     proc.wait()
 
 
-def load_flick_frames(path: Path, shown_part: ShownPart | None = None) -> list[np.ndarray]:
+def load_flick_frames(path: Path, shown_part: ShownPart | None = None, *,
+                      longest_side: int | None = None) -> list[np.ndarray]:
+    if longest_side is not None:
+        whole = _frame_size(path, shown_part)
+        drawn = _no_larger_than(longest_side, whole)
+        proc, frames_stream = _start_ffmpeg(_decode_command(path, shown_part, drawn))
+        return _decoded(path, proc, frames_stream, drawn or whole)
     proc, frames_stream = _start_ffmpeg(_decode_command(path, shown_part, None))
     try:
         width, height = _frame_size(path, shown_part)
