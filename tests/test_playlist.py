@@ -159,6 +159,32 @@ class TestWritePlaylist:
             write_playlist(playlist, [PlaylistItem(Path("C:/vids/after.mp4"))])
 
 
+class TestTheLoopAListIs:
+    @pytest.mark.parametrize("loop", ["", "seed", "action"])
+    def test_rides_in_the_same_file_as_its_items(self, tmp_path, loop):
+        playlist = tmp_path / "portrait_playlist.tsv"
+        items = [PlaylistItem(Path("C:/vids/a.mp4"))]
+
+        write_playlist(playlist, items, loop=loop)
+
+        assert read_playlist(playlist) == items
+        assert read_playlist(playlist).loop == loop
+
+    def test_is_unsaid_by_a_list_whose_writer_names_none(self, tmp_path):
+        playlist = tmp_path / "portrait_playlist.tsv"
+
+        write_playlist(playlist, [PlaylistItem(Path("C:/vids/a.mp4"))])
+
+        assert read_playlist(playlist).loop is None
+
+    def test_is_a_line_every_earlier_reader_passes_over(self, tmp_path):
+        playlist = tmp_path / "portrait_playlist.tsv"
+
+        write_playlist(playlist, [PlaylistItem(Path("C:/vids/a.mp4"))], loop="seed")
+
+        assert playlist.read_text(encoding="utf-8").splitlines()[0] == "#loop=seed"
+
+
 @contextmanager
 def _held_open_for(path: Path, seconds: float):
     reader = path.open(encoding="utf-8")

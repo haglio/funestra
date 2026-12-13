@@ -35,6 +35,7 @@ from .satellite_hud import (
     button_under,
     hit_test_targets,
     parse_hud,
+    showing_the_loop,
 )
 from .satellite_hud_clicks import HudClicks, button_tooltip
 from .satellite_hud_paint import DrawnWith, HudRenderer, Thumbnails, fitted_thumbnails
@@ -90,7 +91,8 @@ class _Hover(NamedTuple):
 _ON_NO_CONTROL = _Hover("", "", None, None)
 
 _REDRAWN_FOR = ("what it shows", "the item on screen", "the speed", "the window's size",
-                "the host's controls", "the lock's light", "the check mark", "the scrubber row",
+                "the loop of the list it plays", "the host's controls", "the lock's light",
+                "the check mark", "the scrubber row",
                 "a draw owed")
 
 
@@ -225,6 +227,7 @@ class HudOverlay:
         self._copied_at: float | None = None
         self._video = ""
         self._playing: PlayingFacts | None = None
+        self._loop: str | None = None
         self._flash = ""
         self._playback_speed: float | None = None
         self._scrubber_row: RowHud | None = None
@@ -264,19 +267,21 @@ class HudOverlay:
     def tick(self, *, video: str = "", playback_speed: float | None = None,
              viewport: tuple[int, int] | None = None,
              scrubber_row: ScrubberRowDraw | None = None, flash: str = "",
-             playing: PlayingFacts | None = None) -> None:
+             playing: PlayingFacts | None = None, loop: str | None = None) -> None:
         self._take_up_the_hud_mpv_took()
         row, heatmap = (None, None) if scrubber_row is None else scrubber_row
         the_row_moved = row != self._scrubber_row or heatmap is not self._heatmap
         what_changed = {
             "the item on screen": (playing != self._playing or video != self._video
                                    or flash != self._flash),
+            "the loop of the list it plays": loop != self._loop,
             "the speed": playback_speed != self._playback_speed,
             "the window's size": viewport != self._viewport,
             "the scrubber row": the_row_moved and not self.minimized,
         }
         self._video = video
         self._playing = playing
+        self._loop = loop
         self._playback_speed = playback_speed
         self._viewport = viewport
         self._flash = flash
@@ -291,12 +296,13 @@ class HudOverlay:
             model, changed = self._thumbnails_came_for, True
             self._thumbnails_came_for = None
         if changed:
-            if model is not None:
-                self._clicks.active_loop = model.active_loop
-                self._clicks.active_filter = model.filter_query
             self._waiting_for_its_thumbnails = None
             self._model = model
         what_changed["what it shows"] = changed
+        if self._model is not None and (changed or what_changed["the loop of the list it plays"]):
+            shown = showing_the_loop(self._model, self._loop)
+            self._clicks.active_loop = shown.active_loop
+            self._clicks.active_filter = shown.filter_query
         self._lap("reading what the HUD shows")
         what_changed["the lock's light"] = (self._lock_light is not None
                                      and self._host_caught_up_with_the_lock())
@@ -514,7 +520,8 @@ class HudOverlay:
         if not self._shown:
             why = "a first draw"
         corner = self._model.hud_corner if self._over_the_video else HudCorner.UPPER_LEFT
-        model = replace(self._model, playback_speed=self._playback_speed, hud_corner=corner)
+        model = replace(showing_the_loop(self._model, self._loop),
+                        playback_speed=self._playback_speed, hud_corner=corner)
         if self._playing is not None and model.facts is not None:
             model = replace(model, facts=replace(model.facts, **self._playing._asdict()))
         if self._lock_light is not None and model.facts is not None:

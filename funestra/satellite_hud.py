@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from types import MappingProxyType
 from typing import TYPE_CHECKING, NamedTuple, Protocol
@@ -33,11 +33,22 @@ from .hud_button import (
     rows_raw,
 )
 from .hud_controls import PLAYBACK_SPEED, playback_speed_buttons
-from .hud_kinds import ADVANCE_INTERVAL, HudFacts, HudKind, facts_from_raw, facts_raw, hud_rows
+from .hud_kinds import (
+    ADVANCE_INTERVAL,
+    HudFacts,
+    HudKind,
+    Shows,
+    facts_from_raw,
+    facts_raw,
+    hud_rows,
+    shows_on,
+    slideshow_title,
+)
 from .hud_place import WORN, HudPlace
 from .hud_placement import HudCorner, HudEdge
 from .hud_sections import blocks_height, stack
 from .hud_title import SEPARATOR
+from .loop_cycle import SEED
 from .main_hud import max_intensity_from_raw
 from .modes import read_mode
 from .osr2_visualizer import DriveHud, DriveTrack
@@ -234,6 +245,17 @@ def next_up_alone_rect(funestra: str, *, x: int, nav_map_top: int) -> Rect:
 
 def next_up_waits_for(*, locked: bool, loop: str = "") -> bool:
     return locked or bool(loop)
+
+
+def showing_the_loop(model: HudModel, loop: str | None) -> HudModel:
+    facts = model.facts
+    if loop is None or facts is None or shows_on(model.kind, facts) is not Shows.SLIDES:
+        return model
+    return replace(
+        model, active_loop=loop,
+        title=slideshow_title(facts, loop=loop, action_filter=model.filter_query),
+        filter_query=model.filter_query or (model.current_action if loop == SEED else ""),
+        next_up_waits=next_up_waits_for(locked=facts.locked, loop=loop))
 
 
 NEXT_UP_PAD = GAP_SMALL

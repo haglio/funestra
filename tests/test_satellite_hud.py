@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 
+import pytest
 from satellite_rows import bar, funestra_rows
 from shared_ui.icon_geometry import tooltip_for
 from shared_ui.lettering import line_height
@@ -14,7 +15,7 @@ from funestra import satellite_hud
 from funestra.hud import load_font
 from funestra.hud_button import Button, rows_from_raw
 from funestra.hud_icons import MINIMIZE_ICON, shared_icon
-from funestra.hud_kinds import HudFacts, HudKind, hud_rows
+from funestra.hud_kinds import HudFacts, HudKind, hud_rows, slideshow_title
 from funestra.hud_placement import HudCorner, HudEdge
 from funestra.main_hud import OSR2_PARKED
 from funestra.modes import LengthMode, MainMode, Osr2State
@@ -54,6 +55,7 @@ from funestra.satellite_hud import (
     parse_hud,
     place_rects,
     place_size,
+    showing_the_loop,
     thumbnail_rect,
 )
 from funestra.satellite_hud_clicks import DOUBLE_CLICK_S, HudClicks, button_tooltip
@@ -650,6 +652,52 @@ def test_a_funestra_less_command_is_posted_verbatim():
     targets = _targets(buttons=button_row_rects(0, 0, mode_pair, [60, 90, CTRL_BTN]))
 
     assert HudClicks("portrait").press(targets, 65, 5, now=0.0) == "origenerator_activate"
+
+
+def _a_slideshows_hud(**said) -> HudModel:
+    facts = said.pop("facts", HudFacts(funestra="portrait", latest=True, favorites=True))
+    return HudModel(funestra="portrait", kind=said.pop("kind", HudKind.SATELLITE), facts=facts,
+                    title=slideshow_title(facts), current_action="alpha", **said)
+
+
+class TestTheLoopOfTheListBeingPlayed:
+    @pytest.mark.parametrize(("loop", "title"), [
+        ("seed", "Looping seeds · Latest · Favorites"),
+        ("action", "Looping actions · Latest · Favorites"),
+        ("", "Unlocked · Latest · Favorites")])
+    def test_lights_its_button_and_names_itself_in_the_title(self, loop, title):
+        shown = showing_the_loop(_a_slideshows_hud(), loop)
+
+        assert (shown.active_loop, shown.title) == (loop, title)
+
+    def test_holds_the_next_item_back(self):
+        assert showing_the_loop(_a_slideshows_hud(), "action").next_up_waits
+        assert not showing_the_loop(_a_slideshows_hud(), "").next_up_waits
+
+    def test_on_seeds_lights_the_filter_of_the_act_they_share(self):
+        assert showing_the_loop(_a_slideshows_hud(), "seed").filter_query == "alpha"
+        assert showing_the_loop(_a_slideshows_hud(), "action").filter_query == ""
+
+    def test_keeps_the_filter_he_set_lit_and_in_the_title(self):
+        shown = showing_the_loop(_a_slideshows_hud(filter_query="gamma"), "seed")
+
+        assert (shown.filter_query, shown.title) == (
+            "gamma", "Looping seeds · Latest · Favorites · gamma")
+
+    def test_stands_over_a_loop_the_hud_names_itself(self):
+        assert showing_the_loop(_a_slideshows_hud(active_loop="action"), "").active_loop == ""
+
+    def test_unsaid_by_the_list_leaves_the_hud_as_it_was_published(self):
+        hud = _a_slideshows_hud(active_loop="seed")
+
+        assert showing_the_loop(hud, None) == hud
+
+    def test_is_not_shown_while_genau_plays_in_the_slideshows_place(self):
+        hud = _a_slideshows_hud(
+            kind=HudKind.SLIDESHOW,
+            facts=HudFacts(funestra="portrait", main_mode=MainMode.GENAU, hosted=False))
+
+        assert showing_the_loop(hud, "seed") == hud
 
 
 class TestThePublishedHudIsWrittenWhereItIsRead:

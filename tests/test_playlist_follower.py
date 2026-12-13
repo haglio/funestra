@@ -6,7 +6,7 @@ from pathlib import Path
 from funestra_fakes import stamped_long_ago
 
 from funestra import playlist_follower
-from funestra.playlist import PlaylistItem, write_playlist
+from funestra.playlist import Playlist, PlaylistItem, write_playlist
 from funestra.playlist_follower import PlaylistFollower
 
 
@@ -35,6 +35,18 @@ class TestAListWrittenUnderTheWindow:
         _follow(follower)
 
         assert _names(taken) == [["a show.png"]]
+
+    def test_is_taken_when_only_the_loop_it_is_changed(self, tmp_path):
+        playlist = tmp_path / "landscape.tsv"
+        items = [PlaylistItem(tmp_path / "a show.png")]
+        write_playlist(playlist, items, loop="seed")
+        taken: list[Playlist] = []
+        follower = PlaylistFollower(playlist, take=taken.append)
+
+        write_playlist(playlist, items, loop="")
+        _follow(follower)
+
+        assert [items.loop for items in taken] == [""]
 
     def test_is_taken_once_however_many_frames_follow_since_taking_it_again_restarts_the_show(self, tmp_path):
         playlist = tmp_path / "landscape.tsv"

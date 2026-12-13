@@ -7,17 +7,17 @@ from typing import NamedTuple
 
 from app_support.written_file import WrittenFile
 
-from .playlist import PlaylistItem, parse_playlist, playlist_text
+from .playlist import Playlist, parse_playlist, playlist_text
 
 
 class HeardList(NamedTuple):
     read_again_since: int
-    items: list[PlaylistItem]
+    items: Playlist
 
 
 class PlaylistFollower:
     def __init__(self, playlist_file: Path, *,
-                 take: Callable[[list[PlaylistItem]], None]) -> None:
+                 take: Callable[[Playlist], None]) -> None:
         self._file = WrittenFile(playlist_file)
         self._take = take
         self._file.may_have_been_written()
@@ -43,7 +43,7 @@ class PlaylistFollower:
         if items is not None:
             self._take(items)
 
-    def _newer(self, *, again: bool) -> list[PlaylistItem] | None:
+    def _newer(self, *, again: bool) -> Playlist | None:
         if not self._file.may_have_been_written() and not again:
             return None
         if not self._file.holds_something:
@@ -54,7 +54,7 @@ class PlaylistFollower:
             return None
         self._file.was_read()
         self._last_text = text
-        if items == self._last_taken and not again:
+        if items.is_the_same_list_as(self._last_taken) and not again:
             return None
         self._last_taken = items
         return items

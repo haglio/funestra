@@ -558,7 +558,8 @@ class Funestra:
         self._flash = self._name_flash.showing(video)
         self._frame_record.lap("laying out the scrubber row")
         self._hud.tick(video=video, playback_speed=playback_speed, viewport=viewport,
-                       scrubber_row=scrubber_row, flash=self._flash, playing=PlayingFacts(
+                       scrubber_row=scrubber_row, flash=self._flash, loop=self.playback.loop,
+                       playing=PlayingFacts(
                            has_funscript=self.playback.has_funscript,
                            longer_than_a_step=longer_than_a_step(self.playback.duration_ms),
                            image=self.playback.showing_image))
