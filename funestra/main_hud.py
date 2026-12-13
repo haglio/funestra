@@ -19,7 +19,7 @@ from .hud_button import (
     rows_from_raw,
     rows_raw,
 )
-from .hud_icons import BROKER_ICON, TOGGLE_SWITCH, shared_icon
+from .hud_icons import BROKER_ICON, FUNSCRIPTS_ICON, TOGGLE_SWITCH, shared_icon
 from .hud_place import WORN, HudPlace
 from .hud_placement import HudCorner, HudEdge
 from .modes import LengthMode, MainMode, Osr2State, read_mode
@@ -101,7 +101,7 @@ def aim_row(*, learned: bool, shape: str, control: str, off: bool,
     waveform = not (learned or off)
     return (
         *_osr2_switch(control),
-        Button(FUNSCRIPTS_ON_OFF, "FunScript", _FUNSCRIPTS_SAY[funscripts], width=FIT_THE_WORD,
+        Button(FUNSCRIPTS_ON_OFF, FUNSCRIPTS_ICON, _FUNSCRIPTS_SAY[funscripts],
                lit=funscripts, green=True, group_break=True),
         Button(HUMAN_INSPIRED_ON, shared_icon("human"),
                "Human inspired: motion drawn from real hand-made scripts, not a waveform",

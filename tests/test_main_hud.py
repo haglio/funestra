@@ -9,6 +9,7 @@ from shared_ui.icon_geometry import icon_names
 from funestra.hud_button import FIT_THE_WORD, Button
 from funestra.hud_icons import (
     BROKER_ICON,
+    FUNSCRIPTS_ICON,
     MINIMIZE_ICON,
     TOGGLE_SWITCH,
     shared_icon,
@@ -111,8 +112,7 @@ class TestTheRowThatAimsTheDevice:
     def test_the_funscript_button_is_lit_green_while_funscripts_drive(self):
         button = _button(_aim_row(funscripts=True), FUNSCRIPTS_ON_OFF)
 
-        assert button.icon == "FunScript"
-        assert button.width == FIT_THE_WORD
+        assert button.icon == FUNSCRIPTS_ICON
         assert button.lit
         assert button.green
         assert button.tooltip.startswith("FunScripts on")

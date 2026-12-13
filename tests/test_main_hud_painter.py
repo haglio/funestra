@@ -31,6 +31,7 @@ from funestra.hud_placement import HudCorner
 from funestra.hud_title import PLAYBACK_SPEED_LABEL
 from funestra.main_hud import (
     BUTTON,
+    FUNSCRIPTS_ON_OFF,
     OSR2_DRIVING,
     OSR2_PARKED,
     OSR2_RETRACTED,
@@ -196,9 +197,11 @@ class TestPainter:
             assert (pixels == np.array((200, 80, 160), dtype=pixels.dtype)).all(axis=2).any()
 
     def test_a_control_that_stands_for_an_app_wears_that_apps_mark(self):
-        for action, grid in (("broker_panel", LETTERS["B"]),):
+        for action, grid in (("broker_panel", LETTERS["B"]), (FUNSCRIPTS_ON_OFF, LETTERS["F"])):
             pixels = self._button_pixels(action, MainHudModel(
-                main_mode=MainMode.KINO, osr2_rows=main_hud_rows(lights=RowLights(favorites=True)),
+                main_mode=MainMode.KINO, osr2=Osr2State.FUNSCRIPT,
+                osr2_rows=(aim_row(learned=False, shape="sine", control=OSR2_DRIVING, off=False,
+                                   funscripts=True),),
                 osr2_controls=osr2_controls(broker_running=True)))
             magenta = (pixels == np.array((200, 80, 160), dtype=pixels.dtype)).all(axis=2)
             ys, xs = np.nonzero(magenta)
@@ -946,18 +949,17 @@ class TestNothingDriving:
         assert label[2] > text_width(load_font(8), "OSR2 control")
 
     @pytest.mark.parametrize(("on", "lit_green"), [(True, True), (False, False)])
-    def test_the_funscript_button_fits_its_word_and_lights_green_only_while_funscripts_are_on(
+    def test_the_funscript_button_lights_green_only_while_funscripts_are_on(
             self, on, lit_green):
         painter = Osr2PartPainter()
         rgb = _rgb(painter.bgra(MainHud(main_hud_model=MainHudModel(
             main_mode=MainMode.KINO, osr2=Osr2State.FUNSCRIPT,
             osr2_rows=(aim_row(learned=False, shape="sine", control=OSR2_DRIVING, off=False,
                                funscripts=on),)))))
-        bx, by, bw, bh = next(rect for rect, button in painter.buttons if button.icon == "FunScript")
+        bx, by, bw, bh = next(rect for rect, button in painter.buttons if button.command == FUNSCRIPTS_ON_OFF)
         shades, counts = np.unique(rgb[by:by + bh, bx:bx + bw].reshape(-1, 3), axis=0,
                                    return_counts=True)
 
-        assert bw > text_width(load_font(8), "FunScript")
         assert (tuple(int(v) for v in shades[counts.argmax()]) == GREEN) is lit_green
 
     def test_it_moves_again_the_moment_something_is_driving(self):
