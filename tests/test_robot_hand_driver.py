@@ -4,7 +4,6 @@ import inspect
 import random
 
 from import_checks import assert_imports_without
-from osr2_fakes import FakeOsr2
 
 from funestra.funscript import HANDOFF_RAMP_MS
 from funestra.learned_model import LearnedModel, Phrase, classify
@@ -21,6 +20,7 @@ from funestra.robot_hand import (
 )
 from funestra.robot_hand_driver import DeviceHandoff, RobotHandTCodeDriver
 from funestra.tcode import HANDOFF_MS
+from funestra.testing import FakeOsr2
 
 
 class FakeTCodeSink:
