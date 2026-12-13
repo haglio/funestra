@@ -12,6 +12,7 @@ _AS_VOSK_HEARS_IT_AND_AS_HE_READS_IT = {
     "un mute": "unmute",
     "un pause": "unpause",
     "fun script": "funscript",
+    "fun scripts": "funscripts",
     "fun scripted": "funscripted",
     "omni pause": "omnipause",
     "omni play": "omniplay",
