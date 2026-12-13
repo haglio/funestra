@@ -94,17 +94,19 @@ def _frame_count(path: Path) -> int:
     return max(1, math.ceil((the_flick_waited_on.duration_seconds(path) or 0.0) * read_frames_per_second(path)))
 
 
+def _even_size(size: tuple[int, int], shrink: float) -> tuple[int, int]:
+    width, height = (max(2, int(side * shrink) // 2 * 2) for side in size)
+    return width, height
+
+
 def _largest_size_that_fits(width: int, height: int, frames: int) -> tuple[int, int]:
     shrink = math.sqrt(FLICK_BYTES / (frames * width * height * 3))
-    return max(2, int(width * shrink) // 2 * 2), max(2, int(height * shrink) // 2 * 2)
+    return _even_size((width, height), shrink)
 
 
 def _no_larger_than(longest_side: int, size: tuple[int, int]) -> tuple[int, int] | None:
     shrink = longest_side / max(size)
-    if shrink >= 1:
-        return None
-    width, height = (max(2, round(side * shrink / 2) * 2) for side in size)
-    return width, height
+    return None if shrink >= 1 else _even_size(size, shrink)
 
 
 def _decode_command(path: Path, shown_part: ShownPart | None, size: tuple[int, int] | None) -> list[str]:

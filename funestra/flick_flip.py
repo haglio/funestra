@@ -18,6 +18,10 @@ FLIPPED = "flipped"
 _FLIPS_READ_AHEAD_KEPT = 8
 
 
+def phase_flipped(phase: float, flipped: bool) -> float:
+    return (phase + HALF_A_LOOP) % 1.0 if flipped else phase
+
+
 def _is_flipped(record: dict) -> bool:
     return record.get(GENAU_SECTION, {}).get(FLIPPED) is True
 
@@ -78,7 +82,7 @@ class FlickFlip:
         self.on = self._recorded_as_flipped(flick) if read_ahead is None else read_ahead
 
     def applied_to(self, phase: float) -> float:
-        return (phase + HALF_A_LOOP) % 1.0 if self.on else phase
+        return phase_flipped(phase, self.on)
 
     def toggle(self) -> None:
         if self._flick is None:
