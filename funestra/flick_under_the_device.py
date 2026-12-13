@@ -42,10 +42,10 @@ class FlickUnderTheDevice:
         live = self._device.height
         if live is None:
             return with_no_device
-        return self.phase_at(self._height(live, now), turns_at=self._turns_at)
+        return self.phase_at(self._height(live, now), now, turns_at=self._turns_at)
 
-    def phase_at(self, height: float, *, turns_at: float) -> float:
-        return self._scrub.follow(height, turns_at=turns_at)
+    def phase_at(self, height: float, now: float, *, turns_at: float) -> float:
+        return self._scrub.follow(height, now, turns_at=turns_at)
 
     @property
     def _turns_at(self) -> float:

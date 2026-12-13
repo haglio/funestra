@@ -6,6 +6,7 @@ from itertools import pairwise
 import pytest
 
 from funestra.flag import Flag
+from funestra.flick_scrub import FASTEST_LOOPS_PER_S
 from funestra.flick_under_the_device import FlickUnderTheDevice
 from funestra.genau_controls import GenauControls
 from funestra.hands_device import HandsDevice
@@ -87,6 +88,16 @@ def test_human_inspired_motion_only_moves_the_flick_forward_and_never_skips():
 
     assert min(steps) >= 0.0
     assert max(steps) < 0.06
+
+
+def test_human_inspired_moves_too_quick_to_show_half_the_flick_are_caught_up_never_skipped():
+    played = _Played(_hand(amplitude=37, center=50, speed=100), human_inspired=True)
+    played.phases(2.0)
+
+    steps = _steps(played.phases(120.0))
+
+    assert min(steps) >= 0.0
+    assert max(steps) <= FASTEST_LOOPS_PER_S * TICK_S + 1e-9
 
 
 @pytest.mark.parametrize("amplitude", [100, 37])

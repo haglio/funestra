@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import random
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -589,9 +590,10 @@ def _told_travel(*travel: tuple[float, float]) -> tuple[dict, list[float]]:
     beat = BeatInProcess("genau")
     built = _build_controller(
         entry={"frames": [object() for _ in range(8)]}, beat=beat,
-        robot_hand=RobotHandState(playing=False), wall_clock=lambda: wall[0])
+        robot_hand=RobotHandState(playing=False), now_source=lambda: wall[0],
+        wall_clock=lambda: wall[0])
     for height, turns_at in travel:
-        wall[0] += 0.025
+        wall[0] += 0.25
         beat.other_tells(Osr2Beat("origenerator", phase=0.1, at=wall[0], loop_seconds=2.0,
                                   moving=DeviceMoving(height, height, 0.0, turns_at=turns_at)))
         built["controller"].refresh()
@@ -817,7 +819,8 @@ def test_turning_at_the_top_puts_the_other_half_of_the_flick_on_the_way_down():
     tcode = FakeTCodeSender()
     tcode._position = 5000
     entry = {"frames": [object() for _ in range(8)]}
-    built = _build_controller(entry=entry, robot_hand=dc, tcode_sender=tcode)
+    built = _build_controller(entry=entry, robot_hand=dc, tcode_sender=tcode,
+                              now_source=count(5.0, 0.25).__next__)
     controller = built["controller"]
 
     controller.refresh()
@@ -836,7 +839,8 @@ def test_a_motion_short_of_the_ends_still_plays_the_whole_flick():
     tcode = FakeTCodeSender()
     tcode._position = 3000
     entry = {"frames": [object() for _ in range(120)]}
-    built = _build_controller(entry=entry, robot_hand=dc, tcode_sender=tcode)
+    built = _build_controller(entry=entry, robot_hand=dc, tcode_sender=tcode,
+                              now_source=count(5.0, 0.25).__next__)
     controller = built["controller"]
 
     for position, turns_at in ((3000, 0.7), (5000, 0.7), (7000, 0.7), (5000, 0.3), (3000, 0.3)):

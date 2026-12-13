@@ -212,7 +212,7 @@ class GenauRefreshController:
             phase = self.under_the_device.phase(now, with_no_device=phase)
         elif told is not None:
             height, turns_at = told
-            phase = self.under_the_device.phase_at(height, turns_at=turns_at)
+            phase = self.under_the_device.phase_at(height, now, turns_at=turns_at)
             with self._the_motion_s_turn:
                 self.controls.engine.phase = phase
         self.flicks.show_the_frame_at(self.controls.flick_flip.applied_to(phase))
