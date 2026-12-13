@@ -26,11 +26,13 @@ from funestra.osr2_visualizer import (
     DRIVEN_BY_FUNSCRIPT,
     DRIVEN_BY_NEUTRAL,
     DRIVEN_BY_NOTHING,
+    DRIVEN_BY_PARKED,
     DRIVEN_BY_ROBOT_HAND,
     POSITION_MAX,
     DriveHud,
     DriveSection,
     TrackGrip,
+    bars_of,
     controls,
     label_pair_x,
     publish_drive,
@@ -40,7 +42,7 @@ from funestra.osr2_visualizer import (
     tracks,
     visualizer_targets,
 )
-from funestra.robot_hand import amplitude_ceiling, speed_ceiling
+from funestra.robot_hand import RobotHandState, WaveformShape, amplitude_ceiling, speed_ceiling
 
 PAD = 10
 WITHIN_A_ROW_SINCE_THE_TRACE_HAS_FEWER_ROWS_THAN_VALUES = 1
@@ -516,6 +518,24 @@ class TestWhoseMotion:
         for driven in (DRIVEN_BY_FUNSCRIPT, DRIVEN_BY_NOTHING, DRIVEN_BY_AUTO):
             assert all(c.dim for c in controls(0, 0, _hud(driven=driven)))
         assert not all(c.dim for c in controls(0, 0, _hud(driven=DRIVEN_BY_ROBOT_HAND)))
+
+
+class TestTheBarsOfARobotHand:
+    def test_the_readout_wears_the_hands_bars_and_which_of_its_controls_are_at_an_end(self):
+        hand = RobotHandState(speed=40, amplitude=60, intended_center=30,
+                              shape=WaveformShape.ROUNDED_SQUARE,
+                              max_intensity=80)
+
+        hud = bars_of(hand)
+
+        assert (hud.speed, hud.amplitude, hud.center, hud.shape, hud.max_intensity) == (
+            40, 60, 30, "rounded_square", 80)
+        assert (hud.ctr_at_min, hud.ctr_at_max, hud.amp_at_min, hud.spd_at_min) == (
+            True, False, False, False)
+        assert hud.driven == DRIVEN_BY_ROBOT_HAND
+
+    def test_a_hand_that_is_off_reads_as_parked(self):
+        assert bars_of(RobotHandState(off=True)).driven == DRIVEN_BY_PARKED
 
 
 class TestSwitchedOff:

@@ -11,7 +11,7 @@ from .osr2_visualizer import (
     TRACE_SAMPLES,
     DriveHud,
     DrivePublisher,
-    driven_by_the_robot_hand,
+    bars_of,
 )
 from .robot_hand import (
     MIN_BPM,
@@ -19,7 +19,6 @@ from .robot_hand import (
     TraceSpan,
     Waveform,
     WaveformShape,
-    control_limits,
     trace_window,
 )
 
@@ -94,29 +93,17 @@ class GenauVisualizer:
                 display_seconds, start_phase,
                 ds.bpm / 60.0 / self.beats_per_loop if ds.bpm > 0 else 1.0)
 
-        limits = control_limits(ds)
-        return DriveHud(
-            speed=ds.speed,
-            amplitude=ds.amplitude,
-            center=ds.center,
-            shape=ds.shape.value,
+        return replace(
+            bars_of(ds),
             position=position,
             advance_interval=(
                 self.flick_advance.interval if self.flick_advance else 0
             ),
-            spd_at_max=limits.spd_at_max,
-            spd_at_min=limits.spd_at_min,
-            amp_at_max=limits.amp_at_max,
-            amp_at_min=limits.amp_at_min,
-            ctr_at_max=limits.ctr_at_max,
-            ctr_at_min=limits.ctr_at_min,
             trace_seconds=display_seconds,
             let_go=let_go,
             waveform=tuple(waveform),
             slide=slide,
             edge=edge,
-            max_intensity=ds.max_intensity,
-            driven=driven_by_the_robot_hand(ds),
         )
 
     def _trace(self, display_seconds: float, start_phase: float,

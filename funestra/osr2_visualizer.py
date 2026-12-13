@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import NamedTuple
 
@@ -46,6 +46,7 @@ from .robot_hand import (
     POSITION_MAX,
     RobotHandState,
     amplitude_ceiling,
+    control_limits,
     speed_ceiling,
 )
 from .trace_grid import SLIDE_QUANTUM_MS
@@ -130,6 +131,13 @@ class DriveHud:
         marks = self.segments or ((0, self.driven),)
         ends = [start for start, _who in marks[1:]] + [len(self.waveform) - 1]
         return tuple((start, end, who) for (start, who), end in zip(marks, ends, strict=True))
+
+
+def bars_of(hand: RobotHandState) -> DriveHud:
+    return DriveHud(
+        speed=hand.speed, amplitude=hand.amplitude, center=hand.center, shape=hand.shape.value,
+        max_intensity=hand.max_intensity, driven=driven_by_the_robot_hand(hand),
+        **asdict(control_limits(hand)))
 
 
 def controls(x: int, y: int, hud: DriveHud) -> list[DriveControl]:
