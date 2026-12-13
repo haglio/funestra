@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from .flag import Flag
-from .robot_hand import POSITION_MAX, RobotHandState
+from .robot_hand import POSITION_MAX, RobotHandState, travel_of
 from .robot_hand_driver import DeviceHandoff
 
 
@@ -41,13 +41,16 @@ class HandsDevice:
         return self._sender.current_position() / POSITION_MAX
 
     @property
+    def turns_at(self) -> float:
+        return 0.0 if self._sender is None else self._sender.turns_at
+
+    @property
     def where_in_its_travel(self) -> float:
         hand = self._hand
         if self._sender is None or hand.amplitude <= 0:
             return 0.0
-        low = max(0.0, hand.center - hand.amplitude / 2)
-        span = min(100.0, hand.center + hand.amplitude / 2) - low
-        return (100.0 * self._where_it_is - low) / span if span > 0 else 0.0
+        low, high = travel_of(hand)
+        return (100.0 * self._where_it_is - low) / (high - low) if high > low else 0.0
 
     def stand_at(self, phase: float) -> None:
         if self._sender is not None:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import learned_model
 from .learned_model import LearnedModel
-from .robot_hand import MAX_TICK_SECONDS, RobotHandState, bpm_for_speed
+from .robot_hand import MAX_TICK_SECONDS, RobotHandState, bpm_for_speed, travel_of
 
 DEFAULT_MODEL = Path(__file__).with_name("learned_motion.json.gz")
 _AHEAD_S = 30.0
@@ -70,6 +70,10 @@ def position(state: LearnedMotionState, robot_hand: RobotHandState | None,
     return _into_the_envelope(_raw(state, at), robot_hand)
 
 
+def turns_at(state: LearnedMotionState, robot_hand: RobotHandState | None) -> float:
+    return _into_the_envelope(_raw_turn(state), robot_hand)
+
+
 def trace_window(state: LearnedMotionState, robot_hand: RobotHandState | None,
                  samples: int, span_s: float) -> tuple[list[float], float]:
     grid = span_s / max(1, samples - 1) * _pace(state, robot_hand)
@@ -100,9 +104,7 @@ def _pace(state: LearnedMotionState, robot_hand: RobotHandState | None) -> float
 def _into_the_envelope(raw: float, robot_hand: RobotHandState | None) -> float:
     if robot_hand is None:
         return raw
-    half = robot_hand.amplitude / 2
-    low = max(0.0, robot_hand.center - half)
-    high = min(100.0, robot_hand.center + half)
+    low, high = travel_of(robot_hand)
     return low + raw / 100.0 * (high - low)
 
 
@@ -118,6 +120,16 @@ def _raw(state: LearnedMotionState, at: float) -> float:
     t0, t1 = times[index], times[index + 1]
     p0, p1 = positions[index], positions[index + 1]
     return p0 + (p1 - p0) * (at - t0) / (t1 - t0)
+
+
+def _raw_turn(state: LearnedMotionState) -> float:
+    here = _raw(state, state.clock)
+    furthest = here
+    for position in state.positions[bisect.bisect_right(state.times, state.clock):]:
+        if (position - furthest) * (furthest - here) < 0:
+            break
+        furthest = position
+    return furthest
 
 
 def _begin(state: LearnedMotionState, start_fraction: float) -> None:

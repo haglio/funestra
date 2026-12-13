@@ -28,6 +28,7 @@ class DeviceMoving:
     height: float
     toward: float
     over_s: float
+    turns_at: float | None = None
 
     def height_after(self, seconds: float) -> float:
         if not self.over_s:
@@ -50,6 +51,11 @@ class Osr2Beat:
 
     def height_at(self, now: float) -> float | None:
         return None if self.moving is None else self.moving.height_after(now - self.at)
+
+    def travel_at(self, now: float) -> tuple[float, float] | None:
+        if self.moving is None or self.moving.turns_at is None:
+            return None
+        return self.moving.height_after(now - self.at), self.moving.turns_at
 
 
 @dataclass(frozen=True)

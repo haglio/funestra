@@ -137,7 +137,7 @@ class GenauRefreshController:
 
         self.under_the_device.follow_the_room_hold(now)
         if not self._over_a_video:
-            self._show_the_frame(beat, now, None if told is None else told.height_at(wall))
+            self._show_the_frame(beat, now, None if told is None else told.travel_at(wall))
             self.flicks.fetch_the_ones_nearby()
         self._publish_status(now)
 
@@ -187,7 +187,8 @@ class GenauRefreshController:
     def _the_flick_plays(self) -> bool:
         return self.controls.robot_hand.playing or self.controls.plays_without_the_osr2.on
 
-    def _show_the_frame(self, beat: Beat, now: float, told_height: float | None) -> None:
+    def _show_the_frame(self, beat: Beat, now: float,
+                        told: tuple[float, float] | None) -> None:
         frame_count = self.flicks.frame_count
         if not frame_count:
             return
@@ -208,9 +209,10 @@ class GenauRefreshController:
         if beat.robot_hand_active:
             if self.under_the_device.stands_still and self.flicks.has_a_frame_up:
                 return
-            phase = self.under_the_device.phase(frame_count, now, with_no_device=phase)
-        elif told_height is not None:
-            phase = self.under_the_device.phase_at(told_height, frame_count)
+            phase = self.under_the_device.phase(now, with_no_device=phase)
+        elif told is not None:
+            height, turns_at = told
+            phase = self.under_the_device.phase_at(height, turns_at=turns_at)
             with self._the_motion_s_turn:
                 self.controls.engine.phase = phase
         self.flicks.show_the_frame_at(self.controls.flick_flip.applied_to(phase))

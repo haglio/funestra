@@ -209,6 +209,17 @@ def cycle_shape(state: RobotHandState, step: int = 1) -> None:
     state.shape = shapes[(idx + step) % len(shapes)]
 
 
+_SHARE_SPENT_RISING = {
+    WaveformShape.SAWTOOTH: 1 - _SAWTOOTH_FAST_SHARE,
+    WaveformShape.REVERSE_SAWTOOTH: _SAWTOOTH_FAST_SHARE,
+}
+
+
+def travel_of(hand: RobotHandState) -> tuple[float, float]:
+    half = hand.amplitude / 2
+    return max(0.0, hand.center - half), min(100.0, hand.center + half)
+
+
 def _waveform_raw(phase: float, shape: WaveformShape) -> float:
     frac = phase % 1.0
     if shape is WaveformShape.TRIANGLE:
@@ -241,6 +252,9 @@ class Waveform(NamedTuple):
     def height_at(self, phase: float) -> float:
         return position_fraction(
             phase, shape=self.shape, amplitude=self.amplitude, center=self.center)
+
+    def is_rising_at(self, phase: float) -> bool:
+        return phase % 1.0 < _SHARE_SPENT_RISING.get(self.shape, 0.5)
 
 
 class TraceSpan(NamedTuple):

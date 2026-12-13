@@ -543,7 +543,7 @@ def test_a_flick_let_go_of_on_the_device_s_way_down_goes_on_down():
     rates.read_ahead(Path("demo.mp4"))
     built = _build_controller(
         told=Osr2Beat("origenerator", phase=0.1, at=1000.0, loop_seconds=2.0,
-                      moving=DeviceMoving(0.35, 0.35, 0.0)),
+                      moving=DeviceMoving(0.35, 0.35, 0.0, turns_at=0.0)),
         entry={"frames": [object() for _ in range(8)]}, frame_rates=rates,
         commands=[scrub_to(1_500, "demo.mp4"), SCRUB_DONE])
 
@@ -584,30 +584,49 @@ def test_under_other_controls_the_frame_follows_their_beat_straight():
     assert built["renderer"].display_calls == [2]
 
 
-def _told_heights(*heights: float) -> tuple[dict, list[float]]:
+def _told_travel(*travel: tuple[float, float]) -> tuple[dict, list[float]]:
     wall = [1000.0]
     beat = BeatInProcess("genau")
     built = _build_controller(
         entry={"frames": [object() for _ in range(8)]}, beat=beat,
         robot_hand=RobotHandState(playing=False), wall_clock=lambda: wall[0])
-    for height in heights:
+    for height, turns_at in travel:
         wall[0] += 0.025
         beat.other_tells(Osr2Beat("origenerator", phase=0.1, at=wall[0], loop_seconds=2.0,
-                                  moving=DeviceMoving(height, height, 0.0)))
+                                  moving=DeviceMoving(height, height, 0.0, turns_at=turns_at)))
         built["controller"].refresh()
     return built, wall
 
 
-def test_under_other_controls_the_frame_is_where_they_have_the_device():
-    built, _wall = _told_heights(0.0, 0.5, 0.95, 0.5)
+def test_under_other_controls_the_frame_goes_with_the_device_to_its_turn_and_back():
+    built, _wall = _told_travel((0.0, 1.0), (0.5, 1.0), (1.0, 1.0), (0.5, 0.0), (0.2, 0.0))
 
-    assert built["renderer"].display_calls == [0, 2, 3, 6]
+    assert built["renderer"].display_calls == [0, 2, 4, 6, 7]
+
+
+def test_under_other_controls_a_travel_short_of_the_ends_plays_the_whole_flick_too():
+    built, _wall = _told_travel((0.3, 0.7), (0.5, 0.7), (0.7, 0.7), (0.5, 0.3), (0.35, 0.3),
+                                (0.3, 0.3))
+
+    assert built["renderer"].display_calls == [1, 2, 4, 6, 7, 7]
+
+
+def test_controls_that_do_not_say_where_the_device_turns_are_followed_by_their_beat():
+    built = _build_controller(
+        told=Osr2Beat("origenerator", phase=0.3, at=1000.0, loop_seconds=2.0,
+                      moving=DeviceMoving(0.9, 0.9, 0.0)),
+        entry={"frames": [object() for _ in range(8)]},
+        robot_hand=RobotHandState(playing=False), wall_clock=lambda: 1000.0)
+
+    built["controller"].refresh()
+
+    assert built["renderer"].display_calls == [2]
 
 
 def test_between_two_tellings_the_frame_goes_on_toward_where_the_device_was_sent():
     built = _build_controller(
         told=Osr2Beat("origenerator", phase=0.1, at=1000.0, loop_seconds=2.0,
-                      moving=DeviceMoving(0.2, 0.7, 0.04)),
+                      moving=DeviceMoving(0.2, 0.7, 0.04, turns_at=1.0)),
         entry={"frames": [object() for _ in range(8)]},
         robot_hand=RobotHandState(playing=False), wall_clock=lambda: 1000.03)
 
@@ -617,7 +636,7 @@ def test_between_two_tellings_the_frame_goes_on_toward_where_the_device_was_sent
 
 
 def test_once_other_controls_let_go_of_the_device_the_stroke_goes_on_from_the_frame_it_had_up():
-    built, wall = _told_heights(0.5, 0.95, 0.5)
+    built, wall = _told_travel((0.5, 1.0), (1.0, 1.0), (0.5, 0.0))
     built["renderer"].current_frame_index = None
     wall[0] += 10.0
 
@@ -804,7 +823,7 @@ def test_turning_at_the_top_puts_the_other_half_of_the_flick_on_the_way_down():
     controller.refresh()
     tcode._position = 9999
     controller.refresh()
-    tcode._position = 9000
+    tcode._position, tcode.turns_at = 9000, 0.0
     controller.refresh()
     tcode._position = 5000
     controller.refresh()
@@ -812,7 +831,7 @@ def test_turning_at_the_top_puts_the_other_half_of_the_flick_on_the_way_down():
     assert built["renderer"].display_calls[-1] == 5
 
 
-def test_a_motion_short_of_the_ends_swaps_halves_on_a_turn():
+def test_a_motion_short_of_the_ends_still_plays_the_whole_flick():
     dc = RobotHandState(playing=True, bpm=120.0)
     tcode = FakeTCodeSender()
     tcode._position = 3000
@@ -820,11 +839,13 @@ def test_a_motion_short_of_the_ends_swaps_halves_on_a_turn():
     built = _build_controller(entry=entry, robot_hand=dc, tcode_sender=tcode)
     controller = built["controller"]
 
-    for position in (3000, 5000, 7000, 5000, 3000):
-        tcode._position = position
+    for position, turns_at in ((3000, 0.7), (5000, 0.7), (7000, 0.7), (5000, 0.3), (3000, 0.3)):
+        tcode._position, tcode.turns_at = position, turns_at
         controller.refresh()
 
-    assert controller.under_the_device.on_the_way_down is True
+    *_, at_the_top, _halfway_down, at_the_bottom = built["renderer"].display_calls
+    assert at_the_top in (59, 60)
+    assert at_the_bottom == 119
 
 
 def _resumed_by_the_room(tick, _hand, at):
@@ -868,13 +889,13 @@ class TestTheRoomHoldingTheDevice:
 
         return tick, hand, tcode
 
-    def test_the_frame_goes_home_with_the_device(self):
+    def test_the_flick_plays_forward_to_its_end_as_the_device_goes_home(self):
         tick, _hand, _tcode = self._room(position=5000)
 
         shown = [tick(5.0), tick(self.ASKED, "PAUSE", "PARK"),
                  tick(self.ASKED + self.GLIDES / 2), tick(self.SETTLED)]
 
-        assert shown == _heights(0.5, 0.5, 0.25, 0.0)
+        assert shown == _heights(0.5, 0.5, 0.75, 0.0)
 
     def test_the_frame_goes_to_the_far_end_with_the_device(self):
         tick, _hand, _tcode = self._room(position=5000)
@@ -894,10 +915,10 @@ class TestTheRoomHoldingTheDevice:
         shown = [tick(self.ASKED, "RESUME", "SET_TCODE_ENABLED 0", hold)]
         tcode._position = 8000
         shown.append(tick(self.ASKED + self.GLIDES / 2))
-        tcode._position = 3000
+        tcode._position, tcode.turns_at = 0, 0.0
         shown.append(tick(self.SETTLED + 1.0))
 
-        assert (hand.playing, shown) == (True, _heights(0.5, 0.8, 0.3))
+        assert (hand.playing, shown) == (True, _heights(0.5, 0.8, 0.0))
 
     def test_a_pause_while_the_device_is_held_without_the_hand_stops_the_stroke_where_it_is(self):
         tick, _hand, tcode = self._room(position=5000)
@@ -918,11 +939,12 @@ class TestTheRoomHoldingTheDevice:
     ])
     def test_the_frame_eases_back_onto_the_hand_as_the_device_does(
             self, held_by, taken_back_by, held_at):
-        tick, hand, _tcode = self._room(position=5000)
+        tick, hand, tcode = self._room(position=5000)
         tick(5.0)
         tick(self.ASKED, *held_by)
         tick(self.SETTLED)
         back, eases = self.SETTLED + 0.1, HANDOFF_MS / 1000
+        tcode.turns_at = 1.0 - held_at
 
         shown = [taken_back_by(tick, hand, back), tick(back + eases / 2), tick(back + eases)]
 
@@ -932,13 +954,12 @@ class TestTheRoomHoldingTheDevice:
         tick, _hand, tcode = self._room(position=5000)
         tick(5.0)
         tick(5.05, "PAUSE")
-        tcode._position = 2000
+        tcode._position, tcode.turns_at = 2000, 0.0
         tick(6.0)
-        eases = HANDOFF_MS / 1000
+        resumed = tick(6.1, "RESUME")
+        tcode._position = 0
 
-        shown = [tick(6.1, "RESUME"), tick(6.1 + eases / 2), tick(6.1 + eases)]
-
-        assert shown == _heights(0.5, 0.35, 0.2)
+        assert [resumed, tick(6.1 + HANDOFF_MS / 1000)] == _heights(0.5, 0.0)
 
     def test_a_hold_moved_to_the_other_end_walks_there_from_where_the_frame_is(self):
         tick, _hand, _tcode = self._room(position=5000)
@@ -989,7 +1010,7 @@ class TestTheRoomHoldingTheDevice:
         shown = [tick(self.ASKED, "PARK"), tick(self.ASKED + self.GLIDES / 2),
                  tick(self.SETTLED)]
 
-        assert shown == _heights(0.5, 0.25, 0.0)
+        assert shown == _heights(0.5, 0.75, 0.0)
 
 
 def _calls_in_the_order_written(body: ast.AST) -> list[str]:
