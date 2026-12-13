@@ -34,7 +34,11 @@ class HandsDevice:
 
     @property
     def height(self) -> float | None:
-        return None if self._sender is None else self._sender.current_position() / POSITION_MAX
+        return None if self._sender is None or self._hand.off else self._where_it_is
+
+    @property
+    def _where_it_is(self) -> float:
+        return self._sender.current_position() / POSITION_MAX
 
     @property
     def where_in_its_travel(self) -> float:
@@ -43,7 +47,7 @@ class HandsDevice:
             return 0.0
         low = max(0.0, hand.center - hand.amplitude / 2)
         span = min(100.0, hand.center + hand.amplitude / 2) - low
-        return (100.0 * self.height - low) / span if span > 0 else 0.0
+        return (100.0 * self._where_it_is - low) / span if span > 0 else 0.0
 
     def stand_at(self, phase: float) -> None:
         if self._sender is not None:

@@ -239,7 +239,10 @@ class GenauRefreshController:
     def _go_on_from(self, frame: int, beat: Beat, now: float) -> None:
         path, frame_count = self.flicks.path, self.flicks.frame_count
         self._on_its_own.go_on_from(path, frame, now, self.controls.flick_frame_rates.of(path))
-        phase = self.controls.flick_flip.applied_to(phase_showing(frame, frame_count))
+        self._move_the_motion_to(
+            self.controls.flick_flip.applied_to(phase_showing(frame, frame_count)), beat)
+
+    def _move_the_motion_to(self, phase: float, beat: Beat) -> None:
         if beat.robot_hand_active and self.device.height is not None:
             self.under_the_device.stand_at(phase)
             return
