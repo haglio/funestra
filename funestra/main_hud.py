@@ -97,12 +97,11 @@ _FUNSCRIPTS_SAY = {
 
 
 def aim_row(*, learned: bool, shape: str, control: str, off: bool,
-            funscripts: bool) -> tuple[Button, ...]:
+            funscripts: bool | None = None) -> tuple[Button, ...]:
     waveform = not (learned or off)
     return (
         *_osr2_switch(control),
-        Button(FUNSCRIPTS_ON_OFF, FUNSCRIPTS_ICON, _FUNSCRIPTS_SAY[funscripts],
-               lit=funscripts, green=True, group_break=True),
+        *_funscripts_button(funscripts),
         Button(HUMAN_INSPIRED_ON, shared_icon("human"),
                "Human inspired: motion drawn from real hand-made scripts, not a waveform",
                lit=learned and not off, group_break=True),
@@ -111,6 +110,13 @@ def aim_row(*, learned: bool, shape: str, control: str, off: bool,
                f"Waveform: {shape_label(shape)}", lit=waveform),
         Button(ROBOT_HAND_OFF, shared_icon("cross"), ROBOT_HAND_OFF_SAYS, lit=off),
     )
+
+
+def _funscripts_button(on: bool | None) -> tuple[Button, ...]:
+    if on is None:
+        return ()
+    return (Button(FUNSCRIPTS_ON_OFF, FUNSCRIPTS_ICON, _FUNSCRIPTS_SAY[on],
+                   lit=on, green=True, group_break=True),)
 
 
 def _osr2_switch(control: str) -> tuple[Button, ...]:
