@@ -114,7 +114,7 @@ class TestTheRowThatAimsTheDevice:
 
         assert button.icon == FUNSCRIPTS_ICON
         assert button.lit
-        assert button.green
+        assert button.favorite
         assert button.tooltip.startswith("FunScripts on")
 
     def test_the_funscript_button_is_dark_while_the_robot_hand_drives_through_them(self):

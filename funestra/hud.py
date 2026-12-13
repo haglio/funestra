@@ -295,7 +295,7 @@ def draw_button(image: Image.Image, draw: ImageDraw.ImageDraw,
                             on=button.lit, hovered=hovered)
         return
 
-    lit = GREEN if button.favorite or button.green else YELLOW if button.enhanced else BLUE
+    lit = GREEN if button.favorite else YELLOW if button.enhanced else BLUE
     fill = (lit if button.lit else RED if button.warn else BLUE if button.hold
             else BG_BUTTON_ACTIVE if button.remembered else BG_BUTTON)
     ink = button_ground(draw, rect, fill, ButtonGroundState(
