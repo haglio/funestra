@@ -164,7 +164,7 @@ MORE_ICON = shared_icon("plus")
 FLIP_ENDS_ICON = shared_icon("flip_ends")
 CROWN_ICON = shared_icon("crown")
 
-SLIDESHOW_RESET_TOOLTIP = ("Reset — this orientation's whole library back, with both filters off, "
+SLIDESHOW_RESET_TOOLTIP = ("Reset — this geometry's whole library back, with both filters off, "
                            f"{RESET_PUTS_BACK_THE_SPEED}")
 
 ADVANCE_INTERVAL = "advance_interval"
@@ -398,7 +398,7 @@ def crown_command(funestra: str) -> str:
 FILL_HEIGHT_COMMAND = "main_fill_height"
 _FILL_HEIGHT_ICON = shared_icon("portrait_cut_from_landscape")
 _WHAT_FILLING_THE_HEIGHT_DOES = ("a landscape video here takes most of the secondary monitor in "
-                                 "portrait orientation, its sides cut off equally")
+                                 "portrait geometry, its sides cut off equally")
 _A_PORTRAIT_FILLS_IT = "(a portrait video already fills it)"
 
 

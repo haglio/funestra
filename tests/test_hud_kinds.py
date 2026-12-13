@@ -697,15 +697,15 @@ class TestLayout:
         assert (portrait.dim, landscape.dim) == (True, False)
         assert portrait.tooltip.endswith("(a portrait video already fills it)")
 
-    def test_filling_the_height_is_named_by_the_app_and_says_its_image_is_in_portrait_orientation(self):
+    def test_filling_the_height_is_named_by_the_app_and_says_its_image_is_in_portrait_geometry(self):
         on = _button(_main_facts(fills_height=True, fill_height_name="zeta zoom"), FILL_HEIGHT_COMMAND)
         off = _button(_main_facts(fill_height_name="zeta zoom"), FILL_HEIGHT_COMMAND)
 
         assert (on.tooltip, off.tooltip) == (
             "Zeta zoom is on — a landscape video here takes most of the secondary monitor in "
-            "portrait orientation, its sides cut off equally",
+            "portrait geometry, its sides cut off equally",
             "Zeta zoom — a landscape video here takes most of the secondary monitor in "
-            "portrait orientation, its sides cut off equally")
+            "portrait geometry, its sides cut off equally")
 
     def test_a_main_funestra_whose_app_names_no_fill_shows_no_fill_button(self):
         assert FILL_HEIGHT_COMMAND not in _placed(_main_facts(fill_height_name=None))
@@ -1084,12 +1084,12 @@ def test_the_versions_button_is_dim_where_the_item_has_only_itself():
     assert not _by_name(other_versions=1)["cycle_version"].dim
 
 
-def test_reset_says_the_orientation_s_whole_library_comes_back_wherever_it_is_shown():
+def test_reset_says_the_geometry_s_whole_library_comes_back_wherever_it_is_shown():
     hosted = next(b for b in _button_row(hosted=True) if b.command == "portrait_reset")
     alone = next(b for b in _button_row(hosted=False) if b.command == "portrait_reset")
 
     assert hosted.tooltip == alone.tooltip
-    assert "whole library" in alone.tooltip
+    assert "this geometry's whole library back" in alone.tooltip
     assert RESET_PUTS_BACK_THE_SPEED in alone.tooltip
 
 
