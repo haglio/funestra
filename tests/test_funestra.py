@@ -45,7 +45,7 @@ from funestra.modes import LengthMode, MainMode, Osr2State
 from funestra.osr2_visualizer import DriveHud, DrivePublisher, publish_drive, read_drive
 from funestra.outside_buttons import OutsideButtons
 from funestra.playhead import FIGURE_SPACE
-from funestra.playlist import PlaylistItem, read_playlist, write_playlist
+from funestra.playlist import Playlist, PlaylistItem, read_playlist, write_playlist
 from funestra.pointer import OMNIPAUSE_TOGGLE, PRESSED_AGAIN
 from funestra.radio import radio_file_for, write_radio
 from funestra.runs_here import AddsNothing
@@ -1015,7 +1015,7 @@ def test_the_hud_its_source_publishes_is_the_one_thing_over_the_item(tmp_path):
 
 
 def _a_list_on_a_loop(tmp_path: Path, loop: str, *videos: Path) -> None:
-    write_playlist(tmp_path / "playlist.tsv", [PlaylistItem(video) for video in videos], loop=loop)
+    write_playlist(tmp_path / "playlist.tsv", Playlist([PlaylistItem(video) for video in videos], loop=loop))
 
 
 def _publish_a_slideshows_hud(tmp_path: Path, *, loop: str = "") -> None:
