@@ -15,7 +15,8 @@ baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 height of the OSR2's next turn. A flick used to stand at the OSR2's height, so with Amp below 100
 every turn skipped the frames between the two halves. It now plays on toward
 the end the OSR2 is heading for and is there when the OSR2 turns, whatever the
-bars say, so a smaller travel of the OSR2 still plays the whole flick.
+bars say, at no more than `FASTEST_LOOPS_PER_S` (a move quicker than that is caught
+up on the next one), so a smaller travel of the OSR2 still plays the whole flick.
 `HandMotion`, the T-Code driver and `HandsDevice` answer `turns_at`, the height
 of the next turn, and `DeviceMoving.turns_at` carries it from an app whose OSR2
 controls drive; from one that leaves it out, Genau plays by the beat alone.
