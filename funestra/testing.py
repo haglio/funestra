@@ -1,12 +1,18 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+import json
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 from .genau_refresh import SEND_THREAD
+from .osr2_beat import BEAT_PORTS_ENV, BeatsHeard, DeviceMoving, FlickShowing, Osr2Beat, beat_ports
+
+
+def the_beat_reaches_no_one(setenv: Callable[[str, str], None]) -> None:
+    setenv(BEAT_PORTS_ENV, json.dumps(dict.fromkeys(beat_ports(), 0)))
 from .osr2_beat import BeatsHeard, DeviceMoving, FlickShowing, Osr2Beat
 from .osr2_beat import BeatsHeard, FlickShowing, Osr2Beat
 from .osr2_beat import BeatsHeard, Osr2Beat

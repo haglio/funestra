@@ -53,10 +53,10 @@ def test_the_folders_of_vr_videos_ride_on_the_command_and_are_read_back():
 
 _GENAU = GenauLaunch(command=Path("state/genau_cmd.txt"), paused=Path("state/genau_paused.txt"),
                      status=Path("state/genau_status.txt"), drive=Path("state/genau_drive.txt"),
-                     flicks=Path("state/genau_flicks.tsv"))
+                     flicks=Path("state/genau_flicks.tsv"), beat_port=50601)
 
 
-def test_genaus_files_ride_on_the_command_and_are_read_back():
+def test_genaus_files_and_the_port_an_app_names_for_the_beat_ride_on_the_command_and_are_read_back():
     args = build_parser().parse_args(
         launch_command(_PYTHON, _CHANNELS, _PLACEMENT, genau=_GENAU)[3:])
 
