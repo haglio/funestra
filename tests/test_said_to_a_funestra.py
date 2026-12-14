@@ -75,14 +75,18 @@ def test_every_way_trash_is_said_trashes_the_item(said):
 
 
 @pytest.mark.parametrize(("said", "verb"), [
-    ("hold", "lock_on"), ("release", "lock_off"),
     ("enhanced only", "enhanced_on"), ("enhancements", "enhanced_on"),
     ("enhancements only", "enhanced_on"), ("filter enhancements", "enhanced_on"),
     ("filter enhanced", "enhanced_on"), ("enhanced filter", "enhanced_on"),
     ("filter enhanced only", "enhanced_on"),
 ])
-def test_every_way_a_lock_or_the_enhanced_filter_is_said_is_one_both_apps_hear(said, verb):
+def test_every_way_the_enhanced_filter_is_said_is_one_both_apps_hear(said, verb):
     assert SAID_TO_A_FUNESTRA[said] == verb
+
+
+@pytest.mark.parametrize("said", ["hold", "release"])
+def test_hold_and_release_lock_nothing_since_nobody_asked_for_them(said):
+    assert said not in SAID_TO_A_FUNESTRA
 
 
 @pytest.mark.parametrize(("said", "verb"), [
