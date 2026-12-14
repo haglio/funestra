@@ -310,9 +310,9 @@ class FakeOsr2:
     def __init__(self, *, standing_at: float = 0.0, hears: bool = True) -> None:
         self.hears = hears
         self.fastest = 0.0
-        self._from = self._to = standing_at
+        self._from = self.heading_to = standing_at
         self._started = 0.0
-        self._lasts_s = 0.0
+        self.lasts_s = 0.0
         self._clock = 0.0
 
     def at(self, now: float) -> FakeOsr2:
@@ -321,10 +321,10 @@ class FakeOsr2:
 
     @property
     def height(self) -> float:
-        if self._clock >= self._started + self._lasts_s:
-            return self._to
-        done = (self._clock - self._started) / self._lasts_s
-        return self._from + (self._to - self._from) * done
+        if self._clock >= self._started + self.lasts_s:
+            return self.heading_to
+        done = (self._clock - self._started) / self.lasts_s
+        return self._from + (self.heading_to - self._from) * done
 
     def want(self, wanted: bool) -> None:
         pass
@@ -334,9 +334,9 @@ class FakeOsr2:
             return False
         position, interval_ms = command.removeprefix("L0").split("I")
         self._from, self._started = self.height, self._clock
-        self._to = int(position) * 100 / POSITION_MAX
-        self._lasts_s = max(1, int(interval_ms)) / 1000
-        self.fastest = max(self.fastest, abs(self._to - self._from) / self._lasts_s)
+        self.heading_to = int(position) * 100 / POSITION_MAX
+        self.lasts_s = max(1, int(interval_ms)) / 1000
+        self.fastest = max(self.fastest, abs(self.heading_to - self._from) / self.lasts_s)
         return True
 
     def close(self) -> None:
