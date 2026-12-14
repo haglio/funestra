@@ -50,7 +50,7 @@ class Room:
             video="C:\\video one.mp4", position_ms=position_ms,
             **scripted_fields({
                 "has_funscript": "1" if has_funscript else "0",
-                "funscript_resting": "1" if resting else "0",
+                "funscript_driving": "1" if has_funscript and not resting else "0",
                 "handoff_touch_ms": "" if touch_ms is None else str(touch_ms),
             }))
 
@@ -102,11 +102,11 @@ OMNIPAUSED = ["PAUSE", TCODE_ON, "PARK"]
 class TestWhatAStatusSaysOfItsFunscript:
     def test_a_status_with_no_funscript_fields_has_no_funscript_and_no_touch(self):
         assert scripted_fields({}) == {
-            "has_funscript": False, "funscript_resting": False, "handoff_touch_ms": None}
+            "has_funscript": False, "funscript_driving": False, "handoff_touch_ms": None}
 
-    def test_a_funscript_drives_only_while_it_is_not_resting(self):
-        driving = ScriptedStatus(**scripted_fields({"has_funscript": "1"}))
-        resting = ScriptedStatus(**scripted_fields({"has_funscript": "1", "funscript_resting": "1"}))
+    def test_a_funscript_drives_only_while_the_funestra_says_it_does(self):
+        driving = ScriptedStatus(**scripted_fields({"has_funscript": "1", "funscript_driving": "1"}))
+        resting = ScriptedStatus(**scripted_fields({"has_funscript": "1", "funscript_driving": "0"}))
 
         assert driving.funscript_driving
         assert not resting.funscript_driving
