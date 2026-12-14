@@ -34,7 +34,6 @@ from .funestra_verbs import (
     SEEK_BACK,
     SEEK_FWD,
     SET_FILL_HEIGHT,
-    SET_FUNSCRIPTS_ON,
     SET_MAX_INTENSITY,
     SET_PACE,
     SET_SPEED,
@@ -50,6 +49,7 @@ from .funestra_verbs import (
     seconds_of,
     version_items,
 )
+from .funscripts_verb import SET_FUNSCRIPTS_ON
 from .playback import Playback
 from .playback_rate import RATE_STEP, parse_rate
 from .playlist import PlaylistItem, item_from_line

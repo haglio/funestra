@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from funestra_fakes import make_playback
 
 from funestra.funestra_status import status_fields
@@ -63,6 +65,16 @@ class TestStatusFields:
 
         assert (asked["asked_load"], asked["asked_step"]) == (asked["loads"], "-1")
         assert rolled["asked_load"] == asked["loads"] != rolled["loads"]
+
+    def test_a_stand_in_that_says_nothing_of_a_funscript_driving_is_read_as_not_driving(
+            self, tmp_path):
+        playback, _engine = make_playback(tmp_path)
+        said = {name: getattr(playback, name) for name in (
+            "current_video", "position_ms", "duration_ms", "is_paused", "is_locked", "speed",
+            "showing_image", "showing", "playlist_length", "has_funscript", "funscript_resting",
+            "portrait", "loads", "asked_load", "asked_step", "idle")}
+
+        assert status_fields(SimpleNamespace(**said), None)["funscript_driving"] == "0"
 
     def test_key_order_is_the_published_file_order(self):
         class Stub:
