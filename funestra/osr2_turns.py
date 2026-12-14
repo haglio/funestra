@@ -23,18 +23,14 @@ _FLOWED_MS = 1_500
 @dataclass(frozen=True)
 class ScriptedStatus(FunestraStatus):
     has_funscript: bool = False
-    funscript_resting: bool = False
+    funscript_driving: bool = False
     handoff_touch_ms: int | None = None
-
-    @property
-    def funscript_driving(self) -> bool:
-        return self.has_funscript and not self.funscript_resting
 
 
 def scripted_fields(values: Mapping[str, str]) -> dict:
     return {
         "has_funscript": _status_bool(values, "has_funscript"),
-        "funscript_resting": _status_bool(values, "funscript_resting"),
+        "funscript_driving": _status_bool(values, "funscript_driving"),
         "handoff_touch_ms": _status_touch(values),
     }
 
