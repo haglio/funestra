@@ -43,19 +43,16 @@ def test_watch_stats_that_are_missing_or_unreadable_count_as_none(tmp_path: Path
     assert load_watch_stats(bad) == {}
 
 
-def test_record_watch_event_prunes_entries_for_vanished_files(tmp_path: Path):
+def test_a_video_gone_from_a_folder_still_there_keeps_its_counts_to_follow_it_wherever_it_went(tmp_path: Path):
     stats_file = tmp_path / "watch_stats.json"
     keeper = _touch(tmp_path, "keeper.mp4")
-    goner = _touch(tmp_path, "goner.mp4")
-    record_watch_event(stats_file, keeper, "completion")
-    record_watch_event(stats_file, goner, "skip")
+    gone = _touch(tmp_path, "gone.mp4")
+    record_watch_event(stats_file, gone, "skip")
 
-    Path(goner).unlink()
+    Path(gone).unlink()
     record_watch_event(stats_file, keeper, "completion")
 
-    stats = load_watch_stats(stats_file)
-    assert normalize_path_key(goner) not in stats
-    assert stats[normalize_path_key(keeper)]["completions"] == 2
+    assert load_watch_stats(stats_file)[normalize_path_key(gone)] == {"completions": 0, "skips": 1, "locks": 0}
 
 
 def test_a_drive_not_mounted_loses_none_of_its_rows(tmp_path: Path):
@@ -277,3 +274,18 @@ class TestARowOfAnAiVideo:
         assert load_watch_stats(stats_file) == {
             "made-up-id": {"completions": 3, "skips": 0, "locks": 0},
             normalize_path_key(str(video)): {"completions": 1, "skips": 0, "locks": 0}}
+
+
+def test_a_video_moved_since_it_was_counted_keeps_its_counts_at_its_new_place(tmp_path: Path):
+    stats_file = tmp_path / "watch_stats.json"
+    (tmp_path / "was").mkdir()
+    was = _touch(tmp_path / "was", "clip.mp4")
+    record_watch_event(stats_file, was, "completion")
+    shutil.rmtree(tmp_path / "was")
+    (tmp_path / "now").mkdir()
+    moved = _touch(tmp_path / "now", "clip.mp4")
+
+    record_watch_event(stats_file, moved, "completion")
+
+    assert load_watch_stats(stats_file) == {
+        normalize_path_key(moved): {"completions": 2, "skips": 0, "locks": 0}}

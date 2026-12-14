@@ -6,6 +6,7 @@ from pathlib import Path
 
 from app_support import video_ids
 from app_support.kino_folder import is_ai_video
+from app_support.moved_videos import key_it_was_kept_under
 
 from .folder_listings import FolderListings
 from .video_groups import normalize_path_key
@@ -68,13 +69,6 @@ class WatchTracker:
         return events
 
 
-def _left_a_folder_still_there(key: str, listings: FolderListings) -> bool:
-    if not _is_a_path(key):
-        return False
-    video = Path(key)
-    return not listings.holds(video) and listings.holds(video.parent)
-
-
 def _is_a_path(key: str) -> bool:
     return Path(key).is_absolute()
 
@@ -102,10 +96,11 @@ def record_watch_event(stats_file: str | Path, video_path: str, event: str) -> N
     field = _EVENT_FIELDS[event]
     listings = FolderListings()
     stats = _keyed_by_id(load_watch_stats(stats_file), listings)
-    entry = stats.setdefault(_key_of(video_path, listings), {"completions": 0, "skips": 0, "locks": 0})
+    key = _key_of(video_path, listings)
+    if key not in stats and (moved_from := key_it_was_kept_under(stats, video_path)) is not None:
+        stats[key] = stats.pop(moved_from)
+    entry = stats.setdefault(key, {"completions": 0, "skips": 0, "locks": 0})
     entry[field] = entry.get(field, 0) + 1
-    stats = {key: value for key, value in stats.items()
-             if not _left_a_folder_still_there(key, listings)}
     target = Path(stats_file)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".tmp")

@@ -7,6 +7,7 @@ from functools import partial
 from pathlib import Path
 
 from app_support.file_channel import publish_whole
+from app_support.moved_videos import key_it_was_kept_under
 
 from .off_the_loop import at_once
 
@@ -36,7 +37,16 @@ class PlayPoints:
         self._written_at = float("-inf")
 
     def point_for(self, video: Path | str) -> int:
-        return self._points.get(_key(video), 0)
+        key = _key(video)
+        if key not in self._points:
+            self._follow_here(video, key)
+        return self._points.get(key, 0)
+
+    def _follow_here(self, video: Path | str, key: str) -> None:
+        moved_from = key_it_was_kept_under(self._points, video)
+        if moved_from is not None:
+            self._points = {key if kept == moved_from else kept: point for kept, point in self._points.items()}
+            self._write()
 
     def observe(self, video: Path | str, position_ms: float, duration_ms: float) -> None:
         if duration_ms <= 0:
