@@ -15,14 +15,14 @@ class RobotHandSettings:
     speed: int = _OPENS.speed
     amplitude: int = _OPENS.amplitude
     center: int = _OPENS.center
-    shape: str = _OPENS.shape.value
+    waveform: str = _OPENS.shape.value
     learned: bool = False
     off: bool = False
 
     @classmethod
     def heard(cls, drive: DriveHud, *, learned: bool, off: bool) -> RobotHandSettings:
         return cls(speed=drive.speed, amplitude=drive.amplitude, center=drive.center,
-                   shape=drive.shape, learned=learned, off=off)
+                   waveform=drive.shape, learned=learned, off=off)
 
 
 def lines_putting_back(settings: RobotHandSettings) -> list[str]:
@@ -31,7 +31,7 @@ def lines_putting_back(settings: RobotHandSettings) -> list[str]:
         (AMP, settings.amplitude, _OPENS.amplitude),
         (CENTER, settings.center, _OPENS.center),
     ) if value != opens_at]
-    lines += _cycles_to(settings.shape)
+    lines += _cycles_to(settings.waveform)
     if settings.off:
         lines.append(ROBOT_HAND_OFF)
     elif settings.learned:
