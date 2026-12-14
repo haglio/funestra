@@ -22,8 +22,8 @@ def _say(verb: str, *phrases: str) -> None:
             raise RuntimeError(f"“{phrase}” already means {taken}, cannot also mean {verb}")
 
 
-_say("lock_on", "lock", "lock video", "hold")
-_say("lock_off", "unlock", "unlock video", "release")
+_say("lock_on", "lock", "lock video")
+_say("lock_off", "unlock", "unlock video")
 _say("next", "next", "next video")
 _say("prev", "previous", "previous video")
 _say("nudge_next", "skip")
