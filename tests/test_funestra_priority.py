@@ -5,6 +5,7 @@ import ctypes
 import ctypes.wintypes
 import logging
 import subprocess
+import sys
 from unittest.mock import MagicMock
 
 import pytest
@@ -157,6 +158,19 @@ def test_a_playing_funestra_holds_the_live_session_mark_and_lets_it_go_after():
         held_while_playing = live_session.held
 
     assert (held_while_playing, live_session.held, live_session.times_held) == (True, False, 1)
+
+
+A_MILLISECOND_S = 0.001
+
+
+def test_a_playing_funestras_threads_hand_python_back_at_once_and_as_before_after():
+    handed_over_every = sys.getswitchinterval()
+
+    with _ahead():
+        while_playing = sys.getswitchinterval()
+
+    assert while_playing < A_MILLISECOND_S
+    assert sys.getswitchinterval() == handed_over_every
 
 
 def test_windows_runs_this_process_above_normal_inside_the_block_and_as_it_was_after():

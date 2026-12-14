@@ -8,6 +8,7 @@ from contextlib import AbstractContextManager, contextmanager
 
 from app_support.live_session import holding_a_live_session
 from app_support.win32 import put_this_process_at
+from shared_ui.python_handover import asking_for_python_at_once
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ def ahead_on_the_processor(kernel32=None,
                            live_session: Callable[[], AbstractContextManager[None]] = holding_a_live_session,
                            ) -> Iterator[None]:
     with (live_session(),
+          asking_for_python_at_once(),
           _ahead_of_background_processor_work(_kernel32() if kernel32 is None else kernel32, last_error),
           _ahead_on_the_graphics_card(_declared(_gdi32() if gdi32 is None else gdi32))):
         yield
