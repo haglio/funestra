@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from app_support.file_channel import read_key_values
 from app_support.state_files import GENAU_STATUS
 
 from .file_channel import publish_whole
@@ -130,3 +132,12 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
     )
+
+
+def published_genau_status(path: Path, *,
+                           read: Callable[[Path], dict[str, str]] = read_key_values) -> GenauStatus | None:
+    try:
+        values = read(path)
+        return genau_status_from(values) if "locked" in values else None
+    except (OSError, ValueError):
+        return None
