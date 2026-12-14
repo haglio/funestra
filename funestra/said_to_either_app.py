@@ -18,6 +18,8 @@ PARK = OSR2_CONTROL_BUTTONS[OSR2_PARKED]
 UNPARK = OSR2_CONTROL_BUTTONS[OSR2_DRIVING]
 
 _ROBOT_HAND = "robot_hand_"
+SPEED_UP = f"{_ROBOT_HAND}speed_up"
+SPEED_DOWN = f"{_ROBOT_HAND}speed_down"
 AMP_UP = f"{_ROBOT_HAND}amplitude_up"
 AMP_DOWN = f"{_ROBOT_HAND}amplitude_down"
 CENTER_UP = f"{_ROBOT_HAND}center_up"
@@ -54,17 +56,21 @@ def _say(verb: str, *phrases: str) -> None:
             raise RuntimeError(f"“{phrase}” already means {taken}, cannot also mean {verb}")
 
 
+def level_command(bar: str) -> str:
+    return f"{_ROBOT_HAND}{bar}"
+
+
 def level_verb(bar: str, value: int) -> str:
-    return f"{_ROBOT_HAND}{bar}_{value}"
+    return f"{level_command(bar)}_{value}"
 
 
 def level_words_shown(bar: str) -> tuple[str, ...]:
     return (*(f"{extreme} {bar}" for extreme in _EXTREMES), f"{bar} 0–100")
 
 
-def level_said(verb: str) -> tuple[str, int] | None:
+def level_said(verb: str, *, bars: tuple[str, ...] = (AMP, CENTER)) -> tuple[str, int] | None:
     bar, _, value = verb.removeprefix(_ROBOT_HAND).rpartition("_")
-    if verb.startswith(_ROBOT_HAND) and bar in (AMP, CENTER) and value.isdigit():
+    if verb.startswith(_ROBOT_HAND) and bar in bars and value.isdigit():
         return bar, int(value)
     return None
 

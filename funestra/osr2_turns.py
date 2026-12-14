@@ -11,6 +11,7 @@ from .file_channel import append_command
 from .funestra_verbs import SET_TCODE_ENABLED
 from .funscript import PARK_TOUCH_WAIT_CAP_MS
 from .genau_controls import PAUSE, PLAY_WITHOUT_THE_OSR2, RESUME
+from .genau_status import said_on
 from .main_hud import HOLD_VERB, OSR2_DRIVING
 from .status import FunestraStatus
 
@@ -29,8 +30,8 @@ class ScriptedStatus(FunestraStatus):
 
 def scripted_fields(values: Mapping[str, str]) -> dict:
     return {
-        "has_funscript": _status_bool(values, "has_funscript"),
-        "funscript_driving": _status_bool(values, "funscript_driving"),
+        "has_funscript": said_on(values, "has_funscript"),
+        "funscript_driving": said_on(values, "funscript_driving"),
         "handoff_touch_ms": _status_touch(values),
     }
 
@@ -38,10 +39,6 @@ def scripted_fields(values: Mapping[str, str]) -> dict:
 def _status_touch(values: Mapping[str, str]) -> int | None:
     raw = values.get("handoff_touch_ms", "").strip()
     return int(raw) if raw.isdigit() else None
-
-
-def _status_bool(values: Mapping[str, str], key: str) -> bool:
-    return values.get(key, "0").strip() not in ("0", "false", "")
 
 
 @dataclass(frozen=True)
