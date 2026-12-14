@@ -6,7 +6,7 @@ from functools import partial
 from pathlib import Path
 
 from app_support.black_margins import ShownPart, shown_part_of
-from app_support.measured_margins import RECORD_NAME, MeasuredMargins
+from app_support.measured_margins import MeasuredMargins, record_in
 from app_support.threading_utils import start_daemon_thread
 from app_support.video_ids import VIDEO_SUFFIXES
 from app_support.vr_videos import is_vr_video
@@ -85,7 +85,7 @@ class ZoomToFit:
 def zoom_for_the_library(library: Path | None, **how) -> ZoomToFit | ZoomsNothing:
     if library is None:
         return ZOOMS_NOTHING
-    return ZoomToFit(library / "app_data" / "funestra" / RECORD_NAME, **how)
+    return ZoomToFit(record_in(library), **how)
 
 
 def zoom_leaving_vr_alone(library: Path | None, vr_folders: Sequence[Path | str]) -> ZoomToFit | ZoomsNothing:
