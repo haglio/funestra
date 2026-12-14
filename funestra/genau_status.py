@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -97,7 +97,7 @@ class GenauStatus:
     interval: int = DEFAULT_INTERVAL_S
 
 
-def _on(values: dict[str, str], key: str, *, at_rest: bool = False) -> bool:
+def said_on(values: Mapping[str, str], key: str, *, at_rest: bool = False) -> bool:
     return values.get(key, "1" if at_rest else "0").strip() not in ("0", "false", "")
 
 
@@ -119,16 +119,16 @@ def _whole_seconds(values: dict[str, str], key: str, at_rest: int) -> int:
 
 def genau_status_from(values: dict[str, str]) -> GenauStatus:
     return GenauStatus(
-        learned_active=_on(values, "learned"),
-        robot_hand_off=_on(values, "robot_hand_off"),
-        locked=_on(values, "locked", at_rest=GENAU_OPENS_LOCKED),
+        learned_active=said_on(values, "learned"),
+        robot_hand_off=said_on(values, "robot_hand_off"),
+        locked=said_on(values, "locked", at_rest=GENAU_OPENS_LOCKED),
         shape=values.get("shape", "sine").strip(),
         flick=values.get("flick", "").strip(),
-        flipped=_on(values, "flipped"),
+        flipped=said_on(values, "flipped"),
         portrait=_on_or_unknown(values, "portrait"),
         up_at=_seconds_or_none(values, "up_at"),
-        whole=_on(values, "whole"),
-        unreadable=_on(values, "unreadable"),
+        whole=said_on(values, "whole"),
+        unreadable=said_on(values, "unreadable"),
         coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
     )
