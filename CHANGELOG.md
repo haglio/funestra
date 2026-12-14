@@ -16,6 +16,8 @@ so those two buttons, their facts (`HudFacts.has_compilation` and `jump_to`) and
 `has_other_versions` (an app says how many, in `other_versions`) are taken out,
 with `GenauHost.set_loading_text` and `Genau.loading`, whose notice the item
 coming next replaced, and `MAP_THUMB_H` and `place_rects`'s `place_w`.
+`HudFacts.kino_nav_map`, which nothing read once the buttons were gone, followed
+once Fun Time stopped sending it.
 
 ## 2026-12-11 — Where a HUD sits is kept in one type
 

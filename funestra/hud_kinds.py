@@ -106,7 +106,6 @@ class HudFacts:
     pace_s: int = 0
     length_mode: LengthMode = LengthMode.MIXED
     compilation: str = ""
-    kino_nav_map: bool = False
     flipped: bool = False
     favorite: bool = False
     flick_one: str = ""

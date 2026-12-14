@@ -71,10 +71,8 @@ siblings = ["app_support", "shared_ui"]
 # Every caller of this package lives outside it, so the apps beside this
 # checkout are read with its tests, and what they use counts as used.
 apps-are-callers = true
-# The broker's contract names the folder Fun Time starts the tray from; whether
-# a HUD may grow on hover is read only by comparing one drawn HUD with the next.
-# Fun Time sends HudFacts.kino_nav_map until its next pin of this package.
-unread-dataclass-fields = ["BrokerContract.package_dir", "HudFacts.kino_nav_map"]
+# The broker's contract names the folder Fun Time starts the tray from.
+unread-dataclass-fields = ["BrokerContract.package_dir"]
 
 [tool.setuptools.packages.find]
 include = ["funestra*"]
