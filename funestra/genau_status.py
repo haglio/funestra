@@ -19,13 +19,6 @@ def _flag_or_unknown(flag: bool | None) -> str:
 
 
 @dataclass(frozen=True)
-class FlickMoment:
-    position_ms: int
-    speed: float
-    read_at: float
-
-
-@dataclass(frozen=True)
 class FlickOnScreen:
     path: Path | None = None
     flipped: bool = False
@@ -100,7 +93,6 @@ class GenauStatus:
     unreadable: bool = False
     coming: str = ""
     interval: int = DEFAULT_INTERVAL_S
-    moment: FlickMoment | None = None
 
 
 def _on(values: dict[str, str], key: str, *, at_rest: bool = False) -> bool:
@@ -123,14 +115,6 @@ def _whole_seconds(values: dict[str, str], key: str, at_rest: int) -> int:
     return int(said) if said.isdigit() else at_rest
 
 
-def _moment(values: dict[str, str]) -> FlickMoment | None:
-    try:
-        return FlickMoment(position_ms=int(values["position_ms"]), speed=float(values["speed"]),
-                           read_at=float(values["read_at"]))
-    except (KeyError, ValueError):
-        return None
-
-
 def genau_status_from(values: dict[str, str]) -> GenauStatus:
     return GenauStatus(
         learned_active=_on(values, "learned"),
@@ -145,5 +129,4 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         unreadable=_on(values, "unreadable"),
         coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
-        moment=_moment(values),
     )

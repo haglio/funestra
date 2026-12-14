@@ -14,7 +14,6 @@ class GenauLaunch:
     status: Path
     drive: Path
     flicks: Path
-    beat_port: int = 0
 
 
 _MANIFEST = ChannelManifest(GenauLaunch, prefix="genau")
@@ -30,5 +29,4 @@ def genau_argv(launch: GenauLaunch | None) -> list[str]:
 
 def genau_from_args(args: argparse.Namespace) -> GenauLaunch | None:
     given = _MANIFEST.from_args(args)
-    given["beat_port"] = given["beat_port"] or 0
     return None if None in given.values() else GenauLaunch(**given)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -16,9 +15,8 @@ from funestra.genau_engine import EngineSeams
 from funestra.hud_kinds import HudFacts, HudKind
 from funestra.modes import MainMode
 from funestra.off_the_loop import AtOnce
-from funestra.osr2_beat import BEAT_PORTS_ENV
 from funestra.playlist import PlaylistItem, read_playlist, write_playlist
-from funestra.program.genau_here import kino_and_genau, ports_of_the_beat
+from funestra.program.genau_here import kino_and_genau
 from funestra.program.genau_launch import GenauLaunch
 from funestra.satellite_hud import HudModel, hud_text
 from funestra.testing import FakeEngine, every_thread_now_but_the_ones_that_run_for_good
@@ -218,13 +216,3 @@ class TestStartedOnNoPlaylist:
         standalone.send(RELOAD_FLICKS, "SHOW genau")
 
         assert standalone.genaus_frame_is_up
-
-
-def test_genau_hears_the_beat_on_the_port_an_app_names_and_on_the_one_every_app_knows_otherwise(
-        tmp_path, monkeypatch):
-    monkeypatch.setenv(BEAT_PORTS_ENV, '{"genau": 50555, "origenerator": 50559}')
-    launch = GenauLaunch(command=tmp_path / "c", paused=tmp_path / "p", status=tmp_path / "s",
-                         drive=tmp_path / "d", flicks=tmp_path / "f")
-
-    assert ports_of_the_beat(launch) == {"genau": 50555, "origenerator": 50559}
-    assert ports_of_the_beat(replace(launch, beat_port=50601)) == {"genau": 50601, "origenerator": 50559}
