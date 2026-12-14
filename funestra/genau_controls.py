@@ -100,6 +100,19 @@ FLIP_ENDS = "FLIP_ENDS"
 PAUSE = "PAUSE"
 RESUME = "RESUME"
 PLAY_WITHOUT_THE_OSR2 = "PLAY_WITHOUT_THE_OSR2"
+SPEED = "SPEED"
+AMPLITUDE_DOWN = "AMPLITUDE_DOWN"
+AMPLITUDE_UP = "AMPLITUDE_UP"
+AMP = "AMP"
+CENTER_DOWN = "CENTER_DOWN"
+CENTER_UP = "CENTER_UP"
+CENTER = "CENTER"
+CYCLE_SHAPE = "CYCLE_SHAPE"
+CYCLE_SHAPE_PREV = "CYCLE_SHAPE_PREV"
+TOGGLE_LEARNED = "TOGGLE_LEARNED"
+LEARNED_ON = "LEARNED_ON"
+LEARNED_OFF = "LEARNED_OFF"
+ROBOT_HAND_OFF = "ROBOT_HAND_OFF"
 
 
 def _stepper(step: int) -> Act:
@@ -302,25 +315,25 @@ CONTROLS: tuple[Control, ...] = (
         verbs=(
             Verb(SPEED_DOWN, _stepper(-SPEED_STEP)),
             Verb(SPEED_UP, _stepper(SPEED_STEP)),
-            Verb("SPEED", _number_setter(set_speed), takes_a_value=True),
+            Verb(SPEED, _number_setter(set_speed), takes_a_value=True),
         ),
     ),
     Control(
         name="amplitude",
         needs=("robot_hand",),
         verbs=(
-            Verb("AMPLITUDE_DOWN", _amplitude_step(-AMPLITUDE_STEP)),
-            Verb("AMPLITUDE_UP", _amplitude_step(AMPLITUDE_STEP)),
-            Verb("AMP", _number_setter(set_amplitude), takes_a_value=True),
+            Verb(AMPLITUDE_DOWN, _amplitude_step(-AMPLITUDE_STEP)),
+            Verb(AMPLITUDE_UP, _amplitude_step(AMPLITUDE_STEP)),
+            Verb(AMP, _number_setter(set_amplitude), takes_a_value=True),
         ),
     ),
     Control(
         name="center",
         needs=("robot_hand",),
         verbs=(
-            Verb("CENTER_DOWN", _center_step(-CENTER_STEP)),
-            Verb("CENTER_UP", _center_step(CENTER_STEP)),
-            Verb("CENTER", _number_setter(set_center), takes_a_value=True),
+            Verb(CENTER_DOWN, _center_step(-CENTER_STEP)),
+            Verb(CENTER_UP, _center_step(CENTER_STEP)),
+            Verb(CENTER, _number_setter(set_center), takes_a_value=True),
         ),
     ),
     Control(
@@ -332,18 +345,18 @@ CONTROLS: tuple[Control, ...] = (
         name="shape",
         needs=("robot_hand",),
         verbs=(
-            Verb("CYCLE_SHAPE", _shape_step(1)),
-            Verb("CYCLE_SHAPE_PREV", _shape_step(-1)),
+            Verb(CYCLE_SHAPE, _shape_step(1)),
+            Verb(CYCLE_SHAPE_PREV, _shape_step(-1)),
         ),
     ),
     Control(
         name="learned",
         needs=("learned_motion_state", "robot_hand"),
         verbs=(
-            Verb("TOGGLE_LEARNED", _learned_toggled),
-            Verb("LEARNED_ON", _learned_on),
-            Verb("LEARNED_OFF", _learned_off),
-            Verb("ROBOT_HAND_OFF", _choosing(turn_the_robot_hand_off)),
+            Verb(TOGGLE_LEARNED, _learned_toggled),
+            Verb(LEARNED_ON, _learned_on),
+            Verb(LEARNED_OFF, _learned_off),
+            Verb(ROBOT_HAND_OFF, _choosing(turn_the_robot_hand_off)),
         ),
     ),
     Control(
