@@ -48,7 +48,7 @@ from funestra.hud_title import (
     compilation_label,
     compilation_name,
 )
-from funestra.inclusion_pair import LENGTH, ORIENTATION, PROJECTION
+from funestra.inclusion_pair import GEOMETRY, LENGTH, PROJECTION
 from funestra.main_hud import GAP, GROUP_GAP, ModeHud, hit_test, place_rows, tooltip_at
 from funestra.modes import LengthMode, MainMode
 from funestra.satellite_hud import HudModel
@@ -77,7 +77,7 @@ def test_a_new_button_for_every_hud_is_one_line_of_one_table():
 
 FLAT_ICON, VR_ICON = PROJECTION.first.mark, PROJECTION.second.mark
 CLIPS_ICON, FULL_ICON = LENGTH.first.mark, LENGTH.second.mark
-PORTRAIT_ICON, LANDSCAPE_ICON = ORIENTATION.first.mark, ORIENTATION.second.mark
+PORTRAIT_ICON, LANDSCAPE_ICON = GEOMETRY.first.mark, GEOMETRY.second.mark
 
 _MINUS, _PLUS = shared_icon("minus"), shared_icon("plus")
 
@@ -775,7 +775,7 @@ class TestFaces:
         assert _button(_main_facts(main_mode=MainMode.GENAU), "genau_trash_flick").danger is True
 
 
-class TestOrientationPair:
+class TestGeometryPair:
     def _pair(self, main_mode=MainMode.KINO, *, things=None, **over) -> tuple[Button, ...]:
         rows = main_hud_rows(_main_facts(main_mode=main_mode, latest=False, **over))
         by_face = {b.icon: b for row in rows for b in row
@@ -889,9 +889,9 @@ def test_the_band_is_the_controls_a_slideshow_answers_in_the_funestras_order():
 
 
 def test_every_button_posts_that_sides_own_verb_and_names_itself():
-    for orientation in ("portrait", "landscape"):
-        for button in _slideshow_rows(orientation)[-1]:
-            assert button.command.startswith(f"{orientation}_"), button.command
+    for geometry in ("portrait", "landscape"):
+        for button in _slideshow_rows(geometry)[-1]:
+            assert button.command.startswith(f"{geometry}_"), button.command
             assert button.tooltip, button.command
 
 
@@ -1029,10 +1029,10 @@ _GENAU_FACTS = {"main_mode": MainMode.GENAU, "flick_one": "pip", "flick_many": "
 _NEVER_ON_ITS_OWN = frozenset({"main_take_osr2", "main_crown", FILL_HEIGHT_COMMAND, "browse_library"})
 
 
-def _as_its_own(command: str, orientation: str) -> str:
+def _as_its_own(command: str, geometry: str) -> str:
     for main in ("main_funestra_", "main_"):
         if command.startswith(main) and command != "main_kino_activate":
-            return f"{orientation}_{command.removeprefix(main)}"
+            return f"{geometry}_{command.removeprefix(main)}"
     return command
 
 
@@ -1046,7 +1046,7 @@ def test_in_genau_a_slideshow_on_its_own_wears_the_main_hud_s_genau_controls_as_
         for row in main)
 
 
-def test_in_genau_each_button_of_a_slideshow_on_its_own_posts_genau_s_verb_or_its_orientation_s():
+def test_in_genau_each_button_of_a_slideshow_on_its_own_posts_genau_s_verb_or_its_geometry_s():
     rows = hud_rows(HudKind.SLIDESHOW, HudFacts(funestra="portrait", **_GENAU_FACTS))
 
     assert [[button.command for button in row if button.command] for row in rows] == [
@@ -1247,8 +1247,8 @@ def _second_row(**facts) -> tuple[Button, ...]:
 def test_portrait_and_landscape_lead_the_inclusion_pairs_then_2d_and_vr_in_both_modes():
     for mode in MainMode:
         commands = _commands(_second_row(main_mode=mode, plays_vr=True, plays_flat=True))
-        orientation = commands.index("main_orientation_landscape")
-        assert commands[orientation + 2:orientation + 4] == [
+        geometry = commands.index("main_orientation_landscape")
+        assert commands[geometry + 2:geometry + 4] == [
             "main_projection_vr", "main_projection_flat"], (mode, commands)
 
 
@@ -1367,3 +1367,11 @@ def test_the_versions_button_closes_kinos_row_as_a_group_of_its_own():
     last = _second_row(main_mode=MainMode.KINO)[-1]
 
     assert (last.command, last.group_break) == ("main_funestra_cycle_version", True)
+
+
+def test_the_geometry_pair_keeps_the_press_names_fun_time_and_origenerator_answer():
+    assert {command: GEOMETRY.asked[command] for command in (
+        "main_orientation_portrait", "main_orientation_landscape",
+        "main_orientation_both", "main_orientation_none")} == {
+        "main_orientation_portrait": (True, False), "main_orientation_landscape": (False, True),
+        "main_orientation_both": (True, True), "main_orientation_none": (False, False)}

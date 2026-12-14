@@ -1163,7 +1163,7 @@ class TestWhereInTheListItIs:
         assert playback.switching_versions is False
 
 
-class TestOrientation:
+class TestGeometry:
     def test_an_item_taller_than_it_is_wide_is_portrait(self, tmp_path):
         playback, engine = _make_playback(tmp_path)
 
@@ -1185,7 +1185,7 @@ class TestOrientation:
 
         assert playback.portrait is False
 
-    def test_an_item_not_measured_yet_has_no_orientation(self, tmp_path):
+    def test_an_item_not_measured_yet_has_no_geometry(self, tmp_path):
         playback, _engine = _make_playback(tmp_path)
 
         assert playback.portrait is None

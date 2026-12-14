@@ -4,7 +4,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from shared_ui.orientation import PORTRAIT, orientation_of_size
+from shared_ui.geometry import PORTRAIT, geometry_of_size
 
 from .cloud_playback import LOOKED_AHEAD, LOOKED_BACK
 from .funscript import Funscript
@@ -97,7 +97,7 @@ class Playback:
     @property
     def portrait(self) -> bool | None:
         width, height = self._engine.source_dims
-        return orientation_of_size(width, height) == PORTRAIT if width and height else None
+        return geometry_of_size(width, height) == PORTRAIT if width and height else None
 
     def funscript_of(self, video: Path) -> Path | None:
         return self._rides.funscript_path(video)

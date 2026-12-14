@@ -45,14 +45,14 @@ from .hud_title import (
 )
 from .inclusion_pair import (
     BOTH,
+    GEOMETRY,
     LENGTH,
-    ORIENTATION,
     PROJECTION,
     Included,
     InclusionPair,
+    geometry_pair,
     lengths_included,
     media_pair,
-    orientation_pair,
     projection_pair,
 )
 from .loop_cycle import ACTION, OFF, SEED
@@ -275,10 +275,10 @@ def _flick_trash(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
     return (_opening_the_lock_s_group(TRASH_FLICK, facts, shows),)
 
 
-def _orientation_on_its_own(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
+def _geometry_on_its_own(facts: HudFacts, _shows: Shows) -> tuple[Button, ...]:
     if facts.hosted:
         return ()
-    return orientation_pair(facts.funestra).buttons(
+    return geometry_pair(facts.funestra).buttons(
         (facts.plays_portrait, facts.plays_landscape), remembered=False, things="items")
 
 
@@ -313,14 +313,14 @@ def _inclusions(facts: HudFacts, shows: Shows) -> tuple[tuple[InclusionPair, Inc
         shown.append((PROJECTION, (bool(facts.plays_flat), bool(facts.plays_vr))))
     if shows is Shows.KINO:
         shown.append((LENGTH, lengths_included(facts.length_mode)))
-    shown.append((ORIENTATION, (facts.plays_portrait, facts.plays_landscape)))
+    shown.append((GEOMETRY, (facts.plays_portrait, facts.plays_landscape)))
     return tuple(shown)
 
 
 def _inclusion_buttons(facts: HudFacts, shows: Shows) -> tuple[Button, ...]:
     things = "videos" if shows is Shows.KINO else facts.flick_many
     offered = facts.plays_vr is not None and facts.plays_flat is not None
-    shown = [(orientation_pair(facts.funestra), (facts.plays_portrait, facts.plays_landscape), True),
+    shown = [(geometry_pair(facts.funestra), (facts.plays_portrait, facts.plays_landscape), True),
              (projection_pair(facts.funestra),
               (bool(facts.plays_flat), bool(facts.plays_vr)) if offered else BOTH, offered)]
     if shows is Shows.KINO:
@@ -357,7 +357,7 @@ TRANSPORT_CONTROLS: tuple[HudControl, ...] = (
     HudControl("reset", EVERY_SHOW, _reset),
     HudControl("browse_order", EVERY_SHOW, _browse_order),
     HudControl("inclusions", _KINO | _GENAU, _inclusion_buttons),
-    HudControl("orientation_on_its_own", _SLIDES, _orientation_on_its_own),
+    HudControl("geometry_on_its_own", _SLIDES, _geometry_on_its_own),
     HudControl("media", _SLIDES, _media),
     HudControl("special_collections", EVERY_SHOW, _special_collections),
     HudControl("versions", _KINO | _SLIDES, _versions),
@@ -536,7 +536,7 @@ def slideshow_title(facts: HudFacts, *, loop: str = "", action_filter: str = "")
         order=_order_word(facts),
         favorites=facts.favorites, enhanced=facts.enhanced,
         filters=(media_pair("").title_word(facts.media),
-                 ORIENTATION.title_word((facts.plays_portrait, facts.plays_landscape)),
+                 GEOMETRY.title_word((facts.plays_portrait, facts.plays_landscape)),
                  action_filter)))
 
 
@@ -549,9 +549,9 @@ def _main_titles(modes) -> set[str]:
         main_title(HudFacts(main_mode=mode, locked=locked, latest=latest, pace_s=_LONGEST_FLICK_SECONDS,
                             favorites=favorites, enhanced=enhanced,
                             plays_flat=projection[0], plays_vr=projection[1],
-                            length_mode=length, plays_portrait=orientation[0],
-                            plays_landscape=orientation[1]), ModeHud())
-        for mode, locked, latest, favorites, enhanced, projection, length, orientation in product(
+                            length_mode=length, plays_portrait=geometry[0],
+                            plays_landscape=geometry[1]), ModeHud())
+        for mode, locked, latest, favorites, enhanced, projection, length, geometry in product(
             modes, (True, False), (True, False, None), (True, False), (True, False),
             _ONE_OR_BOTH, (LengthMode.MIXED, LengthMode.FULL, LengthMode.CLIPS),
             _ONE_OR_BOTH)}
@@ -561,9 +561,9 @@ def _slideshow_titles() -> set[str]:
     return {
         slideshow_title(HudFacts(locked=locked, latest=latest, in_order=in_order,
                                  favorites=favorites, media=media, enhanced=enhanced,
-                                 plays_portrait=orientation[0], plays_landscape=orientation[1]),
+                                 plays_portrait=geometry[0], plays_landscape=geometry[1]),
                         loop=loop)
-        for loop, locked, latest, in_order, favorites, media, enhanced, orientation in product(
+        for loop, locked, latest, in_order, favorites, media, enhanced, geometry in product(
             (OFF, SEED, ACTION), (True, False), (True, False), IN_ORDER_LABELS, (True, False),
             _ONE_OR_BOTH, (True, False), _ONE_OR_BOTH)}
 

@@ -478,7 +478,7 @@
       "status": "kept"
     },
     {
-      "id": "orientation",
+      "id": "geometry",
       "thing": "whether an item, a Satellite or a slideshow is portrait or landscape, as the HUD's Portrait and Landscape buttons say",
       "screen": [
         "Portrait",
@@ -486,15 +486,20 @@
       ],
       "his_word": "geometry (2026-12-13; before that orientation, 2026-12-05)",
       "code_today": [
-        "orientation"
+        "geometry"
       ],
       "code_word": "geometry",
       "status": "ruled",
       "ruled": "2026-12-13, his ruling: say geometry, never orientation or shape, for portrait or landscape",
       "retired": [
-        "shape"
+        "shape",
+        "orientation"
       ],
       "keep": [
+        "\"orientation\"",
+        "orientation_pair",
+        "ORIENTATION",
+        "main_orientation_",
         "WaveformShape",
         " WaveformShape",
         "(WaveformShape)",

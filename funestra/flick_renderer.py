@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from shared_ui.orientation import PORTRAIT, orientation_of_size
+from shared_ui.geometry import PORTRAIT, geometry_of_size
 
 
 def phase_showing(index: int, frame_count: int) -> float:
@@ -41,7 +41,7 @@ class FlickRenderController:
         if entry is None or not entry["frames"]:
             return None
         height, width = entry["frames"][0].shape[:2]
-        return orientation_of_size(width, height) == PORTRAIT
+        return geometry_of_size(width, height) == PORTRAIT
 
     @property
     def playhead(self) -> tuple[int, int] | None:
