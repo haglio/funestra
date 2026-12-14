@@ -33,6 +33,7 @@ from funestra.said_to_either_app import (
     level_said,
     level_verb,
     level_words_shown,
+    said_in,
     said_to_genau,
 )
 from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
@@ -107,3 +108,12 @@ def test_the_words_a_reference_shows_for_a_level_are_ones_either_app_hears(bar):
     assert shown == (f"min {bar}", f"max {bar}", f"{bar} 0–100")
     assert all(SAID_TO_EITHER_APP[words] == level_verb(bar, value)
                for words, value in ((shown[0], 0), (shown[1], 100)))
+
+
+@pytest.mark.parametrize("said", ["genau mode", "animate as go now", "next genau"])
+def test_a_phrase_with_genau_in_it_is_heard_as_german(said):
+    assert said_in(said) == "de"
+
+
+def test_a_phrase_without_genau_in_it_is_heard_in_no_language_of_its_own():
+    assert said_in("kino mode") is None

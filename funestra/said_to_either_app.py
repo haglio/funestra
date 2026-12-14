@@ -32,7 +32,9 @@ HUMAN_INSPIRED_OFF = f"{_ROBOT_HAND}learned_off"
 FUNSCRIPTS_ON = "funscripts_on"
 FUNSCRIPTS_OFF = "funscripts_off"
 
-GENAU_SAID = ("genau", "go now")
+GENAU_SAID_WHEN_NOT_HEARD = "go now"
+GENAU_SAID = ("genau", GENAU_SAID_WHEN_NOT_HEARD)
+GERMAN = "de"
 GENAU = "genau_activate"
 KINO = "kino_activate"
 PREVIOUS_FLICK = "genau_prev_flick"
@@ -58,6 +60,10 @@ def _say(verb: str, *phrases: str) -> None:
 
 def level_command(bar: str) -> str:
     return f"{_ROBOT_HAND}{bar}"
+
+
+def said_in(phrase: str) -> str | None:
+    return GERMAN if any(said in phrase for said in GENAU_SAID) else None
 
 
 def level_verb(bar: str, value: int) -> str:

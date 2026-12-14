@@ -22,8 +22,8 @@ def _say(verb: str, *phrases: str) -> None:
             raise RuntimeError(f"“{phrase}” already means {taken}, cannot also mean {verb}")
 
 
-_say("lock_on", "lock", "lock video")
-_say("lock_off", "unlock", "unlock video")
+_say("lock_on", "lock", "lock video", "hold")
+_say("lock_off", "unlock", "unlock video", "release")
 _say("next", "next", "next video")
 _say("prev", "previous", "previous video")
 _say("nudge_next", "skip")
@@ -55,6 +55,8 @@ _say("volume_up", "loud", "louder")
 for _collection in ("favorites", "enhanced"):
     _say(f"{_collection}_on", _collection, f"{_collection} on")
     _say(f"{_collection}_off", f"{_collection} off")
+_say("enhanced_on", "enhanced only", "filter enhanced", "enhanced filter", "filter enhanced only",
+     "enhancements", "enhancements only", "filter enhancements")
 
 for _said, _asked in SPEEDS_SAID.items():
     _say(_asked, _said)
@@ -100,3 +102,15 @@ def aimed_at(name: str, phrase: str) -> tuple[str, ...]:
         at = said.index(_HUD)
         forms.append(" ".join((*said[:at], name, *said[at:])))
     return tuple(forms)
+
+
+EVERY_SATELLITE = "satellites"
+EVERY_FUNESTRA = "all"
+_ANSWERED_BY_EVERY_FUNESTRA = frozenset(
+    {"reset", *(f"{collection}_{on}" for collection in ("favorites", "enhanced") for on in ("on", "off"))})
+
+SAID_TO_EVERY_SATELLITE: Mapping[str, str] = MappingProxyType({
+    aimed: verb for phrase, verb in _SAID.items() for aimed in aimed_at(EVERY_SATELLITE, phrase)})
+SAID_TO_EVERY_FUNESTRA: Mapping[str, str] = MappingProxyType({
+    aimed: verb for phrase, verb in _SAID.items() if verb in _ANSWERED_BY_EVERY_FUNESTRA
+    for aimed in aimed_at(EVERY_FUNESTRA, phrase)})
