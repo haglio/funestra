@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 
 from app_support.black_margins import ShownPart
+from app_support.measured_margins import RECORD_ENV, RECORD_NAME
 
-from funestra.zoom_to_fit import RECORD_NAME, ZOOMS_NOTHING, ZoomToFit, zoom_for_the_library
+from funestra.zoom_to_fit import ZOOMS_NOTHING, ZoomToFit, zoom_for_the_library
 
 PILLARBOXED = ShownPart(1440, 1080, 240, 0)
 
@@ -130,12 +131,24 @@ class TestMeasuring:
         assert measures.measured == [video]
 
 
-def test_the_record_lives_in_the_librarys_app_data_for_funestra(tmp_path):
+def test_the_record_lives_in_the_librarys_app_data_for_funestra(tmp_path, monkeypatch):
+    monkeypatch.delenv(RECORD_ENV, raising=False)
     zoom = zoom_for_the_library(tmp_path, measure=_Measures(), start_thread=_at_once)
 
     zoom.shown_part_now(_video(tmp_path))
 
     assert (tmp_path / "app_data" / "funestra" / RECORD_NAME).is_file()
+
+
+def test_a_test_run_that_names_a_record_of_its_own_leaves_the_librarys_record_alone(tmp_path, monkeypatch):
+    the_runs_own = tmp_path / "the_run" / "black_margins.json"
+    monkeypatch.setenv(RECORD_ENV, str(the_runs_own))
+    zoom = zoom_for_the_library(tmp_path / "library", measure=_Measures(), start_thread=_at_once)
+
+    zoom.shown_part_now(_video(tmp_path))
+
+    assert the_runs_own.is_file()
+    assert not (tmp_path / "library" / "app_data" / "funestra" / RECORD_NAME).exists()
 
 
 def test_a_computer_with_no_library_zooms_nothing():
