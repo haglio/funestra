@@ -249,6 +249,22 @@ class TestARowOfAnAiVideo:
 
         assert (len(load_watch_stats(stats_file)), set(looks.made)) == (6, {"scandir"})
 
+    def test_counted_before_under_its_stored_key_is_still_never_given_a_record(
+        self, tmp_path: Path, video: Path,
+    ):
+        stats_file = tmp_path / "watch_stats.json"
+        counted_before = video.with_name("Scene Two_topaz.mp4")
+        counted_before.write_text("v", encoding="utf-8")
+        stats_file.write_text(json.dumps({normalize_path_key(str(counted_before)): {
+            "completions": 2, "skips": 0, "locks": 0}}), encoding="utf-8")
+
+        record_watch_event(stats_file, str(video), "completion")
+
+        assert (sorted(path.name for path in (tmp_path / "library").rglob("*.json")),
+                load_watch_stats(stats_file)) == ([], {
+                    normalize_path_key(str(counted_before)): {"completions": 2, "skips": 0, "locks": 0},
+                    normalize_path_key(str(video)): {"completions": 1, "skips": 0, "locks": 0}})
+
     def test_counted_under_its_id_before_stays_there_for_evolver_to_add_in(
         self, tmp_path: Path, video: Path,
     ):
