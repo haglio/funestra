@@ -80,9 +80,10 @@ def _is_a_path(key: str) -> bool:
 
 
 def _key_of(video_path: str, listings: FolderListings) -> str:
-    if is_ai_video(video_path):
+    on_disk = listings.spelled(video_path)
+    if on_disk is None or is_ai_video(Path(on_disk)):
         return normalize_path_key(video_path)
-    record = video_ids.record_of(Path(video_path)) if listings.holds(video_path) else None
+    record = video_ids.record_of(Path(on_disk))
     return video_ids.id_of(record) if record is not None else normalize_path_key(video_path)
 
 
