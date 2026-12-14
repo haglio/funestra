@@ -35,7 +35,6 @@ from funestra.funestra_verbs import (
     SEEK_BACK,
     SEEK_FWD,
     SET_FILL_HEIGHT,
-    SET_FUNSCRIPTS_ON,
     SET_MAX_INTENSITY,
     SET_PACE,
     SET_SPEED,
@@ -50,6 +49,7 @@ from funestra.funestra_verbs import (
     play_next,
     step_version,
 )
+from funestra.funscripts_verb import SET_FUNSCRIPTS_ON
 from funestra.playback_rate import NORMAL_RATE
 from funestra.playlist import PlaylistItem
 from funestra.volume import VolumeHud
@@ -507,7 +507,7 @@ class TestWhoHasTheWindow:
         assert apply_command(f"{SHOW} genau", _controls(tmp_path)) is False
 
 
-def test_every_verb_a_funestra_answers_is_spelled_in_the_familys_vocabulary():
+def test_every_verb_a_funestra_answers_is_spelled_in_the_familys_vocabulary_or_beside_it():
     assert set(VERBS) == {
         NEXT, PREV, LOCK_ON, LOCK_OFF, TOGGLE_LOCK, HOLD_ON, HOLD_OFF, TRASH, LET_GO, NEXT_VERSION, PREV_VERSION, FORGET_VERSIONS,
         SEEK_FWD, SEEK_BACK, SCRUB_TO, SCRUB_DONE, SPEED_UP, SPEED_DOWN, SET_SPEED, PLAY_FILE, PLAY_NEXT,
@@ -516,7 +516,7 @@ def test_every_verb_a_funestra_answers_is_spelled_in_the_familys_vocabulary():
         SET_MAX_INTENSITY, SET_VOLUME, SHOW,
         JUMP_TO_FUNSCRIPT, NEXT_FUNSCRIPTED,
     }
-    assert all(getattr(funestra_verbs, verb) == verb for verb in VERBS)
+    assert set(VERBS) - set(vars(funestra_verbs)) == {SET_FUNSCRIPTS_ON}
 
 
 class TestVersionVerbs:
