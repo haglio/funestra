@@ -202,3 +202,15 @@ def test_the_file_is_written_by_whoever_the_points_are_handed_since_five_thousan
 
     assert written_by_the_points is False
     assert json.loads(file.read_text(encoding="utf-8")) == {str(VIDEO).lower(): 300_000}
+
+
+def test_a_video_moved_since_it_was_left_comes_back_where_it_was_at_its_new_place(tmp_path):
+    file = tmp_path / "points.json"
+    was = tmp_path / "was" / "feature.mp4"
+    _watch(_points(file), was, 300_000)
+    moved = tmp_path / "now" / "feature.mp4"
+    moved.parent.mkdir()
+    moved.write_bytes(b"v")
+
+    assert PlayPoints(file).point_for(moved) == 300_000
+    assert list(json.loads(file.read_text(encoding="utf-8"))) == [str(moved).lower()]
