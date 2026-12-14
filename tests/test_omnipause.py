@@ -1,12 +1,22 @@
 from __future__ import annotations
 
+import pytest
+from app_support import osr2_hold
+
+from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.omnipause import (
     DURING_OMNIPAUSE,
+    ENTER,
     HEARD_DURING_OMNIPAUSE,
     KEYS_LIVE_DURING_OMNIPAUSE,
+    LEAVE,
+    TOGGLE,
+    Turn,
     VoiceHold,
     VoiceHolds,
     ignored,
+    turn,
+    turn_the_room,
 )
 from funestra.said_to_either_app import PAUSE, PLAY, QUIT, RELIEF
 
@@ -54,3 +64,41 @@ def test_the_same_hold_twice_is_one_change():
 
 def test_only_esc_shift_esc_and_quit_stay_live_on_the_keys_during_omnipause():
     assert KEYS_LIVE_DURING_OMNIPAUSE == ("Esc", "Shift+Esc", "Ctrl+Alt+Q")
+
+
+def test_a_toggle_pauses_a_room_that_is_playing():
+    assert turn(TOGGLE, paused=False) == Turn(paused=True, osr2_told=osr2_hold.PARK)
+
+
+def test_a_toggle_plays_a_room_that_is_paused():
+    assert turn(TOGGLE, paused=True).paused is False
+
+
+def test_pausing_again_keeps_the_room_paused_and_the_osr2_parked():
+    assert turn(ENTER, paused=True) == Turn(paused=True, osr2_told=osr2_hold.PARK)
+
+
+def test_playing_hands_the_osr2_back_unless_a_hold_is_keeping_it():
+    told = {control: turn(LEAVE, paused=True, osr2_control=control).osr2_told
+            for control in (OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED)}
+    assert told == {OSR2_DRIVING: osr2_hold.RESUME, OSR2_PARKED: osr2_hold.PARK,
+                    OSR2_RETRACTED: osr2_hold.RETRACT}
+
+
+def test_a_turn_names_itself_in_the_log():
+    assert turn(ENTER, paused=False).log_line == "OmniPause: entering"
+    assert turn(LEAVE, paused=True).log_line == "OmniPause: leaving"
+
+
+def test_an_unknown_action_is_refused():
+    with pytest.raises(ValueError, match="sideways"):
+        turn("sideways", paused=False)
+
+
+def test_turning_the_room_tells_everything_in_it_the_turn_in_order():
+    heard = []
+    the_turn = turn_the_room(TOGGLE, paused=False, told=(
+        lambda turned: heard.append(("first", turned)),
+        lambda turned: heard.append(("second", turned))))
+    assert heard == [("first", the_turn), ("second", the_turn)]
+    assert the_turn.paused is True
