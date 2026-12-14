@@ -6,9 +6,11 @@ from funestra import genau_status
 from funestra.flick_advance import FlickAdvanceState
 from funestra.genau_status import (
     FlickOnScreen,
+    GenauStatus,
     StatusFile,
     build_status_text,
     genau_status_from,
+    published_genau_status,
 )
 from funestra.learned_motion import LearnedMotionState
 from funestra.robot_hand import RobotHandState, WaveformShape
@@ -269,3 +271,24 @@ def test_a_status_with_nothing_coming_says_so():
     values = dict(line.split("=", 1) for line in build_status_text(RobotHandState()).splitlines())
 
     assert genau_status_from(values).coming == ""
+
+
+def test_a_genau_status_without_a_lock_has_not_been_published_yet(tmp_path: Path):
+    status_file = tmp_path / "genau_status.txt"
+    status_file.write_text("shape=sine\n", encoding="utf-8")
+
+    assert published_genau_status(status_file) is None
+    assert published_genau_status(tmp_path) is None
+    status_file.write_text("locked=0\n", encoding="utf-8")
+    assert published_genau_status(status_file) == GenauStatus(locked=False)
+
+
+def test_a_genau_status_is_read_the_way_its_reader_is_handed(tmp_path: Path):
+    asked = []
+
+    def read(path):
+        asked.append(path)
+        return {"locked": "1"}
+
+    assert published_genau_status(tmp_path / "status.txt", read=read) == GenauStatus(locked=True)
+    assert asked == [tmp_path / "status.txt"]

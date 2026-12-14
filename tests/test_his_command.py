@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from shared_ui.message_shape import answering_his_command, is_answering_his_command
 
-from funestra.his_command import answered_as_told, marked_if_heard, tell_a_funestra
+from funestra.his_command import (
+    answered_as_told,
+    marked_if_heard,
+    tell_a_funestra,
+    tell_the_max_intensity,
+)
 
 
 def test_a_verb_sent_while_his_spoken_command_is_answered_says_it_was_heard():
@@ -33,3 +38,13 @@ def test_a_heard_verb_is_answered_as_his_command_without_the_word_that_marks_it(
 def test_a_verb_with_no_mark_is_answered_as_a_press():
     with answered_as_told("NEXT 12.5") as command:
         assert (command, is_answering_his_command()) == ("NEXT 12.5", False)
+
+
+def test_the_max_intensity_reaches_every_funestra_that_can_drive_the_osr2(tmp_path):
+    channels = [tmp_path / "genau.txt", tmp_path / "satellite.txt"]
+
+    with answering_his_command():
+        tell_the_max_intensity(channels, 35)
+
+    assert [c.read_text(encoding="utf-8").splitlines() for c in channels] == [
+        ["SET_MAX_INTENSITY 35 heard"], ["SET_MAX_INTENSITY 35 heard"]]
