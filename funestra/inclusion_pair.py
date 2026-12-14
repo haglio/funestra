@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from shared_ui.orientation import LANDSCAPE, PORTRAIT
+from shared_ui.geometry import LANDSCAPE, PORTRAIT
 
 from funestra.hud_button import Button
 from funestra.hud_controls import lit_or_remembered
@@ -123,13 +123,17 @@ def projection_pair(funestra: str) -> InclusionPair:
                  Kind("VR", shared_icon("vr_hemisphere"), "VR {things}"), ("flat", "vr"))
 
 
-def orientation_pair(funestra: str) -> InclusionPair:
+def geometry_pair(funestra: str) -> InclusionPair:
     return _pair(funestra, "orientation",
                  Kind("Portrait", shared_icon(PORTRAIT), "portrait {things}"),
                  Kind("Landscape", shared_icon(LANDSCAPE), "landscape {things}"),
                  ("portrait", "landscape"))
 
 
+orientation_pair = geometry_pair
+
+
 PROJECTION = projection_pair("main")
-ORIENTATION = orientation_pair("main")
+GEOMETRY = geometry_pair("main")
+ORIENTATION = GEOMETRY
 

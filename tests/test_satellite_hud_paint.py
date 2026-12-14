@@ -1776,7 +1776,7 @@ def test_genaus_seconds_show_their_number():
     assert "7s" in [button.icon for _rect, button in rendered.targets.buttons]
 
 
-def test_a_slideshow_of_both_orientations_has_room_for_its_whole_nav_map(thumb):
+def test_a_slideshow_of_both_geometries_has_room_for_its_whole_nav_map(thumb):
     rendered = HudRenderer("both").render(_crowded("both", thumb))
     height, width = rendered.bgra.shape[:2]
 
