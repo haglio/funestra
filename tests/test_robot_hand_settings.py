@@ -19,11 +19,11 @@ def test_each_bar_left_elsewhere_is_set_back():
 def test_a_shape_is_cycled_to_from_the_one_genau_opens_on():
     shapes = list(WaveformShape)
 
-    assert lines_putting_back(RobotHandSettings(shape=shapes[3].value)) == [CYCLE_SHAPE] * 3
+    assert lines_putting_back(RobotHandSettings(waveform=shapes[3].value)) == [CYCLE_SHAPE] * 3
 
 
 def test_a_shape_genau_does_not_know_is_left_alone():
-    assert lines_putting_back(RobotHandSettings(shape="made_up")) == []
+    assert lines_putting_back(RobotHandSettings(waveform="made_up")) == []
 
 
 def test_human_inspired_is_turned_back_on():
@@ -40,4 +40,4 @@ def test_the_settings_are_heard_from_what_genau_draws_and_says():
     heard = RobotHandSettings.heard(drive, learned=True, off=False)
 
     assert heard == RobotHandSettings(speed=61, amplitude=30, center=44,
-                                      shape=WaveformShape.SAWTOOTH.value, learned=True, off=False)
+                                      waveform=WaveformShape.SAWTOOTH.value, learned=True, off=False)
