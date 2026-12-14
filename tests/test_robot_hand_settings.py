@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from funestra.genau_controls import AMP, CENTER, CYCLE_SHAPE, LEARNED_ON, ROBOT_HAND_OFF, SPEED
+from funestra.osr2_visualizer import DriveHud
+from funestra.robot_hand import WaveformShape
+from funestra.robot_hand_settings import RobotHandSettings, lines_putting_back
+
+
+def test_settings_a_genau_opens_on_need_no_line():
+    assert lines_putting_back(RobotHandSettings()) == []
+
+
+def test_each_bar_left_elsewhere_is_set_back():
+    left = RobotHandSettings(speed=72, amplitude=40, center=35)
+
+    assert lines_putting_back(left) == [f"{SPEED} 72", f"{AMP} 40", f"{CENTER} 35"]
+
+
+def test_a_shape_is_cycled_to_from_the_one_genau_opens_on():
+    shapes = list(WaveformShape)
+
+    assert lines_putting_back(RobotHandSettings(shape=shapes[3].value)) == [CYCLE_SHAPE] * 3
+
+
+def test_a_shape_genau_does_not_know_is_left_alone():
+    assert lines_putting_back(RobotHandSettings(shape="made_up")) == []
+
+
+def test_human_inspired_is_turned_back_on():
+    assert lines_putting_back(RobotHandSettings(learned=True)) == [LEARNED_ON]
+
+
+def test_a_robot_hand_left_off_stays_off_whether_or_not_it_was_human_inspired():
+    assert lines_putting_back(RobotHandSettings(learned=True, off=True)) == [ROBOT_HAND_OFF]
+
+
+def test_the_settings_are_heard_from_what_genau_draws_and_says():
+    drive = DriveHud(speed=61, amplitude=30, center=44, shape=WaveformShape.SAWTOOTH.value)
+
+    heard = RobotHandSettings.heard(drive, learned=True, off=False)
+
+    assert heard == RobotHandSettings(speed=61, amplitude=30, center=44,
+                                      shape=WaveformShape.SAWTOOTH.value, learned=True, off=False)
