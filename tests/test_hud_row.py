@@ -21,9 +21,9 @@ from funestra.hud_row import (
     RowHud,
     RowPress,
     RowSection,
+    moment_under_the_track,
     row_layout,
     row_part,
-    scrub_to,
     time_under,
     turn_to,
     volume_to,
@@ -241,9 +241,9 @@ class TestWhatAPressOnTheRowIsOn:
     def test_a_press_along_the_track_names_the_time_under_it(self):
         x0, x1 = self.LAYOUT.track
 
-        assert scrub_to(x0, self.LAYOUT, duration_ms=60_000) == 0
-        assert scrub_to(x1, self.LAYOUT, duration_ms=60_000) == 60_000
-        assert 29_000 < scrub_to((x0 + x1) // 2, self.LAYOUT, duration_ms=60_000) < 31_000
+        assert moment_under_the_track(x0, self.LAYOUT, duration_ms=60_000) == 0
+        assert moment_under_the_track(x1, self.LAYOUT, duration_ms=60_000) == 60_000
+        assert 29_000 < moment_under_the_track((x0 + x1) // 2, self.LAYOUT, duration_ms=60_000) < 31_000
 
     def test_a_press_along_the_slider_names_the_level_under_it(self):
         volume_control_x, volume_control_y = volume_control_xy(viewport_w=WIDTH, viewport_h=ROW_H, timeline_h=ROW_H)
