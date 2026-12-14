@@ -6,8 +6,8 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
+from app_support import video_ids
 from app_support.file_channel import publish_whole
-from app_support.moved_videos import key_it_was_kept_under
 
 from .off_the_loop import at_once
 
@@ -21,10 +21,6 @@ PLAYED_ON_MS = 2_000
 WRITE_EVERY_S = 10.0
 
 
-def _key(video: Path | str) -> str:
-    return str(Path(str(video).strip())).lower()
-
-
 class PlayPoints:
     def __init__(self, path: Path | None, *, clock=time.monotonic,
                  behind: Callable[[Callable[[], None]], None] = at_once) -> None:
@@ -33,28 +29,20 @@ class PlayPoints:
         self._behind = behind
         self._points = self._read()
         self._watching = ""
+        self._watching_key = ""
         self._at_ms = 0.0
         self._written_at = float("-inf")
 
     def point_for(self, video: Path | str) -> int:
-        key = _key(video)
-        if key not in self._points:
-            self._follow_here(video, key)
-        return self._points.get(key, 0)
-
-    def _follow_here(self, video: Path | str, key: str) -> None:
-        moved_from = key_it_was_kept_under(self._points, video)
-        if moved_from is not None:
-            self._points = {key if kept == moved_from else kept: point for kept, point in self._points.items()}
-            self._write()
+        return self._points.get(video_ids.key_of(video), 0)
 
     def observe(self, video: Path | str, position_ms: float, duration_ms: float) -> None:
         if duration_ms <= 0:
             return
-        key = _key(video)
-        if key != self._watching:
+        if str(video) != self._watching:
             self.leave()
-            self._watching, self._at_ms = key, position_ms
+            self._watching, self._at_ms = str(video), position_ms
+            self._watching_key = video_ids.key_of(video, give_one=True)
             return
         played_on = 0 <= position_ms - self._at_ms < PLAYED_ON_MS
         self._at_ms = position_ms
@@ -68,11 +56,11 @@ class PlayPoints:
     def leave(self) -> None:
         if self._watching:
             self._write_point()
-        self._watching, self._at_ms = "", 0.0
+        self._watching, self._watching_key, self._at_ms = "", "", 0.0
 
     def _write_point(self) -> None:
         self._written_at = self._clock()
-        key, point = self._watching, max(0, int(self._at_ms))
+        key, point = self._watching_key, max(0, int(self._at_ms))
         if point:
             if self._points.get(key) == point:
                 return

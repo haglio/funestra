@@ -3,7 +3,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from funestra.play_points import REMEMBERED, WRITE_EVERY_S, PlayPoints, play_points_filename
+from app_support import haglio_settings, video_ids
+
+from funestra.play_points import (
+    REMEMBERED,
+    WRITE_EVERY_S,
+    PlayPoints,
+    play_points_filename,
+)
 
 VIDEO = Path("C:/library/feature.mp4")
 OTHER = Path("C:/library/another.mp4")
@@ -204,13 +211,19 @@ def test_the_file_is_written_by_whoever_the_points_are_handed_since_five_thousan
     assert json.loads(file.read_text(encoding="utf-8")) == {str(VIDEO).lower(): 300_000}
 
 
-def test_a_video_moved_since_it_was_left_comes_back_where_it_was_at_its_new_place(tmp_path):
+def test_a_library_video_moved_with_its_record_comes_back_where_it_was_at_its_new_place(tmp_path, monkeypatch):
+    settings = tmp_path / "settings.json"
+    settings.write_text(json.dumps({"library_root": str(tmp_path / "library")}), encoding="utf-8")
+    monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
     file = tmp_path / "points.json"
-    was = tmp_path / "was" / "feature.mp4"
+    was = tmp_path / "library" / "videos" / "videos" / "2D" / "feature.mp4"
+    was.parent.mkdir(parents=True)
+    was.write_bytes(b"v")
     _watch(_points(file), was, 300_000)
-    moved = tmp_path / "now" / "feature.mp4"
-    moved.parent.mkdir()
-    moved.write_bytes(b"v")
+    moved = was.parent.parent / "elsewhere" / was.name
+    for old, new in ((video_ids.record_of(was), video_ids.record_of(moved)), (was, moved)):
+        new.parent.mkdir(parents=True, exist_ok=True)
+        old.replace(new)
 
     assert PlayPoints(file).point_for(moved) == 300_000
-    assert list(json.loads(file.read_text(encoding="utf-8"))) == [str(moved).lower()]
+    assert list(json.loads(file.read_text(encoding="utf-8"))) == [video_ids.key_of(moved)]
