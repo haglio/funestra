@@ -238,7 +238,7 @@ class RowPress:
     def _act(self, px: int, py: int, *, layout: RowLayout, duration_ms: float) -> None:
         px, py = layout.local(px, py)
         if self._holding == SCRUBBER:
-            moment = scrub_to(px, layout, duration_ms=duration_ms)
+            moment = moment_at(px, layout, duration_ms=duration_ms)
             (self._scrub.drag if self._scrub.held else self._scrub.press)(moment)
         elif self._holding == DIAL and self._seek_loop is not None:
             self._seek_loop(turn_to(px, py, layout))
@@ -252,7 +252,7 @@ def _nothing(_value) -> None:
     pass
 
 
-def scrub_to(px: int, layout: RowLayout, *, duration_ms: float) -> float:
+def moment_at(px: int, layout: RowLayout, *, duration_ms: float) -> float:
     return time_at_x(px, duration_ms, *layout.track)
 
 
@@ -260,7 +260,7 @@ def time_under(px: int, py: int, layout: RowLayout, row: RowHud) -> str:
     x0, x1 = layout.track
     if row.duration_ms <= 0 or not x0 <= px <= x1 or row_part(px, py, layout) != SCRUBBER:
         return ""
-    return clock_text(scrub_to(px, layout, duration_ms=row.duration_ms), row.duration_ms)
+    return clock_text(moment_at(px, layout, duration_ms=row.duration_ms), row.duration_ms)
 
 
 def volume_to(px: int, py: int, layout: RowLayout) -> int:
