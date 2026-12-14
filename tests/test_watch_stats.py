@@ -196,17 +196,18 @@ class TestARowOfALibraryVideo:
         assert load_watch_stats(stats_file) == {
             video_ids.id_of(video_ids.record_of(video)): {"completions": 1, "skips": 0, "locks": 0}}
 
-    def test_counted_under_its_path_before_ids_is_moved_to_its_id_with_its_counts_kept(
-        self, tmp_path: Path, video: Path,
-    ):
+    def test_keeps_its_counts_when_it_moves_with_its_record(self, tmp_path: Path, video: Path):
         stats_file = tmp_path / "watch_stats.json"
-        stats_file.write_text(json.dumps({normalize_path_key(str(video)): {
-            "completions": 4, "skips": 1, "locks": 2}}), encoding="utf-8")
+        record_watch_event(stats_file, str(video), "completion")
+        moved = video.parent.parent / "elsewhere" / video.name
+        for was, now in ((video_ids.record_of(video), video_ids.record_of(moved)), (video, moved)):
+            now.parent.mkdir(parents=True, exist_ok=True)
+            was.replace(now)
 
-        record_watch_event(stats_file, str(video), "skip")
+        record_watch_event(stats_file, str(moved), "completion")
 
         assert load_watch_stats(stats_file) == {
-            video_ids.id_of(video_ids.record_of(video)): {"completions": 4, "skips": 2, "locks": 2}}
+            video_ids.id_of(video_ids.record_of(moved)): {"completions": 2, "skips": 0, "locks": 0}}
 
 
 class TestARowOfAnAiVideo:
@@ -231,7 +232,7 @@ class TestARowOfAnAiVideo:
             normalize_path_key(str(video)): {"completions": 0, "skips": 0, "locks": 1}}
         assert not video_ids.record_of(video).exists()
 
-    def test_a_watch_looks_at_the_folder_of_many_counted_videos_and_at_none_of_them_alone(
+    def test_a_watch_looks_at_none_of_the_other_counted_videos(
         self, tmp_path: Path, video: Path, monkeypatch,
     ):
         stats_file = tmp_path / "watch_stats.json"
@@ -244,7 +245,7 @@ class TestARowOfAnAiVideo:
 
         record_watch_event(stats_file, str(video), "completion")
 
-        assert (len(load_watch_stats(stats_file)), set(looks.made)) == (6, {"scandir"})
+        assert (len(load_watch_stats(stats_file)), looks.total) == (6, 0)
 
     def test_counted_before_under_its_stored_key_is_still_never_given_a_record(
         self, tmp_path: Path, video: Path,
@@ -274,18 +275,3 @@ class TestARowOfAnAiVideo:
         assert load_watch_stats(stats_file) == {
             "made-up-id": {"completions": 3, "skips": 0, "locks": 0},
             normalize_path_key(str(video)): {"completions": 1, "skips": 0, "locks": 0}}
-
-
-def test_a_video_moved_since_it_was_counted_keeps_its_counts_at_its_new_place(tmp_path: Path):
-    stats_file = tmp_path / "watch_stats.json"
-    (tmp_path / "was").mkdir()
-    was = _touch(tmp_path / "was", "clip.mp4")
-    record_watch_event(stats_file, was, "completion")
-    shutil.rmtree(tmp_path / "was")
-    (tmp_path / "now").mkdir()
-    moved = _touch(tmp_path / "now", "clip.mp4")
-
-    record_watch_event(stats_file, moved, "completion")
-
-    assert load_watch_stats(stats_file) == {
-        normalize_path_key(moved): {"completions": 2, "skips": 0, "locks": 0}}

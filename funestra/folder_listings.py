@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path, PurePath
+from pathlib import Path
 from typing import NamedTuple
 
 
@@ -26,16 +26,6 @@ class FolderListings:
 
     def holds(self, path: str | Path) -> bool:
         return self._listed(path) is not None
-
-    def spelled(self, path: str | Path) -> str | None:
-        whole = PurePath(os.path.abspath(path))
-        spelled = whole.anchor
-        for part in whole.parts[1:]:
-            listed = self._listed(os.path.join(spelled, part))
-            if listed is None:
-                return None
-            spelled = os.path.join(spelled, listed.name)
-        return spelled
 
     def _listed(self, video: str | Path) -> _Listed | None:
         folder, name = os.path.split(os.path.abspath(video))

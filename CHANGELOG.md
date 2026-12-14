@@ -9,6 +9,13 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-14 — A video's counts and saved place are kept under its ID
+
+`watch_stats` and `play_points` ask app_support's `video_ids.key_of` for the key
+a video's watch counts and saved place are kept under, so neither looks for
+them by file name any more. `FolderListings.spelled`, which only that looking
+used, is gone.
+
 ## 2026-12-13 — Genau's flick only moves forward, with no skip at a turn
 
 `flick_scrub.scrub_flick` is gone; `FlickScrub.follow` is in its place, told the
