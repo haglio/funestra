@@ -124,7 +124,7 @@ def projection_pair(funestra: str) -> InclusionPair:
 
 
 def geometry_pair(funestra: str) -> InclusionPair:
-    return _pair(funestra, "orientation",
+    return _pair(funestra, "geometry",
                  Kind("Portrait", shared_icon(PORTRAIT), "portrait {things}"),
                  Kind("Landscape", shared_icon(LANDSCAPE), "landscape {things}"),
                  ("portrait", "landscape"))
