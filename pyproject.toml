@@ -71,9 +71,6 @@ siblings = ["app_support", "shared_ui"]
 # Every caller of this package lives outside it, so the apps beside this
 # checkout are read with its tests, and what they use counts as used.
 apps-are-callers = true
-# The geometry pair's old names, read by Fun Time and Origenerator until they
-# take the release that says geometry.
-unread-constants = ["orientation_pair", "ORIENTATION"]
 # The broker's contract names the folder Fun Time starts the tray from.
 unread-dataclass-fields = ["BrokerContract.package_dir"]
 

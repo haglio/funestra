@@ -130,10 +130,6 @@ def geometry_pair(funestra: str) -> InclusionPair:
                  ("portrait", "landscape"))
 
 
-orientation_pair = geometry_pair
-
-
 PROJECTION = projection_pair("main")
 GEOMETRY = geometry_pair("main")
-ORIENTATION = GEOMETRY
 
