@@ -9,6 +9,12 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-15 — The geometry presses say geometry
+
+The presses `inclusion_pair.geometry_pair` makes are `main_geometry_portrait`
+and the like where they were `main_orientation_portrait`. An app asks the pair
+for a press's name rather than spelling it.
+
 ## 2026-12-14 — A video's counts and saved place are kept under its ID
 
 `watch_stats` and `play_points` ask app_support's `video_ids.key_of` for the key

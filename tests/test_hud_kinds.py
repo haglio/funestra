@@ -779,7 +779,7 @@ class TestGeometryPair:
     def _pair(self, main_mode=MainMode.KINO, *, things=None, **over) -> tuple[Button, ...]:
         rows = main_hud_rows(_main_facts(main_mode=main_mode, latest=False, **over))
         by_face = {b.icon: b for row in rows for b in row
-                   if b.command.startswith("main_orientation")}
+                   if b.command.startswith("main_geometry")}
         return tuple(by_face[face] for face in (PORTRAIT_ICON, LANDSCAPE_ICON) if face in by_face)
 
     def test_they_wear_the_familys_portrait_and_landscape_marks(self):
@@ -792,14 +792,14 @@ class TestGeometryPair:
 
         assert (portrait.lit, landscape.lit) == (True, True)
         assert (portrait.command, landscape.command) == (
-            "main_orientation_landscape", "main_orientation_portrait")
+            "main_geometry_landscape", "main_geometry_portrait")
 
     def test_the_dark_one_asks_for_both_and_the_last_lit_one_for_neither(self):
         portrait, landscape = self._pair(plays_portrait=False)
 
         assert (portrait.lit, landscape.lit) == (False, True)
         assert (portrait.command, landscape.command) == (
-            "main_orientation_both", "main_orientation_none")
+            "main_geometry_both", "main_geometry_none")
 
     def test_they_lead_the_inclusion_pairs_right_after_the_browse_order_in_a_group_of_their_own(self):
         placed = place_rows(main_hud_rows(_main_facts(main_mode=MainMode.KINO, latest=False)), x=0, y=0)
@@ -859,7 +859,7 @@ SLIDESHOW_THE_ROW = [
     "prev", "nudge_prev", "nudge_next", "next", "trash", "lock", "funscript_jump",
     "reset", "shuffle", "latest", "media_videos", "media_images", "enhanced", "favorites",
     "cycle_version"]
-_ITS_OWN_SHAPES = ["orientation_landscape", "orientation_portrait"]
+_ITS_OWN_SHAPES = ["geometry_landscape", "geometry_portrait"]
 SLIDESHOW_ON_ITS_OWN_ROW = [*SLIDESHOW_THE_ROW[:10], *_ITS_OWN_SHAPES, *SLIDESHOW_THE_ROW[10:]]
 
 
@@ -1053,8 +1053,8 @@ def test_in_genau_each_button_of_a_slideshow_on_its_own_posts_genau_s_verb_or_it
         ["main_kino_activate", "genau_activate", "genau_prev_flick", "genau_nudge_prev",
          "genau_nudge_next", "genau_next_flick", "genau_trash_flick", "portrait_lock",
          "genau_funscript_jump", "portrait_minimize"],
-        ["genau_reset", "portrait_shuffle", "portrait_latest", "portrait_orientation_landscape",
-         "portrait_orientation_portrait", "portrait_projection_none", "portrait_projection_both",
+        ["genau_reset", "portrait_shuffle", "portrait_latest", "portrait_geometry_landscape",
+         "portrait_geometry_portrait", "portrait_projection_none", "portrait_projection_both",
          "portrait_enhanced", "portrait_favorites", "genau_flip_ends"],
         ["portrait_speed_down", "portrait_speed_up", "genau_flick_seconds_down",
          "genau_flick_seconds_up"],
@@ -1247,7 +1247,7 @@ def _second_row(**facts) -> tuple[Button, ...]:
 def test_portrait_and_landscape_lead_the_inclusion_pairs_then_2d_and_vr_in_both_modes():
     for mode in MainMode:
         commands = _commands(_second_row(main_mode=mode, plays_vr=True, plays_flat=True))
-        geometry = commands.index("main_orientation_landscape")
+        geometry = commands.index("main_geometry_landscape")
         assert commands[geometry + 2:geometry + 4] == [
             "main_projection_vr", "main_projection_flat"], (mode, commands)
 
@@ -1309,7 +1309,7 @@ def test_every_button_kino_and_genau_share_sits_in_the_same_place_in_both():
 
     kino, genau = placed(MainMode.KINO), placed(MainMode.GENAU)
     shared = {"reset", "shuffle", "latest",
-              "orientation_portrait", "orientation_landscape", "projection_vr", "projection_flat"}
+              "geometry_portrait", "geometry_landscape", "projection_vr", "projection_flat"}
 
     assert {name: kino[name][0] for name in shared} == {name: genau[name][0] for name in shared}
 
@@ -1345,8 +1345,8 @@ def test_a_slideshow_on_its_own_includes_portrait_and_landscape_where_kino_and_g
     alone = _by_name(hosted=False, plays_portrait=False)
 
     assert _names(_button_row(hosted=False)) == SLIDESHOW_ON_ITS_OWN_ROW[7:]
-    assert [alone[name].lit for name in ("orientation_both", "orientation_none")] == [False, True]
-    assert alone["orientation_both"].group_break
+    assert [alone[name].lit for name in ("geometry_both", "geometry_none")] == [False, True]
+    assert alone["geometry_both"].group_break
 
 
 def test_a_slideshow_on_its_own_says_the_one_shape_it_plays_in_its_title():
@@ -1371,7 +1371,7 @@ def test_the_versions_button_closes_kinos_row_as_a_group_of_its_own():
 
 def test_the_geometry_pair_keeps_the_press_names_fun_time_and_origenerator_answer():
     assert {command: GEOMETRY.asked[command] for command in (
-        "main_orientation_portrait", "main_orientation_landscape",
-        "main_orientation_both", "main_orientation_none")} == {
-        "main_orientation_portrait": (True, False), "main_orientation_landscape": (False, True),
-        "main_orientation_both": (True, True), "main_orientation_none": (False, False)}
+        "main_geometry_portrait", "main_geometry_landscape",
+        "main_geometry_both", "main_geometry_none")} == {
+        "main_geometry_portrait": (True, False), "main_geometry_landscape": (False, True),
+        "main_geometry_both": (True, True), "main_geometry_none": (False, False)}
