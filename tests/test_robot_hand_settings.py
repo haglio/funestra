@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from funestra.genau_controls import AMP, CENTER, CYCLE_SHAPE, LEARNED_ON, ROBOT_HAND_OFF, SPEED
+from funestra.genau_status import GenauStatus
 from funestra.osr2_visualizer import DriveHud
 from funestra.robot_hand import WaveformShape
 from funestra.robot_hand_settings import RobotHandSettings, lines_putting_back
@@ -37,7 +38,17 @@ def test_a_robot_hand_left_off_stays_off_whether_or_not_it_was_human_inspired():
 def test_the_settings_are_heard_from_what_genau_draws_and_says():
     drive = DriveHud(speed=61, amplitude=30, center=44, shape=WaveformShape.SAWTOOTH.value)
 
-    heard = RobotHandSettings.heard(drive, learned=True, off=False)
+    heard = RobotHandSettings(off=True).having_heard(
+        drive, GenauStatus(learned_active=True, robot_hand_off=False))
 
     assert heard == RobotHandSettings(speed=61, amplitude=30, center=44,
                                       waveform=WaveformShape.SAWTOOTH.value, learned=True, off=False)
+
+
+def test_what_genau_has_yet_to_draw_or_say_leaves_the_settings_as_they_were():
+    left = RobotHandSettings(speed=72, learned=True, off=True)
+
+    assert left.having_heard(None, None) == left
+    assert left.having_heard(DriveHud(speed=61, amplitude=30, center=44, shape="sine"), None) == (
+        RobotHandSettings(speed=61, amplitude=30, center=44, learned=True, off=True))
+    assert left.having_heard(None, GenauStatus()) == RobotHandSettings(speed=72)

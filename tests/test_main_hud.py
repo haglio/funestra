@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from app_support import osr2_hold
 from shared_ui.icon_geometry import icon_names
 
 from funestra.hud_button import FIT_THE_WORD, Button
@@ -32,6 +33,7 @@ from funestra.main_hud import (
     MainHudModel,
     aim_row,
     hit_test,
+    hold_verb,
     kino_shows,
     main_hud_text,
     osr2_controls,
@@ -434,3 +436,8 @@ def test_the_osr2_switch_says_its_sentences_one_space_apart():
     for control in (OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED, "an unknown control"):
         for button in _aim_row(control=control):
             assert "  " not in button.tooltip, (control, button.tooltip)
+
+
+def test_each_place_the_osr2_switch_stands_asks_the_broker_for_its_own_hold():
+    assert [hold_verb(control) for control in (OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED)] == [
+        osr2_hold.RESUME, osr2_hold.PARK, osr2_hold.RETRACT]

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from app_support import osr2_hold
 
-from funestra.main_hud import HOLD_VERB, OSR2_DRIVING
+from funestra.main_hud import OSR2_DRIVING, hold_verb
 from funestra.said_to_either_app import PLAY, QUIT, RELIEF
 
 ENTER, LEAVE, TOGGLE = "enter", "leave", "toggle"
@@ -67,7 +67,7 @@ def turn(action: str, *, paused: bool, osr2_control: str = OSR2_DRIVING) -> Turn
     if action == ENTER:
         return Turn(paused=True, osr2_told=osr2_hold.PARK)
     if action == LEAVE:
-        return Turn(paused=False, osr2_told=HOLD_VERB.get(osr2_control, osr2_hold.RESUME))
+        return Turn(paused=False, osr2_told=hold_verb(osr2_control))
     raise ValueError(f"Unsupported omnipause action: {action}")
 
 

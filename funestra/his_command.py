@@ -8,6 +8,7 @@ from shared_ui.message_shape import answering_his_command, is_answering_his_comm
 
 from .file_channel import append_command
 from .funestra_verbs import SET_MAX_INTENSITY
+from .funscripts_verb import SET_FUNSCRIPTS_ON
 
 HEARD = " heard"
 
@@ -23,6 +24,11 @@ def tell_a_funestra(channel: Path, verb: str) -> bool:
 def tell_the_max_intensity(channels: Iterable[Path], max_intensity: int) -> None:
     for channel in channels:
         tell_a_funestra(channel, f"{SET_MAX_INTENSITY} {max_intensity}")
+
+
+def tell_funscripts_on(channels: Iterable[Path], *, on: bool) -> None:
+    for channel in channels:
+        tell_a_funestra(channel, f"{SET_FUNSCRIPTS_ON} {int(on)}")
 
 
 @contextmanager

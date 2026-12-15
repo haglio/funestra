@@ -15,6 +15,10 @@ class SatellitesMode(StrEnum):
     ORIGENERATOR = "origenerator"
 
 
+def device_is_on(device: Osr2Mode) -> bool:
+    return device is not Osr2Mode.OFF
+
+
 class Osr2State(StrEnum):
     OFF = "off"
     AUTO = "auto"
@@ -26,7 +30,7 @@ class Osr2State(StrEnum):
     @classmethod
     def of(cls, device: Osr2Mode, *, funscript_driving: bool,
            trouble: Osr2Trouble | None = None) -> Osr2State:
-        if device is Osr2Mode.OFF:
+        if not device_is_on(device):
             return _UNHEARD_BECAUSE.get(trouble, cls.OFF)
         if device is Osr2Mode.AUTO:
             return cls.AUTO

@@ -27,6 +27,9 @@ class ScriptedStatus(FunestraStatus):
     funscript_driving: bool = False
     handoff_touch_ms: int | None = None
 
+    def drives(self, *, kino_shows: bool) -> bool:
+        return self.funscript_driving and kino_shows
+
 
 def scripted_fields(values: Mapping[str, str]) -> dict:
     return {
