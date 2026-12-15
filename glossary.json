@@ -497,8 +497,6 @@
       ],
       "keep": [
         "\"orientation\"",
-        "orientation_pair",
-        "ORIENTATION",
         "main_orientation_",
         "WaveformShape",
         " WaveformShape",
