@@ -576,3 +576,11 @@ class TestASideFunestraThatHasTheOsr2:
             room.sync(KINO, paused=False, control=OSR2_PARKED)
 
         assert stopped[:3] == [room.cmd_files[MAIN], room.cmd_files[SIDE], room.cmd_files[OTHER_SIDE]]
+
+
+def test_a_funscript_drives_only_while_its_video_shows():
+    driving = ScriptedStatus(funscript_driving=True)
+
+    assert driving.drives(kino_shows=KINO) is True
+    assert driving.drives(kino_shows=GENAU) is False
+    assert ScriptedStatus().drives(kino_shows=KINO) is False

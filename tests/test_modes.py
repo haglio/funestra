@@ -11,6 +11,7 @@ from funestra.modes import (
     MessageLevel,
     Osr2State,
     SatellitesMode,
+    device_is_on,
     read_mode,
 )
 
@@ -77,3 +78,9 @@ class TestWhatHasTheOsr2:
     def test_one_driven_for_minutes_without_a_word_back_has_no_answer(self):
         assert Osr2State.of(Osr2Mode.OFF, funscript_driving=True,
                             trouble=Osr2Trouble.NOT_ANSWERING) is Osr2State.NO_ANSWER
+
+
+@pytest.mark.parametrize(("device", "on"), [
+    (Osr2Mode.OFF, False), (Osr2Mode.AUTO, True), (Osr2Mode.CONTROLLED, True)])
+def test_the_device_is_on_in_every_mode_but_off(device, on):
+    assert device_is_on(device) is on

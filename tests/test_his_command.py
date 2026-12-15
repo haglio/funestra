@@ -6,6 +6,7 @@ from funestra.his_command import (
     answered_as_told,
     marked_if_heard,
     tell_a_funestra,
+    tell_funscripts_on,
     tell_the_max_intensity,
 )
 
@@ -48,3 +49,14 @@ def test_the_max_intensity_reaches_every_funestra_that_can_drive_the_osr2(tmp_pa
 
     assert [c.read_text(encoding="utf-8").splitlines() for c in channels] == [
         ["SET_MAX_INTENSITY 35 heard"], ["SET_MAX_INTENSITY 35 heard"]]
+
+
+def test_funscripts_on_or_off_reaches_every_funestra_that_plays_them(tmp_path):
+    channels = [tmp_path / "main.txt", tmp_path / "satellite.txt"]
+
+    tell_funscripts_on(channels, on=False)
+    with answering_his_command():
+        tell_funscripts_on(channels, on=True)
+
+    assert [c.read_text(encoding="utf-8").splitlines() for c in channels] == [
+        ["SET_FUNSCRIPTS_ON 0", "SET_FUNSCRIPTS_ON 1 heard"]] * 2

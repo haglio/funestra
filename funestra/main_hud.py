@@ -70,6 +70,11 @@ _SWITCH_SAYS = {
 HELD_HEIGHT = MappingProxyType({OSR2_PARKED: 0.0, OSR2_RETRACTED: 1.0})
 HOLD_VERB = MappingProxyType({OSR2_PARKED: osr2_hold.PARK, OSR2_RETRACTED: osr2_hold.RETRACT})
 
+
+def hold_verb(control: str) -> str:
+    return HOLD_VERB.get(control, osr2_hold.RESUME)
+
+
 _WAVEFORM_FACES = {
     WaveformShape.SINE.value: "wave",
     WaveformShape.TRIANGLE.value: "wave_triangle",

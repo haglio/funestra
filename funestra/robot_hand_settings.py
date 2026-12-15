@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .genau_controls import AMP, CENTER, CYCLE_SHAPE, LEARNED_ON, ROBOT_HAND_OFF, SPEED
+from .genau_status import GenauStatus
 from .osr2_visualizer import DriveHud
 from .robot_hand import RobotHandState, WaveformShape
 
@@ -19,10 +20,14 @@ class RobotHandSettings:
     learned: bool = False
     off: bool = False
 
-    @classmethod
-    def heard(cls, drive: DriveHud, *, learned: bool, off: bool) -> RobotHandSettings:
-        return cls(speed=drive.speed, amplitude=drive.amplitude, center=drive.center,
-                   waveform=drive.shape, learned=learned, off=off)
+    def having_heard(self, drive: DriveHud | None, status: GenauStatus | None) -> RobotHandSettings:
+        settings = self
+        if drive is not None:
+            settings = replace(settings, speed=drive.speed, amplitude=drive.amplitude,
+                               center=drive.center, waveform=drive.shape)
+        if status is not None:
+            settings = replace(settings, learned=status.learned_active, off=status.robot_hand_off)
+        return settings
 
 
 def lines_putting_back(settings: RobotHandSettings) -> list[str]:
