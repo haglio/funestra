@@ -19,8 +19,8 @@ from .hud_corners import HudAnchor
 from .hud_kinds import HudFacts, HudKind, main_title
 from .hud_placement import HudCorner, HudEdge, PointerReading
 from .hud_row import RowHud, RowLayout, RowPress, ScrubberRowDraw, time_under, track_on_screen
-from .main_hud import ModeHud
-from .modes import MainMode, Osr2State
+from .main_hud import ModeHud, kino_shows
+from .modes import Osr2State
 from .name_copy import COPY_NAME, copy_while_the_funestra_plays_on
 from .off_the_loop import AtOnce, Follows, at_once
 from .osr2_visualizer import DriveHud, DrivePublisher, HeardDrive
@@ -507,7 +507,7 @@ class HudOverlay:
         facts = self._model.facts
         return self._drive_gate.visualizer(
             published, device_drives_itself=self._model.osr2 == Osr2State.AUTO,
-            video_shows=facts is None or facts.main_mode is MainMode.KINO)
+            video_shows=facts is None or kino_shows(facts.main_mode))
 
     def _draw(self, why: str) -> None:
         hover = self._hover.on(self._model)
