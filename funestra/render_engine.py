@@ -27,7 +27,9 @@ class MpvRenderEngine(_MpvControl):
         zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING,
         playable: Callable[[Path], str] = str,
     ) -> None:
-        super().__init__(looping=loop_file, zoom=zoom, playable=playable)
+        self._address_of = playable
+        self._video_at: dict[str, str] = {}
+        super().__init__(looping=loop_file, zoom=zoom, playable=self._address_kept_for)
         mpv = _import_mpv()
         options = _shared_options(muted=muted, loop_file=loop_file, prefetch=prefetch, audio=audio)
         # No window to own: libmpv renders on demand into the caller's FBO.
@@ -60,6 +62,11 @@ class MpvRenderEngine(_MpvControl):
             return info.value.flags
 
         self._next_frame_flags = next_frame_flags
+
+    def _address_kept_for(self, video: Path) -> str:
+        address = self._address_of(video)
+        self._video_at[address] = str(video)
+        return address
 
     def _note_event(self, event) -> None:
         heard = self._file_heard.get(event.event_id.value)
@@ -95,8 +102,9 @@ class MpvRenderEngine(_MpvControl):
             block_for_target_time=False,
             opengl_fbo={"fbo": int(fbo), "w": int(width), "h": int(height)},
         )
-        return self._drawn_file.drawn(
+        address = self._drawn_file.drawn(
             new_frame=bool(flags & _FRAME_PRESENT) and not flags & _FRAME_REDRAW)
+        return self._video_at.get(address, address)
 
     def _release(self) -> None:
         # libmpv: a render context outstanding when the core is destroyed is undefined behavior.

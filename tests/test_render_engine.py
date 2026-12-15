@@ -101,6 +101,29 @@ def test_a_file_asked_for_is_shown_as_itself_only_once_mpv_has_started_it(engine
     assert engine.render(0, 16, 9) == str(flat)
 
 
+def _from_the_loopback(video: Path) -> str:
+    return f"http://127.0.0.1:1/{video.name}"
+
+
+def _start(engine, video: Path) -> None:
+    engine._mpv.report("path", _from_the_loopback(video))
+    engine._mpv.send(FILE_LOADED)
+    engine._mpv.send(PLAYBACK_RESTART)
+
+
+def test_a_video_played_from_another_address_is_shown_as_the_video_asked_for_since_the_headset_finds_its_projection_by_it(engine):
+    engine = render_engine.MpvRenderEngine(lambda _name: 0, playable=_from_the_loopback)
+    wide, staged = Path("C:/videos/wide.mp4"), Path("C:/videos/staged.mp4")
+
+    engine.load(wide)
+    _start(engine, wide)
+    assert engine.render(0, 16, 9) == str(wide)
+
+    engine.stage_next(staged)
+    _start(engine, staged)
+    assert engine.render(0, 16, 9) == str(staged)
+
+
 def _options_mpv_opened_with(monkeypatch, engine, **engine_args) -> dict:
     opened: dict = {}
 
