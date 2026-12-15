@@ -71,8 +71,8 @@ class Playback:
         return self._locked
 
     @property
-    def current_video(self) -> Path:
-        return self._lineup.current
+    def current_video(self) -> Path | None:
+        return None if self.has_nothing_to_play else self._lineup.current
 
     @property
     def index(self) -> int:

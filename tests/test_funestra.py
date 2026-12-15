@@ -969,6 +969,19 @@ def test_a_satellite_handed_a_place_for_the_osr2_visualizer_hands_on_its_motion(
     assert read_drive(tmp_path / "visualizer.txt").speed == 40
 
 
+@pytest.mark.parametrize("osr2", [Osr2State.ROBOT_HAND, Osr2State.AUTO])
+def test_a_funestra_with_nothing_to_play_yet_hands_on_the_motion_genau_publishes(tmp_path, osr2):
+    channels = replace(_channels(tmp_path, [], commands="", hud=True),
+                       drive=tmp_path / "drive.txt", osr2_readout=tmp_path / "visualizer.txt")
+    _publish_hud(tmp_path, osr2=osr2)
+    publish_drive(tmp_path / "drive.txt", DriveHud(speed=40))
+    funestra = Funestra(FakeEngine(), FunestraSetup(channels=channels, playlist=[]))
+
+    funestra.tick(viewport=WINDOW)
+
+    assert read_drive(tmp_path / "visualizer.txt").speed == 40
+
+
 def _no_memory_to_put_it_up(*_args) -> None:
     raise MemoryError
 
