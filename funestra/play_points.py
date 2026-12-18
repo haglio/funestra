@@ -6,7 +6,7 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
-from app_support import video_ids
+from app_support import item_keys
 from app_support.file_channel import publish_whole
 
 from .off_the_loop import at_once
@@ -23,18 +23,22 @@ WRITE_EVERY_S = 10.0
 
 class PlayPoints:
     def __init__(self, path: Path | None, *, clock=time.monotonic,
-                 behind: Callable[[Callable[[], None]], None] = at_once) -> None:
+                 behind: Callable[[Callable[[], None]], None] = at_once,
+                 library: Callable[[], item_keys.ItemKeys] | None = None) -> None:
         self._path = path
+        self._library = library or item_keys.the_librarys
         self._clock = clock
         self._behind = behind
         self._points = self._read()
+        if path is not None:
+            self._library()
         self._watching = ""
         self._watching_key = ""
         self._at_ms = 0.0
         self._written_at = float("-inf")
 
     def point_for(self, video: Path | str) -> int:
-        return self._points.get(video_ids.key_of(video), 0)
+        return self._points.get(self._library().key_of(video), 0)
 
     def observe(self, video: Path | str, position_ms: float, duration_ms: float) -> None:
         if duration_ms <= 0:
@@ -42,7 +46,7 @@ class PlayPoints:
         if str(video) != self._watching:
             self.leave()
             self._watching, self._at_ms = str(video), position_ms
-            self._watching_key = video_ids.key_of(video, give_one=True)
+            self._watching_key = self._library().key_of(video)
             return
         played_on = 0 <= position_ms - self._at_ms < PLAYED_ON_MS
         self._at_ms = position_ms

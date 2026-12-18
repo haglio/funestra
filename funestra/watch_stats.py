@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 
-from app_support import video_ids
+from app_support import item_keys
 
 _EVENT_FIELDS = {
     "completion": "completions",
@@ -67,7 +67,7 @@ class WatchTracker:
 def record_watch_event(stats_file: str | Path, video_path: str, event: str) -> None:
     field = _EVENT_FIELDS[event]
     stats = load_watch_stats(stats_file)
-    entry = stats.setdefault(video_ids.key_of(video_path, give_one=True), {"completions": 0, "skips": 0, "locks": 0})
+    entry = stats.setdefault(item_keys.key_of(video_path), {"completions": 0, "skips": 0, "locks": 0})
     entry[field] = entry.get(field, 0) + 1
     target = Path(stats_file)
     target.parent.mkdir(parents=True, exist_ok=True)
