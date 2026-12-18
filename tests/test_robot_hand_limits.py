@@ -8,6 +8,7 @@ from funestra.robot_hand import (
     MIN_SPEED,
     RobotHandState,
     control_limits,
+    max_intensity_said,
     set_amplitude,
     set_max_intensity,
     set_speed,
@@ -123,3 +124,11 @@ class TestBothPublicationsReadTheSameSix:
         for field in ("amp_at_max", "amp_at_min", "ctr_at_max", "ctr_at_min",
                       "spd_at_max", "spd_at_min"):
             assert said[field] == ("1" if getattr(limits, field) else "0"), field
+
+
+class TestTheMaxIntensityMessage:
+    @pytest.mark.parametrize(("level", "said"), [(35, "Max intensity 35%"),
+                                                 (140, "Max intensity 100%"),
+                                                 (-5, "Max intensity 0%")])
+    def test_it_names_the_level_within_full_intensity(self, level, said):
+        assert max_intensity_said(level) == said

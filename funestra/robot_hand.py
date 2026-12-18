@@ -131,6 +131,10 @@ def within_full_intensity(level: int) -> int:
     return max(0, min(FULL_INTENSITY, level))
 
 
+def max_intensity_said(level: int) -> str:
+    return f"Max intensity {within_full_intensity(level)}%"
+
+
 def set_max_intensity(state: RobotHandState, value: int) -> None:
     state.max_intensity = within_full_intensity(value)
     _push_within_the_max_intensity(state)
