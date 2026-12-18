@@ -21,6 +21,7 @@ from .scrubber_bar import (
     SCRUBBER_HEIGHT,
     TrackMarks,
     bar_track_x,
+    placed_marks,
     progress_bar_bgra,
     time_at_x,
 )
@@ -114,6 +115,10 @@ def _width(time_text: PlayheadHud, held_for: PlayheadHud | None) -> int:
     return width if held_for is None else max(width, time_text_width(held_for))
 
 
+def _marks(row: RowHud) -> TrackMarks:
+    return TrackMarks(row.position_ms, row.duration_ms, row.loop_bounds, row.record_in_ms)
+
+
 def row_layout(row: RowHud, *, rect: tuple[int, int, int, int]) -> RowLayout:
     time_text, dial, left = _before_the_track(row)
     x0, x1 = bar_track_x(rect[2], left=left)
@@ -136,10 +141,18 @@ class RowSection:
             return before + LEAST_TRACK + PLACE_W
         return 2 * (before + PLACE_W)
 
+    @staticmethod
+    def shows(layout: RowLayout, row: RowHud) -> tuple:
+        return (layout,
+                placed_marks(_marks(row), *layout.track),
+                row.volume,
+                None if layout.dial is None else LoopDialPainter.hand(row.loop[0] / row.loop[1]),
+                None if layout.time_text is None else row.playhead)
+
     def draw(self, image: Image.Image, layout: RowLayout, row: RowHud,
              *, heatmap: np.ndarray | None = None) -> None:
         x, y, width, _height = layout.rect
-        marks = TrackMarks(row.position_ms, row.duration_ms, row.loop_bounds, row.record_in_ms)
+        marks = _marks(row)
         bar = progress_bar_bgra(marks, width, heatmap=self._as_an_array(heatmap, layout.track),
                                 track=layout.track)
         image.alpha_composite(_rgba(bar), (x, y))

@@ -281,6 +281,13 @@ class _DrawnButTheRow:
     targets: HudTargets
 
 
+class _RowShown(NamedTuple):
+    over: _DrawnButTheRow
+    heatmap: object
+    shows: tuple
+    rendered: RenderedHud
+
+
 class _TooltipAlone(NamedTuple):
     over: _DrawnButTheRow
     drawn_with: DrawnWith
@@ -350,6 +357,7 @@ class HudRenderer:
         self._host_controls = HostControlsSection()
         self._widest_titles: dict[HudKind, int] = {}
         self._drawn: _DrawnButTheRow | None = None
+        self._row_shown: _RowShown | None = None
         self._tooltip_alone: _TooltipAlone | None = None
 
     def foot_wanted(self, model: HudModel) -> PaintedFoot | None:
@@ -551,13 +559,19 @@ class HudRenderer:
     def _with_the_row(self, drawn: _DrawnButTheRow, scrubber_row: RowHud, heatmap,
                       drawn_with: DrawnWith) -> RenderedHud:
         _x, _y, width, height = drawn.row_rect
+        layout = row_layout(scrubber_row, rect=(0, 0, width, height))
+        shows = (self._scrubber_row.shows(layout, scrubber_row), drawn_with)
+        last = self._row_shown
+        if last is not None and last.over is drawn and last.heatmap is heatmap and last.shows == shows:
+            return last.rendered
         row = _Patch(drawn.row_rect, _cut(drawn.image, drawn.row_rect))
-        self._scrubber_row.draw(row.image, row_layout(scrubber_row, rect=(0, 0, width, height)),
-                                scrubber_row, heatmap=heatmap)
+        self._scrubber_row.draw(row.image, layout, scrubber_row, heatmap=heatmap)
         patches = self._under_the_tooltip(drawn, row, drawn_with) if drawn_with.hover_tip else [row]
-        return RenderedHud(drawn.bitmaps.with_the(patches),
-                           replace(drawn.targets,
-                                   row=row_layout(scrubber_row, rect=drawn.row_rect)))
+        rendered = RenderedHud(drawn.bitmaps.with_the(patches),
+                               replace(drawn.targets,
+                                       row=row_layout(scrubber_row, rect=drawn.row_rect)))
+        self._row_shown = _RowShown(drawn, heatmap, shows, rendered)
+        return rendered
 
     def _under_the_tooltip(self, drawn: _DrawnButTheRow, row: _Patch,
                            drawn_with: DrawnWith) -> list[_Patch]:

@@ -1624,6 +1624,20 @@ def test_a_hud_whose_row_alone_has_moved_is_the_whole_hud_drawn_again_without_it
     assert (moved.targets, drawn_while_moving) == (whole.targets, 0)
 
 
+def test_a_row_whose_playhead_has_not_reached_the_next_pixel_is_not_drawn_again(thumb, monkeypatch):
+    model = _model(corner=HudCell(path="c.mp4", thumb=thumb))
+    renderer = HudRenderer("portrait")
+    first = renderer.render(model, scrubber_row=RowHud(position_ms=60_000, duration_ms=3_600_000),
+                            drawn_with=DrawnWith(video="scene one"))
+    drawn = []
+    monkeypatch.setattr(renderer._scrubber_row, "draw", lambda *args, **kwargs: drawn.append(1))
+
+    again = renderer.render(model, scrubber_row=RowHud(position_ms=60_008, duration_ms=3_600_000),
+                            drawn_with=DrawnWith(video="scene one"))
+
+    assert (again.bgra is first.bgra, drawn) == (True, [])
+
+
 def test_playing_an_action_names_the_action_at_the_head_of_its_window():
     model = HudModel(
         funestra="portrait", locked=False, title="Unlocked",
