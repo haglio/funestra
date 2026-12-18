@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app_support import haglio_settings, video_ids
+from app_support.gallery_testing import a_gallery_keeping
 
 from funestra.play_points import (
     REMEMBERED,
@@ -211,19 +211,21 @@ def test_the_file_is_written_by_whoever_the_points_are_handed_since_five_thousan
     assert json.loads(file.read_text(encoding="utf-8")) == {str(VIDEO).lower(): 300_000}
 
 
-def test_a_library_video_moved_with_its_record_comes_back_where_it_was_at_its_new_place(tmp_path, monkeypatch):
-    settings = tmp_path / "settings.json"
-    settings.write_text(json.dumps({"library_root": str(tmp_path / "library")}), encoding="utf-8")
-    monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
+def test_a_video_the_gallery_has_comes_back_where_it_was_wherever_its_item_moves_it(tmp_path, monkeypatch):
     file = tmp_path / "points.json"
-    was = tmp_path / "library" / "videos" / "videos" / "2D" / "feature.mp4"
-    was.parent.mkdir(parents=True)
-    was.write_bytes(b"v")
+    was, moved = tmp_path / "items" / "video one.mp4", tmp_path / "elsewhere" / "video one.mp4"
+    a_gallery_keeping(tmp_path, monkeypatch, {"item-1": was})
     _watch(_points(file), was, 300_000)
-    moved = was.parent.parent / "elsewhere" / was.name
-    for old, new in ((video_ids.record_of(was), video_ids.record_of(moved)), (was, moved)):
-        new.parent.mkdir(parents=True, exist_ok=True)
-        old.replace(new)
+    (tmp_path / "later").mkdir()
+    a_gallery_keeping(tmp_path / "later", monkeypatch, {"item-1": moved})
 
     assert PlayPoints(file).point_for(moved) == 300_000
-    assert list(json.loads(file.read_text(encoding="utf-8"))) == [video_ids.key_of(moved)]
+    assert list(json.loads(file.read_text(encoding="utf-8"))) == ["item-1"]
+
+
+def test_a_funestra_that_keeps_its_points_starts_reading_the_gallery_before_its_first_video(tmp_path):
+    asked = []
+
+    PlayPoints(tmp_path / "points.json", library=lambda: asked.append(True))
+
+    assert asked == [True]

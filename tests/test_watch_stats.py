@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from app_support import haglio_settings, video_ids
+from app_support.gallery_testing import a_gallery_keeping
 
 from funestra.drive_testing import DiskLooks
 from funestra.video_groups import normalize_path_key
@@ -174,69 +174,27 @@ class TestARowOfAVideoOutsideTheLibrary:
         assert sorted(row) == ["completions", "locks", "skips"]
 
 
-class TestARowOfALibraryVideo:
+class TestARowOfAVideoTheGalleryHas:
     @pytest.fixture
     def video(self, tmp_path: Path, monkeypatch) -> Path:
-        settings = tmp_path / "settings.json"
-        settings.write_text(json.dumps({"library_root": str(tmp_path / "library")}),
-                            encoding="utf-8")
-        monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
-        video = tmp_path / "library" / "videos" / "videos" / "2D" / "Example Clip.mp4"
+        video = tmp_path / "library" / "items" / "video one.mp4"
         video.parent.mkdir(parents=True)
         video.write_text("v", encoding="utf-8")
+        a_gallery_keeping(tmp_path, monkeypatch, {"item-1": video})
         return video
 
-    def test_is_keyed_by_the_id_its_record_carries_so_it_follows_the_video_when_it_moves(
-        self, tmp_path: Path, video: Path,
-    ):
-        stats_file = tmp_path / "watch_stats.json"
-
-        record_watch_event(stats_file, str(video), "completion")
-
-        assert load_watch_stats(stats_file) == {
-            video_ids.id_of(video_ids.record_of(video)): {"completions": 1, "skips": 0, "locks": 0}}
-
-    def test_keeps_its_counts_when_it_moves_with_its_record(self, tmp_path: Path, video: Path):
-        stats_file = tmp_path / "watch_stats.json"
-        record_watch_event(stats_file, str(video), "completion")
-        moved = video.parent.parent / "elsewhere" / video.name
-        for was, now in ((video_ids.record_of(video), video_ids.record_of(moved)), (video, moved)):
-            now.parent.mkdir(parents=True, exist_ok=True)
-            was.replace(now)
-
-        record_watch_event(stats_file, str(moved), "completion")
-
-        assert load_watch_stats(stats_file) == {
-            video_ids.id_of(video_ids.record_of(moved)): {"completions": 2, "skips": 0, "locks": 0}}
-
-
-class TestARowOfAnAiVideo:
-    @pytest.fixture
-    def video(self, tmp_path: Path, monkeypatch) -> Path:
-        library = tmp_path / "library"
-        kino = library / "videos" / "videos" / "kino"
-        settings = tmp_path / "settings.json"
-        settings.write_text(json.dumps({"library_root": str(library)}), encoding="utf-8")
-        monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
-        video = kino / "2D" / "AI" / "portrait" / "made up site" / "scene one_topaz.mp4"
-        video.parent.mkdir(parents=True)
-        video.write_text("v", encoding="utf-8")
-        return video
-
-    def test_is_keyed_by_its_path_and_never_given_a_record(self, tmp_path: Path, video: Path):
+    def test_is_keyed_by_its_items_id(self, tmp_path: Path, video: Path):
         stats_file = tmp_path / "watch_stats.json"
 
         record_watch_event(stats_file, str(video), "lock")
 
-        assert load_watch_stats(stats_file) == {
-            normalize_path_key(str(video)): {"completions": 0, "skips": 0, "locks": 1}}
-        assert not video_ids.record_of(video).exists()
+        assert load_watch_stats(stats_file) == {"item-1": {"completions": 0, "skips": 0, "locks": 1}}
 
     def test_a_watch_looks_at_none_of_the_other_counted_videos(
         self, tmp_path: Path, video: Path, monkeypatch,
     ):
         stats_file = tmp_path / "watch_stats.json"
-        others = [video.with_name(f"scene {number}_topaz.mp4") for number in range(5)]
+        others = [video.with_name(f"video {number}.mp4") for number in range(5)]
         for other in others:
             other.write_text("v", encoding="utf-8")
         stats_file.write_text(json.dumps({normalize_path_key(str(other)): {"completions": 1}
@@ -247,25 +205,7 @@ class TestARowOfAnAiVideo:
 
         assert (len(load_watch_stats(stats_file)), looks.total) == (6, 0)
 
-    def test_counted_before_under_its_stored_key_is_still_never_given_a_record(
-        self, tmp_path: Path, video: Path,
-    ):
-        stats_file = tmp_path / "watch_stats.json"
-        counted_before = video.with_name("Scene Two_topaz.mp4")
-        counted_before.write_text("v", encoding="utf-8")
-        stats_file.write_text(json.dumps({normalize_path_key(str(counted_before)): {
-            "completions": 2, "skips": 0, "locks": 0}}), encoding="utf-8")
-
-        record_watch_event(stats_file, str(video), "completion")
-
-        assert (sorted(path.name for path in (tmp_path / "library").rglob("*.json")),
-                load_watch_stats(stats_file)) == ([], {
-                    normalize_path_key(str(counted_before)): {"completions": 2, "skips": 0, "locks": 0},
-                    normalize_path_key(str(video)): {"completions": 1, "skips": 0, "locks": 0}})
-
-    def test_counted_under_its_id_before_stays_there_for_evolver_to_add_in(
-        self, tmp_path: Path, video: Path,
-    ):
+    def test_counted_under_another_key_before_stays_there(self, tmp_path: Path, video: Path):
         stats_file = tmp_path / "watch_stats.json"
         stats_file.write_text(json.dumps({"made-up-id": {"completions": 3, "skips": 0, "locks": 0}}),
                               encoding="utf-8")
@@ -274,4 +214,4 @@ class TestARowOfAnAiVideo:
 
         assert load_watch_stats(stats_file) == {
             "made-up-id": {"completions": 3, "skips": 0, "locks": 0},
-            normalize_path_key(str(video)): {"completions": 1, "skips": 0, "locks": 0}}
+            "item-1": {"completions": 1, "skips": 0, "locks": 0}}
