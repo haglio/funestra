@@ -86,18 +86,34 @@ def framed_track(width, height, track=None):
     return bar, Box(x0, x1, BAR_INSET_Y, height - BAR_INSET_Y)
 
 
+class PlacedMarks(NamedTuple):
+    record_in: int | None
+    loop_bounds: tuple[int, int] | None
+    position: int | None
+
+
+def placed_marks(marks: TrackMarks, x0: int, x1: int) -> PlacedMarks:
+    def at(ms):
+        return None if ms is None else bar_x(ms, marks.duration_ms, x0, x1)
+
+    bounds = marks.loop_bounds
+    return PlacedMarks(at(marks.record_in_ms),
+                       None if bounds is None else (at(bounds[0]), at(bounds[1])),
+                       at(marks.position_ms))
+
+
 def draw_track_marks(bgra, box: Box, marks: TrackMarks):
-    def mark(ms, mark_w, color):
-        x = bar_x(ms, marks.duration_ms, box.x0, box.x1)
+    def mark(x, mark_w, color):
         _paint_mark(bgra, box, x, mark_w, (*color[:3], 255))
 
-    if marks.record_in_ms is not None:
-        mark(marks.record_in_ms, MARK_W, RED)
-    if marks.loop_bounds is not None:
-        mark(marks.loop_bounds[0], MARK_W, YELLOW)
-        mark(marks.loop_bounds[1], MARK_W, YELLOW)
-    if marks.position_ms is not None:
-        mark(marks.position_ms, CURSOR_W, CURSOR)
+    placed = placed_marks(marks, box.x0, box.x1)
+    if placed.record_in is not None:
+        mark(placed.record_in, MARK_W, RED)
+    if placed.loop_bounds is not None:
+        mark(placed.loop_bounds[0], MARK_W, YELLOW)
+        mark(placed.loop_bounds[1], MARK_W, YELLOW)
+    if placed.position is not None:
+        mark(placed.position, CURSOR_W, CURSOR)
 
 
 def progress_bar_bgra(marks: TrackMarks, width, height=SCRUBBER_HEIGHT, *, heatmap=None,
