@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from funestra.as_he_reads_it import as_he_reads_it
@@ -52,3 +54,27 @@ def miss_in(recognition) -> Miss | None:
     if recognition.silent_reading:
         return Miss(TOO_QUIET, recognition.silent_reading, recognition.silent_reading)
     return None
+
+
+
+class NotSureOf:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._doubted: tuple[str, float] | None = None
+
+    def keep(self, phrase: str, *, spoken_at: float) -> None:
+        with self._lock:
+            self._doubted = (phrase, spoken_at)
+
+    def forget(self) -> None:
+        with self._lock:
+            self._doubted = None
+
+    def accept(self, hand_on: Callable[..., None]) -> bool:
+        with self._lock:
+            doubted, self._doubted = self._doubted, None
+        if doubted is None:
+            return False
+        phrase, spoken_at = doubted
+        hand_on(phrase, spoken_at=spoken_at)
+        return True

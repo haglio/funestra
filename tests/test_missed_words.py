@@ -9,6 +9,7 @@ from funestra.missed_words import (
     NO_COMMAND,
     NOT_SURE_ENOUGH,
     TOO_QUIET,
+    NotSureOf,
     miss_in,
 )
 
@@ -53,3 +54,35 @@ def test_a_sound_with_nothing_to_read_is_no_miss_with_words(recognition):
 
 def test_a_sound_with_no_words_is_not_caught_in_the_words_both_apps_show():
     assert DID_NOT_CATCH_IT == "couldn't catch what you said"
+
+
+
+def _accepted(not_sure_of: NotSureOf) -> list[tuple[str, float]]:
+    handed_on: list[tuple[str, float]] = []
+    not_sure_of.accept(lambda phrase, *, spoken_at: handed_on.append((phrase, spoken_at)))
+    return handed_on
+
+
+def test_enter_hands_on_the_last_doubted_phrase_once_with_when_it_was_said():
+    not_sure_of = NotSureOf()
+    not_sure_of.keep("un park", spoken_at=4.0)
+    not_sure_of.keep("next", spoken_at=7.5)
+
+    assert (_accepted(not_sure_of), _accepted(not_sure_of)) == ([("next", 7.5)], [])
+
+
+def test_enter_says_whether_there_was_a_doubted_phrase_to_accept():
+    not_sure_of = NotSureOf()
+    not_sure_of.keep("next", spoken_at=7.5)
+
+    assert [not_sure_of.accept(lambda phrase, *, spoken_at: None) for _ in range(2)] == [
+        True, False]
+
+
+def test_a_forgotten_doubt_leaves_nothing_for_enter():
+    not_sure_of = NotSureOf()
+    not_sure_of.keep("next", spoken_at=7.5)
+
+    not_sure_of.forget()
+
+    assert _accepted(not_sure_of) == []
