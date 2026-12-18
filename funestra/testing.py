@@ -395,9 +395,5 @@ class BeatInProcess:
         if self.told and self.told[-1] is not None:
             self.told.append(None)
 
-    @property
-    def last_told(self) -> Osr2Beat | None:
-        return self.told[-1] if self.told else None
-
     def close(self) -> None:
         self.closed = True
