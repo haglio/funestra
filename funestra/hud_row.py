@@ -119,6 +119,11 @@ def _marks(row: RowHud) -> TrackMarks:
     return TrackMarks(row.position_ms, row.duration_ms, row.loop_bounds, row.record_in_ms)
 
 
+def _dial_hand(row: RowHud) -> int:
+    played, count = row.loop
+    return LoopDialPainter.hand(played / count)
+
+
 def row_layout(row: RowHud, *, rect: tuple[int, int, int, int]) -> RowLayout:
     time_text, dial, left = _before_the_track(row)
     x0, x1 = bar_track_x(rect[2], left=left)
@@ -146,7 +151,7 @@ class RowSection:
         return (layout,
                 placed_marks(_marks(row), *layout.track),
                 row.volume,
-                None if layout.dial is None else LoopDialPainter.hand(row.loop[0] / row.loop[1]),
+                None if layout.dial is None else _dial_hand(row),
                 None if layout.time_text is None else row.playhead)
 
     def draw(self, image: Image.Image, layout: RowLayout, row: RowHud,
@@ -160,8 +165,7 @@ class RowSection:
             image.alpha_composite(self._volume.image(row.volume), _offset(
                 (x, y), volume_control_xy(viewport_w=width, viewport_h=ROW_H, timeline_h=ROW_H)))
         if layout.dial is not None:
-            played, count = row.loop
-            image.alpha_composite(self._dial.image(LoopDialPainter.hand(played / count)),
+            image.alpha_composite(self._dial.image(_dial_hand(row)),
                                   (x + layout.dial, y + PARTS_Y))
         if layout.time_text is not None:
             image.alpha_composite(self._time_text.image(row.playhead),
