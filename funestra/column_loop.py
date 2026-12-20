@@ -17,6 +17,9 @@ def _place_of(items: tuple[str, ...], path: str) -> int | None:
     return next((at for at, item in enumerate(items) if same_file(item, path)), None)
 
 
+SWITCH_AHEAD_S = 0.4
+
+
 @dataclass(frozen=True)
 class ColumnLoop:
     at: str = ""
@@ -27,21 +30,27 @@ class ColumnLoop:
             return None
         if self.at:
             return ColumnLoop()
-        return ColumnLoop(at=on_screen, arrived=True)
+        return ColumnLoop(at=on_screen)
 
-    def moves_on(self, shown: HudModel | None, on_screen: str,
-                 play: Callable[[str], object]) -> ColumnLoop:
+    def following(self, shown: HudModel | None) -> str:
+        items = items_of(shown)
+        place = _place_of(items, self.at) if self.at else None
+        return "" if place is None else items[(place + 1) % len(items)]
+
+    def moves_on(self, shown: HudModel | None, on_screen: str, play: Callable[[str], object], *,
+                 left_s: float | None = None) -> ColumnLoop:
         if not self.at or not on_screen:
             return self
-        if same_file(self.at, on_screen):
-            return self if self.arrived else replace(self, arrived=True)
-        items = items_of(shown)
-        place = _place_of(items, self.at)
-        if not self.arrived or place is None:
+        here = same_file(self.at, on_screen)
+        if here and not self.arrived:
+            return replace(self, arrived=True)
+        if not self.arrived or (here and (left_s is None or left_s > SWITCH_AHEAD_S)):
             return self
-        following = items[(place + 1) % len(items)]
+        following = self.following(shown)
+        if not following:
+            return self
         play(following)
-        return ColumnLoop(at=following, arrived=False)
+        return ColumnLoop(at=following)
 
 
 def nav_map_around(shown: HudModel | None, on_screen: str, *, looping: bool) -> dict:
