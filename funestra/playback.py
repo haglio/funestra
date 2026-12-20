@@ -218,6 +218,18 @@ class Playback:
         return self._engine.duration_ms
 
     @property
+    def left_ms(self) -> float | None:
+        if self._paused or self._locked:
+            return None
+        if self.showing_image:
+            elapsed_ms, hold_ms = self._engine.image_time or (0.0, 0.0)
+            return max(hold_ms - elapsed_ms, 0.0) if hold_ms else None
+        duration_ms = self._engine.duration_ms
+        if not duration_ms:
+            return None
+        return max(duration_ms - self._engine.position_ms, 0.0) / (self._speed or NORMAL_RATE)
+
+    @property
     def showing_image(self) -> bool:
         return self._lineup.an_image_was_put_up or self._engine.showing_image
 

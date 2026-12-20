@@ -31,6 +31,10 @@ class FlickOnScreen:
     coming: Path | None = None
 
 
+def _whole_ms(seconds: float | None) -> str:
+    return "" if seconds is None else str(int(seconds * 1000))
+
+
 def _up_at(on_screen: FlickOnScreen) -> str:
     return "" if on_screen.up_at is None else f"{on_screen.up_at:.3f}"
 
@@ -65,6 +69,7 @@ def build_status_text(
         f"spd_at_min={'1' if limits.spd_at_min else '0'}\n"
         f"playing={'1' if hand.playing else '0'}\n"
         f"interval={advance.interval}\n"
+        f"left_ms={_whole_ms(advance.left_s(playing=hand.playing))}\n"
         f"max_intensity={hand.max_intensity}\n"
     )
 
@@ -95,6 +100,7 @@ class GenauStatus:
     unreadable: bool = False
     coming: str = ""
     interval: int = DEFAULT_INTERVAL_S
+    left_ms: int | None = None
 
 
 def said_on(values: Mapping[str, str], key: str, *, at_rest: bool = False) -> bool:
@@ -110,6 +116,11 @@ def _seconds_or_none(values: dict[str, str], key: str) -> float | None:
         return float(values.get(key, ""))
     except ValueError:
         return None
+
+
+def _whole_ms_or_none(values: dict[str, str], key: str) -> int | None:
+    said = values.get(key, "").strip()
+    return int(said) if said.isdigit() else None
 
 
 def _whole_seconds(values: dict[str, str], key: str, at_rest: int) -> int:
@@ -131,6 +142,7 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         unreadable=said_on(values, "unreadable"),
         coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
+        left_ms=_whole_ms_or_none(values, "left_ms"),
     )
 
 

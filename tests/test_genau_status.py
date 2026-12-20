@@ -292,3 +292,24 @@ def test_a_genau_status_is_read_the_way_its_reader_is_handed(tmp_path: Path):
 
     assert published_genau_status(tmp_path / "status.txt", read=read) == GenauStatus(locked=True)
     assert asked == [tmp_path / "status.txt"]
+
+
+def _advancing(elapsed: float, *, locked: bool = False) -> FlickAdvanceState:
+    advance = FlickAdvanceState(locked=locked, interval=10)
+    advance._elapsed = elapsed
+    return advance
+
+
+def test_genau_says_how_long_until_it_moves_on_from_the_flick_on_screen():
+    text = build_status_text(RobotHandState(playing=True), flick_advance=_advancing(7.5))
+
+    assert genau_status_from(dict(line.split("=", 1) for line in text.splitlines())).left_ms == 2500
+
+
+def test_genau_says_nothing_of_moving_on_while_locked_or_stopped_since_it_will_not():
+    locked = build_status_text(RobotHandState(playing=True), flick_advance=_advancing(2, locked=True))
+    stopped = build_status_text(RobotHandState(playing=False), flick_advance=_advancing(2))
+
+    assert "left_ms=\n" in locked
+    assert "left_ms=\n" in stopped
+    assert genau_status_from({"left_ms": ""}).left_ms is None

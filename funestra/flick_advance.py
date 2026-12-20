@@ -26,6 +26,11 @@ class FlickAdvanceState:
     def elapsed(self) -> float:
         return round(self._elapsed * TRACK_STEPS_PER_S) / TRACK_STEPS_PER_S
 
+    def left_s(self, *, playing: bool) -> float | None:
+        if self.locked or not playing or self._awaiting_switch:
+            return None
+        return max(self.interval - self._elapsed, 0.0)
+
 
 def set_interval(state: FlickAdvanceState, seconds: int) -> None:
     state.interval = max(MIN_INTERVAL_S, min(MAX_INTERVAL_S, int(seconds)))
