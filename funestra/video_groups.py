@@ -13,6 +13,10 @@ def normalize_path_key(path: str) -> str:
     return path.strip().lower()
 
 
+def same_file(left: str, right: str) -> bool:
+    return normalize_path_key(left) == normalize_path_key(right)
+
+
 def scene_tags(record: dict) -> frozenset[str]:
     source = record.get("source_image") or {}
     text = source.get("positive_prompt") or (record.get("video") or {}).get("prompt") or ""
