@@ -109,8 +109,10 @@ def test_the_main_screen_is_read_off_kino_while_kino_shows_and_off_genau_otherwi
 
     assert main_screen(kino_shows=True, kino=kino, genau=genau) == MainScreen(VIDEO, left_s=2.5)
     assert main_screen(kino_shows=False, kino=kino, genau=genau) == MainScreen(
-        FLICK, left_s=4.0, genau_unlocked=True)
+        FLICK, left_s=4.0, in_genau=True)
     assert main_screen(kino_shows=True, kino=FunestraStatus(video=VIDEO), genau=genau).left_s is None
+    assert main_screen(kino_shows=True, kino=FunestraStatus(video=VIDEO, locked=True), genau=genau).locked
+    assert main_screen(kino_shows=False, kino=kino, genau=GenauStatus(flick=FLICK, locked=True)).locked
 
 
 def test_a_flick_the_loop_has_up_is_held_so_genau_cannot_move_on_to_another_flick_by_itself():
@@ -118,8 +120,11 @@ def test_a_flick_the_loop_has_up_is_held_so_genau_cannot_move_on_to_another_flic
     asked, ask = _asked()
 
     ColumnLoop(at=FLICK, arrived=True).moves_on(
-        _MAP, MainScreen(FLICK, left_s=5.0, genau_unlocked=True), ask, hold=lambda: held.append("held"))
+        _MAP, MainScreen(FLICK, left_s=5.0, in_genau=True), ask, hold=lambda: held.append("held"))
     ColumnLoop(at=FLICK, arrived=True).moves_on(
         _MAP, MainScreen(FLICK, left_s=5.0), ask, hold=lambda: held.append("again"))
+    ColumnLoop(at=FLICK, arrived=True).moves_on(
+        _MAP, MainScreen(FLICK, left_s=5.0, locked=True, in_genau=True), ask,
+        hold=lambda: held.append("already held"))
 
     assert (held, asked) == (["held"], [])

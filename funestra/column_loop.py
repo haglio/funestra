@@ -26,7 +26,8 @@ SWITCH_AHEAD_S = 0.4
 class MainScreen:
     path: str = ""
     left_s: float | None = None
-    genau_unlocked: bool = False
+    locked: bool = False
+    in_genau: bool = False
 
 
 def _seconds(left_ms: int | None) -> float | None:
@@ -35,8 +36,8 @@ def _seconds(left_ms: int | None) -> float | None:
 
 def main_screen(*, kino_shows: bool, kino: FunestraStatus, genau: GenauStatus) -> MainScreen:
     if kino_shows:
-        return MainScreen(kino.video, left_s=_seconds(kino.left_ms))
-    return MainScreen(genau.flick, left_s=_seconds(genau.left_ms), genau_unlocked=not genau.locked)
+        return MainScreen(kino.video, left_s=_seconds(kino.left_ms), locked=kino.locked)
+    return MainScreen(genau.flick, left_s=_seconds(genau.left_ms), locked=genau.locked, in_genau=True)
 
 
 def _nothing() -> None:
@@ -65,7 +66,7 @@ class ColumnLoop:
         if not self.at or not screen.path:
             return self
         here = same_file(self.at, screen.path)
-        if here and screen.genau_unlocked:
+        if here and screen.in_genau and not screen.locked:
             hold()
         if here and not self.arrived:
             return replace(self, arrived=True)
