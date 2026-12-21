@@ -42,14 +42,27 @@ class DriveGate:
         self._stalled = 0
 
     def visualizer(self, published: DriveHud | None, *,
-                device_drives_itself: bool = False, video_shows: bool = True) -> DriveHud:
+                   device_drives_itself: bool = False, video_shows: bool = True) -> DriveHud:
+        drive = self.follow(published, device_drives_itself=device_drives_itself, video_shows=video_shows)
+        if device_drives_itself or not video_shows:
+            return drive or DriveHud()
+        return osr2_visualizer(
+            drive,
+            Playhead(self._position, self._session.speed,
+                     getattr(self._session, "max_intensity", FULL_INTENSITY)),
+            script=self._script_as_played(),
+            latch=self._latch,
+        )
+
+    def follow(self, published: DriveHud | None, *,
+               device_drives_itself: bool = False, video_shows: bool = True) -> DriveHud | None:
         if device_drives_itself:
             self._latch.void_all()
             self._video = self._session.current_video
             self._seen_live = False
             self._position = int(self._session.position_ms)
             self._stalled = 0
-            return published or DriveHud()
+            return published
         drive = published
         position = int(self._session.position_ms)
         if drive is None:
@@ -76,14 +89,7 @@ class DriveGate:
         self._position = position
         if not video_shows:
             self._latch.void_all()
-            return drive or DriveHud()
-        return osr2_visualizer(
-            drive,
-            Playhead(position, self._session.speed,
-                     getattr(self._session, "max_intensity", FULL_INTENSITY)),
-            script=self._script_as_played(),
-            latch=self._latch,
-        )
+        return drive
 
     def handoff_touch(self) -> int | None:
         return next_handoff_touch(

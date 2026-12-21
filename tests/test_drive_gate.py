@@ -69,6 +69,23 @@ class TestChoosingAForecast:
         assert gate.handoff_touch() is None
 
 
+class TestAPassBetweenTwoPublishes:
+    def test_a_rewind_seen_only_there_still_voids_the_forecast(self):
+        gate, session = _gate_holding_a_forecast()
+        session.position_ms = -300
+
+        gate.follow(_a_motion_on_the_park())
+
+        assert gate.handoff_touch() is None
+
+    def test_working_out_no_picture_there_leaves_the_forecast_standing(self):
+        gate, _session = _gate_holding_a_forecast()
+
+        gate.follow(_a_motion_on_the_park(NEWER_BY_MS))
+
+        assert gate.handoff_touch() == CHOSEN_TOUCH_MS
+
+
 class TestTheDeviceRunningItself:
     def test_the_publish_is_drawn_whole_rather_than_composed_with_the_script(self):
         session = FakeSession()

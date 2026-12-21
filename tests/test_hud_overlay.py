@@ -29,7 +29,14 @@ from funestra.hud_overlay import (
 from funestra.hud_placement import HudCorner, HudEdge
 from funestra.hud_row import UNDER_THE_HUD_GAP, RowHud, RowPress, ScrubberRowDraw
 from funestra.name_copy import COPY_NAME, COPY_TOOLTIP
-from funestra.osr2_visualizer import DriveHud, DrivePublisher, drive_text, publish_drive, read_drive
+from funestra.osr2_visualizer import (
+    PUBLISH_INTERVAL_S,
+    DriveHud,
+    DrivePublisher,
+    drive_text,
+    publish_drive,
+    read_drive,
+)
 from funestra.overlay_hand_over import Handed
 from funestra.satellite_hud import MARGIN, MINUS_INSET, PAD, HudModel, hud_text, parse_hud
 from funestra.satellite_hud_paint import DrawnWith, HudRenderer
@@ -830,11 +837,16 @@ class TestAHudWhoseHostDrawsTheOsr2:
 class _Gate:
     def __init__(self, composed: DriveHud) -> None:
         self.asked: list[tuple[DriveHud | None, bool]] = []
+        self.times_worked_out = 0
         self._composed = composed
+
+    def follow(self, published, *, device_drives_itself: bool = False, video_shows: bool = True) -> None:
+        self.asked.append((published, device_drives_itself))
 
     def visualizer(self, published, *, device_drives_itself: bool = False,
                    video_shows: bool = True) -> DriveHud:
-        self.asked.append((published, device_drives_itself))
+        self.follow(published, device_drives_itself=device_drives_itself, video_shows=video_shows)
+        self.times_worked_out += 1
         return self._composed
 
 
@@ -892,6 +904,19 @@ class TestAHudWithTheOsr2ItsOwnFunestraScripts:
 
         assert bells == [tmp_path / "drive.txt"]
         assert [published.amplitude for published, _drives_itself in gate.asked] == [80, 80, 30]
+
+    def test_the_motion_is_worked_out_only_as_often_as_it_is_handed_on(self, tmp_path, hud):
+        _give_it_the_osr2(hud)
+        _publish_motion(tmp_path / "drive.txt", 0.0)
+        gate = _Gate(DriveHud())
+        now = [0.0]
+        overlay = _overlay(tmp_path, hud, FakeEngine(), clock=lambda: now[0], drive=DriveFeed(
+            tmp_path / "drive.txt", gate, DrivePublisher(tmp_path / "visualizer.txt")))
+
+        for now[0] in (0.0, PUBLISH_INTERVAL_S / 4, PUBLISH_INTERVAL_S / 2, PUBLISH_INTERVAL_S):
+            overlay.tick()
+
+        assert (len(gate.asked), gate.times_worked_out) == (4, 2)
 
     def test_the_gate_is_told_when_the_device_is_running_itself(self, tmp_path, hud):
         _give_it_the_osr2(hud)
