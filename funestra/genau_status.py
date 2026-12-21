@@ -162,3 +162,8 @@ def shows_whole(genau: GenauStatus, asked: str) -> bool | None:
     if genau.unreadable:
         return False
     return True if genau.whole else None
+
+
+def genau_waits(asked: str, genau: GenauStatus) -> tuple[str, bool | None]:
+    shown = shows_whole(genau, asked) if asked else None
+    return (asked if shown is None else ""), shown
