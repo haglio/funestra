@@ -414,8 +414,11 @@ class DrivePublisher:
         self._publish = publish
         self._last: float | None = None
 
+    def is_due(self, now: float) -> bool:
+        return self._last is None or now - self._last >= PUBLISH_INTERVAL_S
+
     def publish(self, hud: DriveHud, now: float) -> None:
-        if self._last is not None and now - self._last < PUBLISH_INTERVAL_S:
+        if not self.is_due(now):
             return
         self._last = now
         if hud == _published_here.get(self._path):

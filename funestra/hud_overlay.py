@@ -23,7 +23,7 @@ from .main_hud import ModeHud, kino_shows
 from .modes import Osr2State
 from .name_copy import COPY_NAME, copy_while_the_funestra_plays_on
 from .off_the_loop import AtOnce, Follows, at_once
-from .osr2_visualizer import DriveHud, DrivePublisher, HeardDrive
+from .osr2_visualizer import DrivePublisher, HeardDrive
 from .overlay_hand_over import Handed
 from .playback_setup import Lap, unlapped
 from .satellite_hud import (
@@ -312,9 +312,7 @@ class HudOverlay:
                                          and self._clock() - self._copied_at >= CHECK_MARK_SHOWN_MS / 1000)
         if what_changed["the check mark"]:
             self._copied_at = None
-        drive = self._motion()
-        if drive is not None:
-            self._visualizer.publish(drive, self._clock())
+        self._follow_the_motion()
         self._lap("the HUD's OSR2 readout")
         what_changed["a draw owed"] = self._draw_owed
         why = next((reason for reason in _REDRAWN_FOR if what_changed[reason]), None)
@@ -497,17 +495,20 @@ class HudOverlay:
             return MARGIN, MARGIN
         return replace(self.hud_anchor, corner=corner).origin(hud=size, viewport=self._viewport)
 
-    def _motion(self) -> DriveHud | None:
+    def _follow_the_motion(self) -> None:
         if (self._visualizer is None or self._drive is None or self._model is None
                 or not self._model.osr2):
-            return None
-        published = self._drive.latest()
-        if self._drive_gate is None:
-            return published
-        facts = self._model.facts
-        return self._drive_gate.visualizer(
-            published, device_drives_itself=self._model.osr2 == Osr2State.AUTO,
-            video_shows=facts is None or kino_shows(facts.main_mode))
+            return
+        motion = self._drive.latest()
+        now = self._clock()
+        hands_it_on = self._visualizer.is_due(now)
+        if self._drive_gate is not None:
+            facts = self._model.facts
+            motion = (self._drive_gate.visualizer if hands_it_on else self._drive_gate.follow)(
+                motion, device_drives_itself=self._model.osr2 == Osr2State.AUTO,
+                video_shows=facts is None or kino_shows(facts.main_mode))
+        if hands_it_on and motion is not None:
+            self._visualizer.publish(motion, now)
 
     def _draw(self, why: str) -> None:
         hover = self._hover.on(self._model)
