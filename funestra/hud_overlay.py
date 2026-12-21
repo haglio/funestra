@@ -38,7 +38,7 @@ from .satellite_hud import (
     showing_the_loop,
 )
 from .satellite_hud_clicks import HudClicks, button_tooltip
-from .satellite_hud_paint import DrawnWith, HudRenderer, Thumbnails, fitted_thumbnails
+from .satellite_hud_paint import DrawnWith, HudRenderer, RenderedHud, Thumbnails, fitted_thumbnails
 
 HUD_OVERLAY_ID = 10
 
@@ -519,24 +519,13 @@ class HudOverlay:
             return
         if not self._shown:
             why = "a first draw"
-        corner = self._model.hud_corner if self._over_the_video else HudCorner.UPPER_LEFT
-        model = replace(showing_the_loop(self._model, self._loop),
-                        playback_speed=self._playback_speed, hud_corner=corner)
-        if self._playing is not None and model.facts is not None:
-            model = replace(model, facts=replace(model.facts, **self._playing._asdict()))
-        if self._lock_light is not None and model.facts is not None:
-            model = replace(model, facts=replace(model.facts, locked=self._lock_light[0]))
+        only_the_row_moved = why == "the scrubber row" and not self._draw_owed
         self._draw_owed = True
-        rendered = self._renderer.render(
-            model, scrubber_row=self._scrubber_row, heatmap=self._heatmap,
-            drawn_with=DrawnWith(
-                video=self._name, hover_loop=hover.loop, hover_tip=hover.tip,
-                hover_tip_is_a_time=hover.tip_is_a_time, hover_pos=hover.at,
-                may_grow_on_hover=self._over_the_video,
-                minus_on_the_hud=self._minus_on_the_hud, flash=self._flash,
-                width=self._width, copied=self._copied_at is not None),
-            host_controls=self._host_drawing,
-        )
+        rendered = (self._renderer.with_the_row_moved(self._scrubber_row, self._heatmap)
+                    if only_the_row_moved else None)
+        corner = self._model.hud_corner if self._over_the_video else HudCorner.UPPER_LEFT
+        if rendered is None:
+            rendered = self._rendered(corner, hover)
         self._lap(f"{rendered.drawn.value}, for {why}")
         height, width = rendered.bgra.shape[:2]
         origin = self._place(corner, (width, height))
@@ -546,6 +535,24 @@ class HudOverlay:
         self._shown = True
         self._on_its_way = _HudOnItsWay(handed, rendered.targets, (width, height), origin)
         self._take_up_the_hud_mpv_took()
+
+    def _rendered(self, corner: HudCorner, hover: _Hover) -> RenderedHud:
+        model = replace(showing_the_loop(self._model, self._loop),
+                        playback_speed=self._playback_speed, hud_corner=corner)
+        if self._playing is not None and model.facts is not None:
+            model = replace(model, facts=replace(model.facts, **self._playing._asdict()))
+        if self._lock_light is not None and model.facts is not None:
+            model = replace(model, facts=replace(model.facts, locked=self._lock_light[0]))
+        return self._renderer.render(
+            model, scrubber_row=self._scrubber_row, heatmap=self._heatmap,
+            drawn_with=DrawnWith(
+                video=self._name, hover_loop=hover.loop, hover_tip=hover.tip,
+                hover_tip_is_a_time=hover.tip_is_a_time, hover_pos=hover.at,
+                may_grow_on_hover=self._over_the_video,
+                minus_on_the_hud=self._minus_on_the_hud, flash=self._flash,
+                width=self._width, copied=self._copied_at is not None),
+            host_controls=self._host_drawing,
+        )
 
     def _hand_over(self, bgra: np.ndarray, origin: tuple[int, int]) -> Handed | None:
         last = self._handed_last

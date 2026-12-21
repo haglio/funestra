@@ -1344,6 +1344,42 @@ class TestALockPressedLightsAtOnce:
         assert not self._lit(overlay)
 
 
+class TestAPassThatOnlyMovesTheRow:
+    _START = ScrubberRowDraw(RowHud(position_ms=0.0, duration_ms=10_000.0))
+    _HALFWAY = ScrubberRowDraw(RowHud(position_ms=5_000.0, duration_ms=10_000.0))
+
+    def _drawn_afresh(self, tmp_path, hud) -> np.ndarray:
+        overlay = _overlay(tmp_path, hud, engine := FakeEngine())
+        overlay.tick(scrubber_row=self._HALFWAY)
+        return engine.overlays[overlay.overlay_id][2]
+
+    def test_draws_the_row_without_working_out_the_rest_of_the_hud_again(
+            self, tmp_path, hud, monkeypatch):
+        engine = FakeEngine()
+        overlay = _overlay(tmp_path, hud, engine)
+        overlay.tick(scrubber_row=self._START)
+        halfway = self._drawn_afresh(tmp_path, hud)
+        worked_out = []
+        monkeypatch.setattr(HudRenderer, "render", lambda *_, **__: worked_out.append("the HUD"))
+
+        overlay.tick(scrubber_row=self._HALFWAY)
+
+        assert worked_out == []
+        assert np.array_equal(engine.overlays[overlay.overlay_id][2], halfway)
+
+    def test_a_row_back_after_the_hud_changed_without_one_comes_with_the_hud_as_it_is_now(
+            self, tmp_path, hud):
+        engine = FakeEngine()
+        overlay = _overlay(tmp_path, hud, engine)
+        overlay.tick(scrubber_row=self._START)
+        _publish(hud, title="Locked")
+        overlay.tick(scrubber_row=None)
+
+        overlay.tick(scrubber_row=self._HALFWAY)
+
+        assert np.array_equal(engine.overlays[overlay.overlay_id][2], self._drawn_afresh(tmp_path, hud))
+
+
 class TestWhatTheHudTellsTheFrameRecord:
     def test_a_first_draw_names_reading_what_it_shows_drawing_it_whole_and_handing_it_to_mpv(
             self, tmp_path, hud):
