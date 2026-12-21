@@ -272,9 +272,16 @@ class _PatchedCopies:
         return bitmap
 
 
+class _DrawnFor(NamedTuple):
+    model: HudModel
+    least_row_width: int
+    drawn_with: DrawnWith
+    host_controls: HostControlsHud | None
+
+
 @dataclass(frozen=True)
 class _DrawnButTheRow:
-    drawn_for: tuple
+    drawn_for: _DrawnFor
     image: Image.Image
     bitmaps: _PatchedCopies
     row_rect: tuple[int, int, int, int]
@@ -410,6 +417,7 @@ class HudRenderer:
         self._pointer = drawn_with.hover_pos
         self._copied = drawn_with.copied
         if model.hud_minimized:
+            self._drawn = None
             bgra, buttons = collapsed_hud(
                 model.funestra, model.hud_corner, hover=self._pointer,
                 room_for_the_tooltip=not drawn_with.may_grow_on_hover, flash=drawn_with.flash)
@@ -419,10 +427,20 @@ class HudRenderer:
                         drive=None)
         drawn_for = self._all_but_the_row(model, scrubber_row, drawn_with, host_controls)
         if drawn_for is not None and self._drawn is not None and self._drawn.drawn_for == drawn_for:
-            return replace(self._with_the_row(self._drawn, scrubber_row, heatmap, drawn_with),
-                           drawn=Drawn.ROW)
+            return self._with_the_row_alone_drawn(self._drawn, scrubber_row, heatmap)
         return self._drawn_whole(model, drawn_for, scrubber_row, heatmap,
                                  _Drawing(drawn_with, host_controls))
+
+    def with_the_row_moved(self, scrubber_row: RowHud | None, heatmap) -> RenderedHud | None:
+        drawn = self._drawn
+        if (drawn is None or scrubber_row is None
+                or self._scrubber_row.least_width(scrubber_row) != drawn.drawn_for.least_row_width):
+            return None
+        return self._with_the_row_alone_drawn(drawn, scrubber_row, heatmap)
+
+    def _with_the_row_alone_drawn(self, drawn: _DrawnButTheRow, scrubber_row: RowHud,
+                                  heatmap) -> RenderedHud:
+        return replace(self._with_the_row(drawn, scrubber_row, heatmap), drawn=Drawn.ROW)
 
     def _measure(self, model: HudModel, scrubber_row: RowHud | None,
                  drawing: _Drawing) -> _Sizes:
@@ -453,7 +471,7 @@ class HudRenderer:
             bars=len(rows), nav_map_h=nav_map_height(model))
         return _Sizes(rows, widths, foot_h, width, row_h, layout)
 
-    def _drawn_whole(self, model: HudModel, drawn_for: tuple | None, scrubber_row: RowHud | None,
+    def _drawn_whole(self, model: HudModel, drawn_for: _DrawnFor | None, scrubber_row: RowHud | None,
                      heatmap: np.ndarray | None, drawing: _Drawing) -> RenderedHud:
         drawn_with = drawing.drawn_with
         counts = count_lines(model)
@@ -515,7 +533,8 @@ class HudRenderer:
         if drawn_for is not None:
             self._drawn = _DrawnButTheRow(drawn_for, image, _PatchedCopies(image), row.rect,
                                           targets)
-            return self._with_the_row(self._drawn, scrubber_row, heatmap, drawn_with)
+            return self._with_the_row(self._drawn, scrubber_row, heatmap)
+        self._drawn = None
         tooltip = drawn_with.tooltip(image.size)
         if tooltip is not None:
             draw_the_tooltip(draw, tooltip)
@@ -551,16 +570,16 @@ class HudRenderer:
 
     def _all_but_the_row(self, model: HudModel, scrubber_row: RowHud | None,
                          drawn_with: DrawnWith,
-                         host_controls: HostControlsHud | None) -> tuple | None:
+                         host_controls: HostControlsHud | None) -> _DrawnFor | None:
         if scrubber_row is None:
             return None
-        return model, self._scrubber_row.least_width(scrubber_row), drawn_with, host_controls
+        return _DrawnFor(model, self._scrubber_row.least_width(scrubber_row), drawn_with, host_controls)
 
-    def _with_the_row(self, drawn: _DrawnButTheRow, scrubber_row: RowHud, heatmap,
-                      drawn_with: DrawnWith) -> RenderedHud:
+    def _with_the_row(self, drawn: _DrawnButTheRow, scrubber_row: RowHud, heatmap) -> RenderedHud:
+        drawn_with = drawn.drawn_for.drawn_with
         _x, _y, width, height = drawn.row_rect
         layout = row_layout(scrubber_row, rect=(0, 0, width, height))
-        shows = (self._scrubber_row.shows(layout, scrubber_row), drawn_with)
+        shows = self._scrubber_row.shows(layout, scrubber_row)
         last = self._row_shown
         if last is not None and last.over is drawn and last.heatmap is heatmap and last.shows == shows:
             return last.rendered
