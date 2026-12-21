@@ -11,6 +11,7 @@ from .file_channel import publish_whole
 from .flick_advance import DEFAULT_INTERVAL_S, FlickAdvanceState
 from .learned_motion import LearnedMotionState
 from .robot_hand import RobotHandState, control_limits
+from .video_groups import same_file
 
 GENAU_STATUS_FILENAME = GENAU_STATUS
 GENAU_OPENS_LOCKED = FlickAdvanceState().locked
@@ -153,3 +154,11 @@ def published_genau_status(path: Path, *,
         return genau_status_from(values) if "locked" in values else None
     except (OSError, ValueError):
         return None
+
+
+def shows_whole(genau: GenauStatus, asked: str) -> bool | None:
+    if not genau.flick or not same_file(str(Path(genau.flick)), str(Path(asked))):
+        return None
+    if genau.unreadable:
+        return False
+    return True if genau.whole else None

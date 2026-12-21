@@ -3,7 +3,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
+from .genau_status import GenauStatus
 from .satellite_hud import HudModel
+from .status import FunestraStatus
 from .video_groups import same_file
 
 
@@ -18,6 +20,27 @@ def _place_of(items: tuple[str, ...], path: str) -> int | None:
 
 
 SWITCH_AHEAD_S = 0.4
+
+
+@dataclass(frozen=True)
+class MainScreen:
+    path: str = ""
+    left_s: float | None = None
+    genau_unlocked: bool = False
+
+
+def _seconds(left_ms: int | None) -> float | None:
+    return None if left_ms is None else left_ms / 1000.0
+
+
+def main_screen(*, kino_shows: bool, kino: FunestraStatus, genau: GenauStatus) -> MainScreen:
+    if kino_shows:
+        return MainScreen(kino.video, left_s=_seconds(kino.left_ms))
+    return MainScreen(genau.flick, left_s=_seconds(genau.left_ms), genau_unlocked=not genau.locked)
+
+
+def _nothing() -> None:
+    return None
 
 
 @dataclass(frozen=True)
@@ -37,21 +60,22 @@ class ColumnLoop:
         place = _place_of(items, self.at) if self.at else None
         return "" if place is None else items[(place + 1) % len(items)]
 
-    def moves_on(self, shown: HudModel | None, on_screen: str, play: Callable[[str], object], *,
-                 left_s: float | None = None) -> ColumnLoop:
-        if not self.at or not on_screen:
+    def moves_on(self, shown: HudModel | None, screen: MainScreen, play: Callable[[str], object], *,
+                 hold: Callable[[], object] = _nothing) -> ColumnLoop:
+        if not self.at or not screen.path:
             return self
-        here = same_file(self.at, on_screen)
+        here = same_file(self.at, screen.path)
+        if here and screen.genau_unlocked:
+            hold()
         if here and not self.arrived:
             return replace(self, arrived=True)
-        if not self.arrived or (here and (left_s is None or left_s > SWITCH_AHEAD_S)):
+        if not self.arrived or (here and (screen.left_s is None or screen.left_s > SWITCH_AHEAD_S)):
             return self
         following = self.following(shown)
         if not following:
             return self
         play(following)
         return ColumnLoop(at=following)
-
 
 def nav_map_around(shown: HudModel | None, on_screen: str, *, looping: bool) -> dict:
     if shown is None or shown.corner is None or not on_screen:

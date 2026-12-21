@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from funestra.column_loop import ColumnLoop, nav_map_around
+from funestra.column_loop import ColumnLoop, MainScreen, main_screen, nav_map_around
+from funestra.genau_status import GenauStatus
 from funestra.satellite_hud import HudCell, HudModel
+from funestra.status import FunestraStatus
 
 IMAGE, VIDEO, FLICK = "C:/made/up/image one.png", "C:/made/up/video one.mp4", "C:/made/up/flick one.mp4"
 _MAP = HudModel(funestra="main", corner=HudCell(path=IMAGE),
@@ -32,7 +34,7 @@ def test_the_loop_knows_a_file_by_its_windows_name_whatever_its_capitals():
 def test_once_the_item_moves_on_by_itself_the_loop_plays_the_next_one_down():
     asked, ask = _asked()
 
-    loop = ColumnLoop(at=VIDEO, arrived=True).moves_on(_MAP, "C:/made/up/kinos own.mp4", ask)
+    loop = ColumnLoop(at=VIDEO, arrived=True).moves_on(_MAP, MainScreen("C:/made/up/kinos own.mp4"), ask)
 
     assert (asked, loop) == ([FLICK], ColumnLoop(at=FLICK, arrived=False))
 
@@ -40,7 +42,7 @@ def test_once_the_item_moves_on_by_itself_the_loop_plays_the_next_one_down():
 def test_the_loop_goes_round_from_the_last_item_to_the_source_image():
     asked, ask = _asked()
 
-    ColumnLoop(at=FLICK, arrived=True).moves_on(_MAP, "C:/made/up/another flick.mp4", ask)
+    ColumnLoop(at=FLICK, arrived=True).moves_on(_MAP, MainScreen("C:/made/up/another flick.mp4"), ask)
 
     assert asked == [IMAGE]
 
@@ -48,8 +50,8 @@ def test_the_loop_goes_round_from_the_last_item_to_the_source_image():
 def test_the_loop_waits_for_the_item_it_played_to_come_up_before_moving_on_again():
     asked, ask = _asked()
 
-    waiting = ColumnLoop(at=FLICK).moves_on(_MAP, VIDEO, ask)
-    arrived = waiting.moves_on(_MAP, FLICK, ask)
+    waiting = ColumnLoop(at=FLICK).moves_on(_MAP, MainScreen(VIDEO), ask)
+    arrived = waiting.moves_on(_MAP, MainScreen(FLICK), ask)
 
     assert (asked, waiting.arrived, arrived.arrived) == ([], False, True)
 
@@ -57,7 +59,7 @@ def test_the_loop_waits_for_the_item_it_played_to_come_up_before_moving_on_again
 def test_a_loop_that_is_off_plays_nothing():
     asked, ask = _asked()
 
-    assert (ColumnLoop().moves_on(_MAP, VIDEO, ask), asked) == (ColumnLoop(), [])
+    assert (ColumnLoop().moves_on(_MAP, MainScreen(VIDEO), ask), asked) == (ColumnLoop(), [])
 
 
 def test_the_nav_map_around_a_stroke_of_the_column_marks_the_stroke_playing():
@@ -84,18 +86,40 @@ def test_the_loop_names_the_item_that_follows_the_one_in_hand_so_a_host_can_read
 
 def test_the_loop_plays_the_next_item_just_before_the_one_in_hand_ends_so_nothing_else_shows():
     asked, ask = _asked()
-    loop = ColumnLoop(at=VIDEO).moves_on(_MAP, VIDEO, ask, left_s=5.0)
+    loop = ColumnLoop(at=VIDEO).moves_on(_MAP, MainScreen(VIDEO, left_s=5.0), ask)
 
-    still = loop.moves_on(_MAP, VIDEO, ask, left_s=1.0)
-    over = still.moves_on(_MAP, VIDEO, ask, left_s=0.3)
+    still = loop.moves_on(_MAP, MainScreen(VIDEO, left_s=1.0), ask)
+    over = still.moves_on(_MAP, MainScreen(VIDEO, left_s=0.3), ask)
 
     assert (asked, still is loop, over) == ([FLICK], True, ColumnLoop(at=FLICK))
 
 
 def test_the_look_that_finds_the_pressed_item_on_screen_only_marks_it_arrived():
     asked, ask = _asked()
-    loop = ColumnLoop().pressed(_MAP, VIDEO).moves_on(_MAP, VIDEO, ask, left_s=0.1)
+    loop = ColumnLoop().pressed(_MAP, VIDEO).moves_on(_MAP, MainScreen(VIDEO, left_s=0.1), ask)
 
     assert (asked, loop) == ([], ColumnLoop(at=VIDEO, arrived=True))
 
     assert asked == []
+
+
+def test_the_main_screen_is_read_off_kino_while_kino_shows_and_off_genau_otherwise():
+    kino = FunestraStatus(video=VIDEO, left_ms=2500)
+    genau = GenauStatus(flick=FLICK, left_ms=4000, locked=False)
+
+    assert main_screen(kino_shows=True, kino=kino, genau=genau) == MainScreen(VIDEO, left_s=2.5)
+    assert main_screen(kino_shows=False, kino=kino, genau=genau) == MainScreen(
+        FLICK, left_s=4.0, genau_unlocked=True)
+    assert main_screen(kino_shows=True, kino=FunestraStatus(video=VIDEO), genau=genau).left_s is None
+
+
+def test_a_flick_the_loop_has_up_is_held_so_genau_cannot_move_on_to_another_flick_by_itself():
+    held: list[str] = []
+    asked, ask = _asked()
+
+    ColumnLoop(at=FLICK, arrived=True).moves_on(
+        _MAP, MainScreen(FLICK, left_s=5.0, genau_unlocked=True), ask, hold=lambda: held.append("held"))
+    ColumnLoop(at=FLICK, arrived=True).moves_on(
+        _MAP, MainScreen(FLICK, left_s=5.0), ask, hold=lambda: held.append("again"))
+
+    assert (held, asked) == (["held"], [])
