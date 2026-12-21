@@ -10,6 +10,7 @@ from funestra.genau_status import (
     StatusFile,
     build_status_text,
     genau_status_from,
+    genau_waits,
     published_genau_status,
     shows_whole,
 )
@@ -327,6 +328,15 @@ def test_genau_shows_a_flick_asked_of_it_only_once_the_whole_flick_is_up():
     assert shows_whole(GenauStatus(flick=asked, whole=False), asked) is None
     assert shows_whole(GenauStatus(flick=asked.upper(), whole=True), asked) is True
     assert shows_whole(GenauStatus(flick=asked, unreadable=True), asked) is False
+
+
+def test_a_flick_asked_of_genau_is_waited_for_until_genau_shows_it_whole_or_cannot():
+    asked = "C:/made/up/flick one.mp4"
+
+    assert genau_waits(asked, GenauStatus(flick=asked, whole=False)) == (asked, None)
+    assert genau_waits(asked, GenauStatus(flick=asked, whole=True)) == ("", True)
+    assert genau_waits(asked, GenauStatus(flick=asked, unreadable=True)) == ("", False)
+    assert genau_waits("", GenauStatus(flick=asked, whole=True)) == ("", None)
 
 
 def test_genau_shows_the_flick_asked_for_however_its_slashes_run():
