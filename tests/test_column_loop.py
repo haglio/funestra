@@ -128,3 +128,40 @@ def test_a_flick_the_loop_has_up_is_held_so_genau_cannot_move_on_to_another_flic
         hold=lambda: held.append("already held"))
 
     assert (held, asked) == (["held"], [])
+
+
+def _held_on_the_flick(log: list[str]) -> ColumnLoop:
+    return ColumnLoop(at=FLICK, arrived=True).moves_on(
+        _MAP, MainScreen(FLICK, left_s=5.0, in_genau=True), _asked()[1], hold=lambda: log.append("held"))
+
+
+def test_genau_is_let_go_once_the_loop_has_left_the_flick_for_kino():
+    log: list[str] = []
+    _asked_now, ask = _asked()
+    moved_on = _held_on_the_flick(log).moves_on(
+        _MAP, MainScreen(FLICK, left_s=0.2, locked=True, in_genau=True), ask,
+        let_go=lambda: log.append("let go"))
+    still_in_genau = moved_on.moves_on(
+        _MAP, MainScreen(FLICK, locked=True, in_genau=True), ask, let_go=lambda: log.append("let go"))
+
+    in_kino = still_in_genau.moves_on(_MAP, MainScreen(IMAGE), ask, let_go=lambda: log.append("let go"))
+    in_kino.moves_on(_MAP, MainScreen(IMAGE), ask, let_go=lambda: log.append("let go again"))
+
+    assert log == ["held", "let go"]
+
+
+def test_genau_is_let_go_when_the_loop_is_turned_off_while_it_holds_the_flick():
+    log: list[str] = []
+
+    stopped = _held_on_the_flick(log).pressed(_MAP, FLICK, let_go=lambda: log.append("let go"))
+
+    assert (stopped, log) == (ColumnLoop(), ["held", "let go"])
+
+
+def test_genau_is_let_go_when_the_loop_ends_while_it_holds_the_flick():
+    log: list[str] = []
+
+    ended = _held_on_the_flick(log).ended(let_go=lambda: log.append("let go"))
+    ColumnLoop(at=VIDEO).ended(let_go=lambda: log.append("never held"))
+
+    assert (ended, log) == (ColumnLoop(), ["held", "let go"])
