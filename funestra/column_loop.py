@@ -48,13 +48,20 @@ def _nothing() -> None:
 class ColumnLoop:
     at: str = ""
     arrived: bool = False
+    genau_held: bool = False
 
-    def pressed(self, shown: HudModel | None, on_screen: str) -> ColumnLoop | None:
+    def pressed(self, shown: HudModel | None, on_screen: str, *,
+                let_go: Callable[[], object] = _nothing) -> ColumnLoop | None:
         if not on_screen or _place_of(items_of(shown), on_screen) is None:
             return None
         if self.at:
-            return ColumnLoop()
+            return self.ended(let_go=let_go)
         return ColumnLoop(at=on_screen)
+
+    def ended(self, *, let_go: Callable[[], object] = _nothing) -> ColumnLoop:
+        if self.genau_held:
+            let_go()
+        return ColumnLoop()
 
     def following(self, shown: HudModel | None) -> str:
         items = items_of(shown)
@@ -62,21 +69,28 @@ class ColumnLoop:
         return "" if place is None else items[(place + 1) % len(items)]
 
     def moves_on(self, shown: HudModel | None, screen: MainScreen, play: Callable[[str], object], *,
-                 hold: Callable[[], object] = _nothing) -> ColumnLoop:
+                 hold: Callable[[], object] = _nothing,
+                 let_go: Callable[[], object] = _nothing) -> ColumnLoop:
         if not self.at or not screen.path:
             return self
-        here = same_file(self.at, screen.path)
+        loop = self
+        if loop.genau_held and not screen.in_genau:
+            let_go()
+            loop = replace(loop, genau_held=False)
+        here = same_file(loop.at, screen.path)
         if here and screen.in_genau and not screen.locked:
             hold()
-        if here and not self.arrived:
-            return replace(self, arrived=True)
-        if not self.arrived or (here and (screen.left_s is None or screen.left_s > SWITCH_AHEAD_S)):
-            return self
-        following = self.following(shown)
+            loop = replace(loop, genau_held=True)
+        if here and not loop.arrived:
+            return replace(loop, arrived=True)
+        if not loop.arrived or (here and (screen.left_s is None or screen.left_s > SWITCH_AHEAD_S)):
+            return loop
+        following = loop.following(shown)
         if not following:
-            return self
+            return loop
         play(following)
-        return ColumnLoop(at=following)
+        return ColumnLoop(at=following, genau_held=loop.genau_held)
+
 
 def nav_map_around(shown: HudModel | None, on_screen: str, *, looping: bool) -> dict:
     if shown is None or shown.corner is None or not on_screen:
