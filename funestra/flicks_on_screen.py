@@ -20,10 +20,10 @@ class FlicksOnScreen:
         self.loader.read_beside_the_frames = read
 
     def adopt_the_flick_asked_for(self) -> None:
-        self.loader.adopt_loaded_flick_if_ready()
+        self.loader.adopt_the_flick_asked_for_if_ready()
 
     def adopt_whatever_finished_decoding(self) -> None:
-        self.adopt_the_flick_asked_for()
+        self.loader.adopt_loaded_flick_if_ready()
         self.loader.adopt_prefetch_if_ready()
         self.selection.adopt_pending_flick()
 

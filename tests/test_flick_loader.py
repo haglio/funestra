@@ -144,6 +144,20 @@ def test_a_flick_switched_to_while_it_was_decoding_ahead_goes_up_when_that_decod
     assert active_loaded == ["ready"]
 
 
+def test_behind_a_video_only_a_decode_ahead_of_the_flick_asked_for_is_taken_up():
+    asked_for, another = Path("demo.mp4"), Path("another.mp4")
+    controller, flick_store, _load_state, prefetch_state, _starter, _logger, _loaded = _make_loader(
+        current_flick_path=asked_for)
+
+    prefetch_state.record_success(another, ["f0"], prefetch_state.begin(another))
+    controller.adopt_the_flick_asked_for_if_ready()
+    left_alone = not flick_store.holds(another)
+    prefetch_state.record_success(asked_for, ["f0"], prefetch_state.begin(asked_for))
+    controller.adopt_the_flick_asked_for_if_ready()
+
+    assert (left_alone, controller.frames_ready(asked_for)) == (True, True)
+
+
 def test_a_flick_already_up_to_date_in_the_cache_is_ready_and_starts_no_job():
     path = Path("demo.mp4")
     controller, flick_store, _load_state, _prefetch_state, starter, _logger, _active_loaded = _make_loader()

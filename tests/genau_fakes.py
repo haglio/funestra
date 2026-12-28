@@ -16,6 +16,9 @@ class FakeLoader:
     def adopt_loaded_flick_if_ready(self) -> None:
         self.loaded_adopt_calls += 1
 
+    def adopt_the_flick_asked_for_if_ready(self) -> None:
+        self.adopt_loaded_flick_if_ready()
+
     def adopt_prefetch_if_ready(self) -> None:
         self.prefetch_adopt_calls += 1
 
