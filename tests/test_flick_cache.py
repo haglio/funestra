@@ -41,6 +41,26 @@ class TestDecodeRequestState:
         assert state.loading is False
         assert state.request_id_done is None
 
+    def test_an_older_decode_that_ends_last_takes_nothing_from_the_one_asked_for_since(self):
+        state = DecodeRequestState()
+        older = state.begin(Path("older.mp4"))
+        asked_for = state.begin(Path("asked for.mp4"))
+
+        state.record_success(Path("asked for.mp4"), ["frame"], asked_for)
+        state.record_success(Path("older.mp4"), ["older frame"], older)
+
+        assert state.take_completed_result() == (Path("asked for.mp4"), ["frame"], None)
+
+    def test_an_older_decode_that_fails_last_takes_nothing_either(self):
+        state = DecodeRequestState()
+        older = state.begin(Path("older.mp4"))
+        asked_for = state.begin(Path("asked for.mp4"))
+
+        state.record_success(Path("asked for.mp4"), ["frame"], asked_for)
+        state.record_error(Path("older.mp4"), "bad", older)
+
+        assert state.take_completed_result() == (Path("asked for.mp4"), ["frame"], None)
+
     def test_take_completed_result_ignores_stale_result_but_keeps_loading(self):
         state = DecodeRequestState(request_id=5, loading=True)
         state.record_error(Path("stale.mp4"), "bad", 4)

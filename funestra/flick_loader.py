@@ -69,6 +69,11 @@ class FlickLoadController:
             name="genau-prefetch",
         )
 
+    def adopt_the_flick_asked_for_if_ready(self) -> None:
+        self.adopt_loaded_flick_if_ready()
+        if self.prefetch_state.is_decoding(self.current_flick_path_getter()):
+            self.adopt_prefetch_if_ready()
+
     def adopt_loaded_flick_if_ready(self) -> None:
         result = self.load_state.take_completed_result()
         if result is None:

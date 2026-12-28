@@ -51,12 +51,16 @@ class DecodeRequestState:
         return self.loading and self.decoding_path == path
 
     def record_success(self, path: Path, frames: list, request_id: int) -> None:
+        if request_id != self.request_id:
+            return
         self.loaded_flick_path = path
         self.loaded_frames = frames
         self.load_error = None
         self.request_id_done = request_id
 
     def record_error(self, path: Path, error: str, request_id: int) -> None:
+        if request_id != self.request_id:
+            return
         self.loaded_flick_path = path
         self.loaded_frames = None
         self.load_error = error
