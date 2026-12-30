@@ -85,18 +85,18 @@ class FlickSelectionController:
         self.sequence.play_next(flick)
 
     def reorder(self, flicks: list[Path]) -> None:
-        if self._list is not None:
-            self._line_up_around_the_lists_flick(flicks)
-            return
-        self.set_current_flick(self.sequence.take_up(flicks))
+        if not self._lined_up_around_the_lists_flick(flicks):
+            self.set_current_flick(self.sequence.take_up(flicks))
 
-    def _line_up_around_the_lists_flick(self, flicks: list[Path]) -> None:
+    def _lined_up_around_the_lists_flick(self, flicks: list[Path]) -> bool:
+        if self._list is None:
+            return False
         self.sequence.take_up(flicks)
         self.sequence.play(self.renderer.current_flick_path)
+        return True
 
     def narrow(self, flicks: list[Path]) -> None:
-        if self._list is not None:
-            self._line_up_around_the_lists_flick(flicks)
+        if self._lined_up_around_the_lists_flick(flicks):
             return
         on_screen = self.renderer.current_flick_path
         up = self.sequence.take_up(flicks, holding=on_screen)
