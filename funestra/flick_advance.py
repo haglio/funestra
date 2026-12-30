@@ -26,11 +26,6 @@ class FlickAdvanceState:
     def elapsed(self) -> float:
         return round(self._elapsed * TRACK_STEPS_PER_S) / TRACK_STEPS_PER_S
 
-    def left_s(self, *, playing: bool) -> float | None:
-        if not playing or self._awaiting_switch:
-            return None
-        return max(self.interval - self._elapsed, 0.0)
-
     def start_over(self) -> None:
         self._flick, self._elapsed, self._awaiting_switch = None, 0.0, False
 

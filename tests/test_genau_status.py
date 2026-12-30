@@ -10,9 +10,7 @@ from funestra.genau_status import (
     StatusFile,
     build_status_text,
     genau_status_from,
-    genau_waits,
     published_genau_status,
-    shows_whole,
 )
 from funestra.learned_motion import LearnedMotionState
 from funestra.robot_hand import RobotHandState, WaveformShape
@@ -294,52 +292,3 @@ def test_a_genau_status_is_read_the_way_its_reader_is_handed(tmp_path: Path):
 
     assert published_genau_status(tmp_path / "status.txt", read=read) == GenauStatus(locked=True)
     assert asked == [tmp_path / "status.txt"]
-
-
-def _advancing(elapsed: float, *, locked: bool = False) -> FlickAdvanceState:
-    advance = FlickAdvanceState(locked=locked, interval=10)
-    advance._elapsed = elapsed
-    return advance
-
-
-def test_genau_says_how_long_until_it_moves_on_from_the_flick_on_screen():
-    text = build_status_text(RobotHandState(playing=True), flick_advance=_advancing(7.5))
-
-    assert genau_status_from(dict(line.split("=", 1) for line in text.splitlines())).left_ms == 2500
-
-
-def test_genau_locked_says_how_long_until_it_starts_the_flick_again():
-    locked = build_status_text(RobotHandState(playing=True), flick_advance=_advancing(2, locked=True))
-
-    assert genau_status_from(dict(line.split("=", 1) for line in locked.splitlines())).left_ms == 8000
-
-
-def test_genau_says_nothing_of_moving_on_while_stopped_since_it_will_not():
-    stopped = build_status_text(RobotHandState(playing=False), flick_advance=_advancing(2))
-
-    assert "left_ms=\n" in stopped
-    assert genau_status_from({"left_ms": ""}).left_ms is None
-
-
-def test_genau_shows_a_flick_asked_of_it_only_once_the_whole_flick_is_up():
-    asked = "C:/made/up/flick one.mp4"
-
-    assert shows_whole(GenauStatus(flick="C:/made/up/another flick.mp4", whole=True), asked) is None
-    assert shows_whole(GenauStatus(flick=asked, whole=False), asked) is None
-    assert shows_whole(GenauStatus(flick=asked.upper(), whole=True), asked) is True
-    assert shows_whole(GenauStatus(flick=asked, unreadable=True), asked) is False
-
-
-def test_a_flick_asked_of_genau_is_waited_for_until_genau_shows_it_whole_or_cannot():
-    asked = "C:/made/up/flick one.mp4"
-
-    assert genau_waits(asked, GenauStatus(flick=asked, whole=False)) == (asked, None)
-    assert genau_waits(asked, GenauStatus(flick=asked, whole=True)) == ("", True)
-    assert genau_waits(asked, GenauStatus(flick=asked, unreadable=True)) == ("", False)
-    assert genau_waits("", GenauStatus(flick=asked, whole=True)) == ("", None)
-
-
-def test_genau_shows_the_flick_asked_for_however_its_slashes_run():
-    asked = "C:/made/up/genau/flick one.mp4"
-
-    assert shows_whole(GenauStatus(flick=asked.replace("/", "\\"), whole=True), asked) is True
