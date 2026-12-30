@@ -330,6 +330,20 @@ def test_a_flick_genau_cannot_decode_is_played_once_by_kino(tmp_path):
     assert (played_by_kino, column.up) == ((MainMode.KINO, FLICK), IMAGE_UP)
 
 
+def test_the_second_of_two_flicks_that_genau_cannot_decode_is_played_once_by_kino(tmp_path):
+    column = LoopedColumn(tmp_path, cannot_decode=[SECOND_FLICK],
+                          items=[PlaylistItem(IMAGE), PlaylistItem(FLICK, in_genau=True),
+                                 PlaylistItem(SECOND_FLICK, in_genau=True)])
+    column.kinos_item_ends()
+
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+    played_by_kino, stands_still = column.up, column.engine.paused
+    column.kinos_item_ends()
+
+    assert (played_by_kino, stands_still, column.up) == (
+        (MainMode.KINO, SECOND_FLICK), False, IMAGE_UP)
+
+
 def test_kinos_video_stands_still_under_genau_and_plays_as_it_comes_back(column):
     column.reach_the_flick()
     under_genau = column.engine.paused
@@ -384,6 +398,18 @@ class TestGenauShownByItself:
         column.kinos_item_ends()
 
         assert (asked, column.up) == (IMAGE_UP, VIDEO_UP)
+
+    def test_a_flick_asked_for_by_name_that_genau_cannot_decode_leaves_the_lists_flick_playing(
+            self, tmp_path):
+        column = LoopedColumn(tmp_path, cannot_decode=[SECOND_FLICK])
+        column.reach_the_flick()
+
+        column.standalone.send(show_genau(SECOND_FLICK))
+        column.pass_by()
+        asked = column.up, column.status_says()
+        column.pass_by(A_FLICKS_SECONDS + 0.5)
+
+        assert (asked, column.up) == ((FLICK_UP, ("genau", str(FLICK))), IMAGE_UP)
 
     def test_a_flick_of_the_list_asked_for_by_name_is_that_item_of_the_list_and_the_list_goes_on(
             self, column):
