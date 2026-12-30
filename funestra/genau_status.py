@@ -12,7 +12,6 @@ from .flick_advance import DEFAULT_INTERVAL_S, FlickAdvanceState
 from .learned_motion import LearnedMotionState
 from .robot_hand import RobotHandState, control_limits
 from .status import flag_or_unknown, on_or_unknown
-from .video_groups import same_file
 
 GENAU_STATUS_FILENAME = GENAU_STATUS
 GENAU_OPENS_LOCKED = FlickAdvanceState().locked
@@ -27,10 +26,6 @@ class FlickOnScreen:
     whole: bool = False
     unreadable: bool = False
     coming: Path | None = None
-
-
-def _whole_ms(seconds: float | None) -> str:
-    return "" if seconds is None else str(int(seconds * 1000))
 
 
 def _up_at(on_screen: FlickOnScreen) -> str:
@@ -67,7 +62,6 @@ def build_status_text(
         f"spd_at_min={'1' if limits.spd_at_min else '0'}\n"
         f"playing={'1' if hand.playing else '0'}\n"
         f"interval={advance.interval}\n"
-        f"left_ms={_whole_ms(advance.left_s(playing=hand.playing))}\n"
         f"max_intensity={hand.max_intensity}\n"
     )
 
@@ -98,7 +92,6 @@ class GenauStatus:
     unreadable: bool = False
     coming: str = ""
     interval: int = DEFAULT_INTERVAL_S
-    left_ms: int | None = None
 
 
 def said_on(values: Mapping[str, str], key: str, *, at_rest: bool = False) -> bool:
@@ -110,11 +103,6 @@ def _seconds_or_none(values: dict[str, str], key: str) -> float | None:
         return float(values.get(key, ""))
     except ValueError:
         return None
-
-
-def _whole_ms_or_none(values: dict[str, str], key: str) -> int | None:
-    said = values.get(key, "").strip()
-    return int(said) if said.isdigit() else None
 
 
 def _whole_seconds(values: dict[str, str], key: str, at_rest: int) -> int:
@@ -136,7 +124,6 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         unreadable=said_on(values, "unreadable"),
         coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
-        left_ms=_whole_ms_or_none(values, "left_ms"),
     )
 
 
@@ -147,16 +134,3 @@ def published_genau_status(path: Path, *,
         return genau_status_from(values) if "locked" in values else None
     except (OSError, ValueError):
         return None
-
-
-def shows_whole(genau: GenauStatus, asked: str) -> bool | None:
-    if not genau.flick or not same_file(str(Path(genau.flick)), str(Path(asked))):
-        return None
-    if genau.unreadable:
-        return False
-    return True if genau.whole else None
-
-
-def genau_waits(asked: str, genau: GenauStatus) -> tuple[str, bool | None]:
-    shown = shows_whole(genau, asked) if asked else None
-    return (asked if shown is None else ""), shown

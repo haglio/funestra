@@ -19,7 +19,6 @@ class FunestraStatus:
     speed: float = NORMAL_RATE
     image: bool = False
     read_at: float = 0.0
-    left_ms: int | None = None
     silent: bool | None = None
 
 
@@ -45,7 +44,6 @@ def status_fields(status: FunestraStatus) -> dict[str, str]:
         "speed": f"{status.speed:g}",
         "image": _flag(status.image),
         "read_at": f"{status.read_at:.3f}",
-        "left_ms": "" if status.left_ms is None else str(int(status.left_ms)),
         "silent": flag_or_unknown(status.silent),
     }
 
@@ -88,7 +86,6 @@ def parse_status(fields: Mapping[str, str], *, default: FunestraStatus | None = 
         speed=_rate(fields.get("speed"), default.speed),
         image=_bool(fields.get("image"), default.image),
         read_at=_rate(fields.get("read_at"), default.read_at),
-        left_ms=_int(fields["left_ms"], None) if "left_ms" in fields else default.left_ms,
         silent=on_or_unknown(fields["silent"]) if "silent" in fields else default.silent,
     )
 

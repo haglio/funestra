@@ -30,33 +30,6 @@ class TestStatusFields:
         assert fields["paused"] == "0"
         assert fields["locked"] == "1"
 
-    def test_says_how_long_until_the_video_ends_by_itself_at_the_speed_it_plays(self, tmp_path):
-        playback, engine = make_playback(tmp_path)
-        engine.position_ms = 1_000.0
-        playback.set_speed(2.0)
-
-        assert status_fields(playback, None)["left_ms"] == "2000"
-
-    def test_says_how_long_until_an_image_is_held_no_longer(self, tmp_path):
-        playback, engine = make_playback(tmp_path)
-        engine.showing_image = True
-        engine.image_time = (3_000.0, 8_000.0)
-
-        assert status_fields(playback, None)["left_ms"] == "5000"
-
-    def test_says_nothing_of_an_end_while_paused_or_locked_since_none_is_coming(self, tmp_path):
-        playback, _engine = make_playback(tmp_path)
-        playback.set_paused(True)
-        paused = status_fields(playback, None)["left_ms"]
-        playback.set_paused(False)
-        playback.set_locked(True)
-
-        assert (paused, status_fields(playback, None)["left_ms"]) == ("", "")
-
-    def test_a_reader_gets_the_time_left_back_or_none(self):
-        assert parse_status({"left_ms": "1200"}).left_ms == 1200
-        assert parse_status({"left_ms": ""}).left_ms is None
-
     def test_a_funestra_showing_an_image_says_so(self, tmp_path):
         playback, engine = make_playback(tmp_path)
         engine.showing_image = True
@@ -115,9 +88,6 @@ class TestStatusFields:
             self, tmp_path):
         assert status_fields(_a_stand_in(tmp_path), None)["funscript_driving"] == "0"
 
-    def test_a_stand_in_that_says_nothing_of_the_time_left_is_read_as_no_end_coming(self, tmp_path):
-        assert status_fields(_a_stand_in(tmp_path), None)["left_ms"] == ""
-
     def test_key_order_is_the_published_file_order(self):
         class Stub:
             current_video = "v0.mp4"
@@ -137,12 +107,11 @@ class TestStatusFields:
             asked_load = 0
             asked_step = 0
             idle = False
-            left_ms = None
             silent = None
 
         assert list(status_fields(Stub(), None)) == [
             "video", "position_ms", "duration_ms", "paused", "locked",
-            "speed", "image", "read_at", "left_ms", "silent", "showing", "playlist_length",
+            "speed", "image", "read_at", "silent", "showing", "playlist_length",
             "has_funscript", "funscript_resting", "funscript_driving", "handoff_touch_ms", "portrait",
             "loads", "asked_load", "asked_step", "idle",
         ]
@@ -182,7 +151,7 @@ class TestStatusFields:
         engine.position_ms = 1_500.0
 
         assert parse_status(status_fields(playback, None)) == FunestraStatus(
-            video=str(tmp_path / "v0.mp4"), position_ms=1500, duration_ms=5000, left_ms=3500,
+            video=str(tmp_path / "v0.mp4"), position_ms=1500, duration_ms=5000,
             silent=False)
 
     def test_flags_follow_the_playback(self, tmp_path):
