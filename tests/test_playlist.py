@@ -203,6 +203,21 @@ def _held_open_for(path: Path, seconds: float):
         release.join()
 
 
+class TestAnItemGenauPlays:
+    FLICK = PlaylistItem(Path("C:/out/flick one.mp4"), in_genau=True)
+
+    def test_its_line_brings_it_back_as_genaus(self):
+        read = item_from_line(item_line(self.FLICK))
+
+        assert (read, read.in_genau, read.points_of_interest) == (self.FLICK, True, ())
+
+    def test_it_is_another_item_than_the_same_file_played_by_kino(self):
+        assert self.FLICK != PlaylistItem(self.FLICK.path)
+
+    def test_it_says_so_when_it_is_written_out(self):
+        assert repr(self.FLICK).endswith("in_genau=True)")
+
+
 class TestPutUpNext:
     def test_a_new_item_goes_right_after_the_one_up_and_the_one_up_stays(self):
         items = ["a", "b", "c"]

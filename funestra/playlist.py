@@ -14,16 +14,23 @@ class _Pair(NamedTuple):
 
 class PlaylistItem(_Pair):
     points_of_interest: tuple = ()
+    in_genau: bool = False
 
-    def __new__(cls, path: Path, funscript: Path | None = None, points_of_interest=()):
+    def __new__(cls, path: Path, funscript: Path | None = None, points_of_interest=(), *,
+                in_genau: bool = False):
         item = super().__new__(cls, path, funscript)
         item.points_of_interest = tuple(tuple(box) for box in points_of_interest)
+        item.in_genau = in_genau
         return item
+
+    @property
+    def _beside_the_pair(self) -> tuple:
+        return self.points_of_interest, self.in_genau
 
     def __eq__(self, other: object) -> bool:
         same_pair = tuple.__eq__(self, other)
         if isinstance(other, PlaylistItem) and same_pair is True:
-            return self.points_of_interest == other.points_of_interest
+            return self._beside_the_pair == other._beside_the_pair
         return same_pair
 
     def __ne__(self, other: object) -> bool:
@@ -33,10 +40,10 @@ class PlaylistItem(_Pair):
     __hash__ = _Pair.__hash__
 
     def __repr__(self) -> str:
-        pair = super().__repr__()
-        if not self.points_of_interest:
-            return pair
-        return f"{pair[:-1]}, points_of_interest={self.points_of_interest!r})"
+        said = super().__repr__()
+        if self.points_of_interest:
+            said = f"{said[:-1]}, points_of_interest={self.points_of_interest!r})"
+        return f"{said[:-1]}, in_genau=True)" if self.in_genau else said
 
 
 class Playlist(list[PlaylistItem]):
@@ -52,23 +59,22 @@ def loop_of(items: Iterable[PlaylistItem]) -> str | None:
     return items.loop if isinstance(items, Playlist) else None
 
 
+_IN_GENAU = "genau"
+
+
 def item_from_line(line: str) -> PlaylistItem | None:
-    path_part, _, rest = line.partition("\t")
-    funscript_part, _, points_part = rest.partition("\t")
-    path_part = path_part.strip()
-    funscript_part = funscript_part.strip()
-    if not path_part:
+    path, funscript, points, played_by, *_ = [*map(str.strip, line.split("\t")), "", "", ""]
+    if not path:
         return None
-    return PlaylistItem(Path(path_part), Path(funscript_part) if funscript_part else None,
-                        _points_in(points_part))
+    return PlaylistItem(Path(path), Path(funscript) if funscript else None, _points_in(points),
+                        in_genau=played_by == _IN_GENAU)
 
 
 def item_line(item: PlaylistItem) -> str:
-    columns = [str(item.path), str(item.funscript or "")]
-    if item.points_of_interest:
-        columns.append(";".join(",".join(f"{round(edge, 4):g}" for edge in box)
-                                for box in item.points_of_interest))
-    return "\t".join(columns).rstrip("\t")
+    points = ";".join(",".join(f"{round(edge, 4):g}" for edge in box)
+                      for box in item.points_of_interest)
+    return "\t".join([str(item.path), str(item.funscript or ""), points,
+                      _IN_GENAU if item.in_genau else ""]).rstrip("\t")
 
 
 def _points_in(column: str) -> tuple:
