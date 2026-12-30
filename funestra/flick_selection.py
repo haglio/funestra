@@ -5,6 +5,8 @@ import time
 from pathlib import Path
 from typing import Any, NamedTuple, Protocol
 
+from .flick_advance import ListsLock
+
 logger = logging.getLogger(__name__)
 
 
@@ -19,6 +21,9 @@ class FlickSelectionParts(NamedTuple):
 
 
 class ListItPlaysIn(Protocol):
+    @property
+    def lock(self) -> ListsLock: ...
+
     @property
     def genaus_next(self) -> Path | None: ...
 

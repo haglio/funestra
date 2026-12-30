@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -13,9 +13,18 @@ MAX_INTERVAL_S = 60
 
 TRACK_STEPS_PER_S = 20
 
+
+class ListsLock(Protocol):
+    @property
+    def is_locked(self) -> bool: ...
+
+    def set_locked(self, locked: bool) -> None: ...
+
+
 @dataclass
 class FlickAdvanceState:
     locked: bool = True
+    lists_lock: ListsLock | None = None
     interval: int = DEFAULT_INTERVAL_S
     _elapsed: float = 0.0
     _last_tick: float = 0.0
@@ -23,11 +32,25 @@ class FlickAdvanceState:
     _awaiting_switch: bool = False
 
     @property
+    def holds(self) -> bool:
+        return self.locked if self.lists_lock is None else self.lists_lock.is_locked
+
+    def hold(self, on: bool) -> None:
+        if self.lists_lock is None:
+            self.locked = on
+        else:
+            self.lists_lock.set_locked(on)
+
+    @property
     def elapsed(self) -> float:
         return round(self._elapsed * TRACK_STEPS_PER_S) / TRACK_STEPS_PER_S
 
-    def start_over(self) -> None:
+    def start_a_turn(self, lists_lock: ListsLock) -> None:
+        self.lists_lock = lists_lock
         self._flick, self._elapsed, self._awaiting_switch = None, 0.0, False
+
+    def end_the_turn(self) -> None:
+        self.lists_lock = None
 
 
 def set_interval(state: FlickAdvanceState, seconds: int) -> None:
@@ -76,7 +99,7 @@ def tick_flick_advance(
     state._elapsed += dt
     if state._elapsed < state.interval:
         return
-    if state.locked:
+    if state.holds:
         state._elapsed %= state.interval
     else:
         state._awaiting_switch = True

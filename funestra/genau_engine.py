@@ -23,8 +23,7 @@ from .flick_renderer import FlickRenderController
 from .flick_selection import FlickSelectionController, FlickSelectionParts, ListItPlaysIn
 from .flick_sequence import FlickSequenceController
 from .flicks_on_screen import FlicksOnScreen
-from .funestra_verbs import LOCK_ON
-from .genau_controls import GenauControls, apply_runtime_command
+from .genau_controls import GenauControls
 from .genau_files import GenauFiles
 from .genau_refresh import BEAT_TOLD_BY, GenauRefreshController
 from .genau_settings import GenauSettings
@@ -82,10 +81,11 @@ class GenauEngine:
 
     def play_in_a_list(self, flick: Path, its_list: ListItPlaysIn) -> None:
         self.selection.play_in_a_list(flick, its_list)
-        self.controls.flick_advance_state.start_over()
+        self.controls.flick_advance_state.start_a_turn(its_list.lock)
 
     def play_by_itself(self) -> None:
         self.selection.play_by_itself()
+        self.controls.flick_advance_state.end_the_turn()
 
     def refresh(self) -> None:
         self.controller.refresh()
@@ -233,7 +233,7 @@ def build_genau_engine(
     )
 
     def holding_what_is_on_screen() -> None:
-        apply_runtime_command(LOCK_ON, controls)
+        controls.flick_advance_state.locked = True
         host.say_no_other_flicks()
 
     def narrow_to(scan: Callable[[], list[Path]], *, says: str = "") -> None:

@@ -102,6 +102,10 @@ class WhoseTurn:
             return self._genau.on_screen
         return None if self._playback.has_nothing_to_play else self._playback.current_video
 
+    @property
+    def lock(self) -> Playback:
+        return self._playback
+
     def go_on(self) -> None:
         if self._turn_taken == self._turn_now:
             self._playback.go_on()
