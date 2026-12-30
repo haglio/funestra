@@ -18,7 +18,7 @@ from funestra.funestra_verbs import (
 )
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, RESUME
 from funestra.modes import MainMode
-from funestra.playlist import Playlist, PlaylistItem
+from funestra.playlist import Playlist, PlaylistItem, write_playlist
 from funestra.status import ON_SCREEN, SHOWN_BY
 
 IMAGE = Path("C:/made/up/image one.png")
@@ -91,8 +91,8 @@ class LoopedColumn:
         self.engine.run_out()
         self.pass_by()
 
-    def press(self, item: PlaylistItem) -> None:
-        self.standalone.send(play_file(item))
+    def press(self, *items: PlaylistItem) -> None:
+        self.standalone.send(*(play_file(item) for item in items))
         self.pass_by()
 
     def reach_the_flick(self) -> None:
@@ -166,6 +166,38 @@ def test_the_video_pressed_while_the_flick_plays_shows_and_the_loop_goes_on_from
     column.kinos_item_ends()
 
     assert (pressed, column.up) == (VIDEO_UP, FLICK_UP)
+
+
+@pytest.mark.parametrize(("pressed", "lands_on"), [
+    ((PlaylistItem(FLICK, in_genau=True), PlaylistItem(VIDEO)), VIDEO_UP),
+    ((PlaylistItem(VIDEO), PlaylistItem(FLICK, in_genau=True)), FLICK_UP)])
+def test_the_last_of_two_items_pressed_at_once_is_the_one_that_shows(column, pressed, lands_on):
+    column.press(*pressed)
+
+    assert column.up == lands_on
+
+
+def test_a_pause_as_kinos_next_item_opens_holds_that_item_until_it_is_let_go(column):
+    column.reach_the_flick()
+    column.engine.opening_takes_a_while = True
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+
+    column.standalone.funestra.playback.set_paused(True)
+    column.engine.opening = False
+    column.pass_by()
+    paused = column.up, column.engine.paused
+    column.standalone.funestra.playback.set_paused(False)
+
+    assert (paused, column.engine.paused) == ((IMAGE_UP, True), False)
+
+
+def test_the_list_rewritten_without_the_flick_on_screen_goes_on_in_kino(column):
+    column.reach_the_flick()
+
+    write_playlist(column.standalone.playlist, [PlaylistItem(IMAGE), PlaylistItem(VIDEO)])
+    column.pass_by()
+
+    assert column.up[0] == MainMode.KINO
 
 
 def test_the_flicks_time_running_out_as_a_pressed_item_opens_moves_nothing_on(column):
