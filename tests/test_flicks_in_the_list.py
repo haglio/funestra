@@ -11,7 +11,7 @@ from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, NEXT, PREV, play_file, sh
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, RESUME
 from funestra.modes import MainMode
 from funestra.playlist import Playlist, PlaylistItem
-from funestra.status import SHOWN_BY
+from funestra.status import ON_SCREEN, SHOWN_BY
 
 IMAGE = Path("C:/made/up/image one.png")
 VIDEO = Path("C:/made/up/video one.mp4")
@@ -73,7 +73,7 @@ class LoopedColumn:
     def status_says(self) -> tuple[str, str]:
         said = dict(line.split("=", 1) for line in
                     self.standalone.status.read_text(encoding="utf-8").splitlines())
-        return said[SHOWN_BY], said.get("video", "")
+        return said[SHOWN_BY], said[ON_SCREEN]
 
     def kinos_item_ends(self) -> None:
         self.engine.run_out()
@@ -309,7 +309,13 @@ class TestGenauShownByItself:
         column.standalone.send(show_genau(FLICK))
         column.pass_by()
 
-        assert column.status_says() == ("genau", "")
+        assert column.status_says() == ("genau", str(FLICK))
+
+    def test_the_status_says_the_flick_on_screen_and_not_the_item_the_list_waits_on(self, column):
+        column.standalone.send(show_genau(SECOND_FLICK))
+        column.pass_by()
+
+        assert column.status_says() == ("genau", str(SECOND_FLICK))
 
     def test_an_item_played_from_the_list_ends_it(self, column):
         column.standalone.send("SHOW genau")

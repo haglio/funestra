@@ -11,6 +11,8 @@ _GENAU = "Genau"
 
 
 class TakesNoTurns:
+    on_screen: Path | None = None
+
     def play(self, flick: Path) -> None:
         pass
 
@@ -81,6 +83,12 @@ class WhoseTurn:
         if flick is None or self._genau.has_whole(flick) or self._genau.could_not_decode(flick):
             self._waits_for = None
             self._runs_here.show(MainMode.GENAU)
+
+    @property
+    def on_screen(self) -> Path | None:
+        if self._genau is not None and self._genau_shows:
+            return self._genau.on_screen
+        return None if self._playback.has_nothing_to_play else self._playback.current_video
 
     def go_on(self) -> None:
         if self._turn_taken == self._turn_now:
