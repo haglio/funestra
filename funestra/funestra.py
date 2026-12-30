@@ -57,13 +57,14 @@ from .satellite_hud import HudModel
 from .scrub_hold import ScrubHold
 from .scrubber import Heatmap
 from .session_quit import quit_gesture
-from .status import StatusWriter
+from .status import SHOWN_BY, StatusWriter
 from .still_video import MovesAgain, StillVideo, StoodStill
 from .tcode import UdpTCodeSink
 from .tcode_driver import FunscriptTCodeDriver
 from .told_through import NOTHING_NEW, FilesItIsToldThrough
 from .volume import VolumeHud
 from .volume_control import told_to_the_host
+from .whose_turn import WhoseTurn
 
 logger = logging.getLogger(__name__)
 
@@ -170,11 +171,12 @@ class Funestra:
                                 zoom=self._zoom_at, pan=engine.pan_by)
         self._runs_here = RunsHere(
             {name: make(self.playback) for name, make in (setup.users or {}).items()})
+        self._whose_turn = WhoseTurn(self.playback, self._runs_here)
         self._controls = FunestraControls(
             self.playback, stop_event=self._stop,
             reload_playlist=None if self._follower is None else self._follower.read_now,
-            volume=self._volume, show=self._runs_here.show, fill_height=self._fill_height,
-            scrub=self._scrub,
+            volume=self._volume, show=self._whose_turn.show, fill_height=self._fill_height,
+            scrub=self._scrub, follow_the_list=self._whose_turn.follow_the_list,
             funscript_jumps=FunscriptJumps(self.playback, MessageWriter(channels.notice)))
         self._item_said: tuple | None = None
         self._status = (
@@ -203,12 +205,14 @@ class Funestra:
     def _what_the_status_says_at_once(self) -> tuple:
         playback = self.playback
         return (playback.loads, playback.current_video, playback.portrait,
-                playback.has_funscript, playback.funscript_driving, playback.is_locked)
+                playback.has_funscript, playback.funscript_driving, playback.is_locked,
+                self._runs_here.showing)
 
     def status_fields(self) -> dict[str, str]:
         return {
             **status_fields(self.playback, self._drive_gate.handoff_touch(),
                             read_at=self._setup.clock()),
+            SHOWN_BY: self._runs_here.showing,
             **volume_fields(self._volume.hud),
             **({} if self._setup.window is None else {"window": str(self._setup.window)}),
             **self._runs_here.status_fields()}
@@ -399,6 +403,7 @@ class Funestra:
         self._scrub.next_pass()
         record.lap("the scrubber's owed seek")
         self._hear_what_it_is_told(record.lap)
+        self._whose_turn.tick()
         self._runs_here.tick()
         record.lap("what runs here")
         self.playback.advance()

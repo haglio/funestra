@@ -101,7 +101,7 @@ class FakeEngine(RefusesSeeks):
         self.showing_image = False
         self.has_sound: bool | None = True
         self.showing_video = True
-        self.opening = False
+        self.opening = self.opening_takes_a_while = False
         self.stations: list[FakeStation] = []
         self.image_time: tuple[float, float] | None = None
         self.image_seeks: list[float] = []
@@ -143,6 +143,7 @@ class FakeEngine(RefusesSeeks):
         self.playlist_pos = 0
         self.position_ms = start_ms or 0.0
         self.staged_at = None
+        self.opening = self.opening_takes_a_while
         self.idle = False
         self.stopped = False
 

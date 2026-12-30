@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from .up_next import put_up_next
@@ -74,6 +74,11 @@ class Lineup:
     @property
     def listed_after_the_roll(self) -> Path:
         return self._videos[(self._index + 1) % len(self._videos)]
+
+    def next_one_that(self, wanted: Callable[[Path], bool]) -> int | None:
+        return next((at % len(self._videos)
+                     for at in range(self._index + 1, self._index + len(self._videos))
+                     if wanted(self._videos[at % len(self._videos)])), None)
 
     @property
     def what_the_roll_puts_up(self) -> Path:

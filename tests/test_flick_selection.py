@@ -371,6 +371,29 @@ class TestDiscardCurrent:
         assert renderer.current_flick_path is None
 
 
+class _AList:
+    genaus_next: Path | None = None
+
+    def __init__(self) -> None:
+        self.discarded: list[Path] = []
+
+    def discard(self, flick: Path) -> None:
+        self.discarded.append(flick)
+
+
+def test_a_flick_condemned_while_a_list_plays_it_leaves_that_list_and_the_list_says_what_is_next():
+    condemned: list[Path] = []
+    controller, _store, _loader, renderer, _notifier = _build_controller(
+        "a.mp4", "b.mp4", condemn_flick=condemned.append)
+    played_in = _AList()
+    controller.play_in_a_list(Path("a.mp4"), played_in)
+
+    assert controller.condemn_current() is True
+
+    assert (condemned, played_in.discarded) == ([Path("a.mp4")], [Path("a.mp4")])
+    assert renderer.current_flick_path == Path("a.mp4")
+
+
 class TestPlayingAPickedFlick:
     def test_the_pick_takes_the_screen_at_once_and_decodes_there(self):
         controller, _store, loader, renderer, notifier = _build_controller("a.mp4", "b.mp4")

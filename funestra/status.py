@@ -23,6 +23,9 @@ class FunestraStatus:
     silent: bool | None = None
 
 
+SHOWN_BY = "shown_by"
+
+
 def _flag(on: bool) -> str:
     return "1" if on else "0"
 

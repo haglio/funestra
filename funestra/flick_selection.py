@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import time
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, Protocol
 
 logger = logging.getLogger(__name__)
 
@@ -18,12 +18,24 @@ class FlickSelectionParts(NamedTuple):
     clock: Any = time.monotonic
 
 
+class ListItPlaysIn(Protocol):
+    @property
+    def genaus_next(self) -> Path | None: ...
+
+    def go_on(self) -> None: ...
+
+    def step(self, delta: int, *, pressed_at: float | None = None) -> None: ...
+
+    def discard(self, flick: Path) -> None: ...
+
+
 class FlickSelectionController:
     def __init__(self, parts: FlickSelectionParts):
         (self.sequence, self.flick_store, self.loader, self.renderer, self.notifier,
          self.condemn_flick, self._clock) = parts
         self._pending_path: Path | None = None
         self._advanced_at: float | None = None
+        self._list: ListItPlaysIn | None = None
 
     @property
     def count(self) -> int:
@@ -53,6 +65,17 @@ class FlickSelectionController:
     def play(self, flick: Path) -> None:
         self.set_current_flick(self.sequence.play(flick))
 
+    def play_in_a_list(self, flick: Path, its_list: ListItPlaysIn) -> None:
+        self._list = its_list
+        self.put_up(flick)
+
+    def put_up(self, flick: Path) -> None:
+        if self.renderer.current_flick_path != flick:
+            self.play(flick)
+
+    def play_by_itself(self) -> None:
+        self._list = None
+
     def play_next(self, flick: Path) -> None:
         self.sequence.play_next(flick)
 
@@ -68,10 +91,16 @@ class FlickSelectionController:
             self.set_current_flick(up)
 
     def advance(self) -> None:
+        if self._list is not None:
+            self._list.go_on()
+            return
         self._advanced_at = self._clock()
         self.step(1)
 
     def step(self, delta: int, *, pressed_at: float | None = None) -> None:
+        if self._list is not None:
+            self._list.step(delta, pressed_at=pressed_at)
+            return
         if None not in (pressed_at, self._advanced_at) and self._advanced_at > pressed_at:
             logger.info("A step pressed at %.3f was already done: the flick moved on by itself",
                         pressed_at)
@@ -102,7 +131,10 @@ class FlickSelectionController:
 
         self.condemn_flick(condemned)
         self.flick_store.flick_cache.pop(condemned, None)
-        self.set_current_flick(successor)
+        if self._list is None:
+            self.set_current_flick(successor)
+        else:
+            self._list.discard(condemned)
         return True
 
     def adopt_pending_flick(self) -> bool:
@@ -115,13 +147,18 @@ class FlickSelectionController:
         return True
 
     def request_nearby_prefetch(self) -> None:
-        if self.sequence.count <= 1 or self.loader.is_busy:
+        if self.loader.is_busy:
             return
 
-        for candidate in self.sequence.nearby_candidates():
+        for candidate in self._coming_up():
             if self.loader.wants_reading_ahead(candidate):
                 self.loader.request_prefetch(candidate)
                 return
+
+    def _coming_up(self) -> list[Path]:
+        if self._list is None:
+            return self.sequence.nearby_candidates()
+        return [] if self._list.genaus_next is None else [self._list.genaus_next]
 
     def _show(self, path: Path) -> None:
         self.renderer.set_current_flick_path(path)

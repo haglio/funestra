@@ -5,10 +5,12 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 
 from .flick_overlay import NOTHING_UP, FlickFrame
+from .flick_selection import ListItPlaysIn
 from .genau import Genau, NarrowSaying, Opening, a_step_shown_genau_takes
 from .main_hud import ModeHud
 from .playlist import PlaylistItem, read_playlist, write_playlist
 from .runs_here import AddsNothing
+from .whose_turn import TakesNoTurns
 
 RELOAD_FLICKS = "RELOAD_FLICKS"
 
@@ -71,7 +73,7 @@ class FlickList:
         return True
 
 
-class _NoFlicksYet(AddsNothing):
+class _NoFlicksYet(TakesNoTurns, AddsNothing):
     def own_frame(self) -> FlickFrame:
         return NOTHING_UP
 
@@ -92,6 +94,21 @@ class GenauOnAList:
             return (a_step_shown_genau_takes(command, showing=self._showing)
                     or self._flicks.apply_command(command, lambda _says: self._start_once_listed()))
         return self._genau.apply_command(command)
+
+    def get_ready(self, flick: Path) -> None:
+        self._genau.get_ready(flick)
+
+    def could_not_decode(self, flick: Path) -> bool:
+        return self._genau.could_not_decode(flick)
+
+    def take_a_turn(self, flick: Path, its_list: ListItPlaysIn) -> None:
+        self._genau.take_a_turn(flick, its_list)
+
+    def end_its_turn(self) -> None:
+        self._genau.end_its_turn()
+
+    def has_whole(self, flick: Path) -> bool:
+        return self._genau.has_whole(flick)
 
     def tick(self) -> None:
         self._genau.tick()

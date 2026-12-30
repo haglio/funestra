@@ -10,6 +10,7 @@ from typing import Any, Protocol
 from .flick_flip import FlipsKeptElsewhere
 from .flick_folder import no_other_flicks
 from .flick_overlay import FlickFrame
+from .flick_selection import ListItPlaysIn
 from .funestra_verbs import NEXT, PREV
 from .genau_controls import apply_runtime_command
 from .genau_engine import (
@@ -129,6 +130,21 @@ class Genau:
             apply_runtime_command(command, self._engine.controls)
             return True
         return self._source.apply_command(command, self._narrow)
+
+    def get_ready(self, flick: Path) -> None:
+        self._engine.get_ready(flick)
+
+    def could_not_decode(self, flick: Path) -> bool:
+        return self._engine.could_not_decode(flick)
+
+    def take_a_turn(self, flick: Path, its_list: ListItPlaysIn) -> None:
+        self._engine.play_in_a_list(flick, its_list)
+
+    def end_its_turn(self) -> None:
+        self._engine.play_by_itself()
+
+    def has_whole(self, flick: Path) -> bool:
+        return self._engine.current_flick == flick and bool(self._engine.frames_on_screen())
 
     def tick(self) -> None:
         self._put_up_what_arrived()

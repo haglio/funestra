@@ -20,7 +20,7 @@ from .flick_flip import FlickFlip, FlipsKeptElsewhere
 from .flick_frame_rates import FlickFrameRates
 from .flick_loader import FlickLoadController, FlickLoadParts
 from .flick_renderer import FlickRenderController
-from .flick_selection import FlickSelectionController, FlickSelectionParts
+from .flick_selection import FlickSelectionController, FlickSelectionParts, ListItPlaysIn
 from .flick_sequence import FlickSequenceController
 from .flicks_on_screen import FlicksOnScreen
 from .funestra_verbs import LOCK_ON
@@ -52,7 +52,7 @@ class GenauEngine:
     renderer: FlickRenderController
     driver: RobotHandTCodeDriver
     narrow: Callable[[Callable[[], list[Path]]], None]
-    play_next: Callable[[Path], None]
+    selection: FlickSelectionController
     behind: OffTheLoop
 
     @property
@@ -70,6 +70,22 @@ class GenauEngine:
     def time_on_screen(self) -> tuple[float, float]:
         advance = self.controls.flick_advance_state
         return advance.elapsed, float(advance.interval)
+
+    def play_next(self, flick: Path) -> None:
+        self.selection.play_next(flick)
+
+    def get_ready(self, flick: Path) -> None:
+        self.selection.put_up(flick)
+
+    def could_not_decode(self, flick: Path) -> bool:
+        return self.selection.loader.could_not_decode(flick)
+
+    def play_in_a_list(self, flick: Path, its_list: ListItPlaysIn) -> None:
+        self.selection.play_in_a_list(flick, its_list)
+        self.controls.flick_advance_state.start_over()
+
+    def play_by_itself(self) -> None:
+        self.selection.play_by_itself()
 
     def refresh(self) -> None:
         self.controller.refresh()
@@ -226,8 +242,7 @@ def build_genau_engine(
 
     selection.set_current_flick(selection.current_path)
     return GenauEngine(controls=controls, controller=controller, renderer=renderer,
-                       driver=driver, narrow=narrow_to, play_next=selection.play_next,
-                       behind=behind)
+                       driver=driver, narrow=narrow_to, selection=selection, behind=behind)
 
 
 def _rescanned(rescan: Callable[[], list[Path]], log: logging.Logger) -> list[Path] | None:

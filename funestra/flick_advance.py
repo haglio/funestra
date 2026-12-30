@@ -31,6 +31,9 @@ class FlickAdvanceState:
             return None
         return max(self.interval - self._elapsed, 0.0)
 
+    def start_over(self) -> None:
+        self._flick, self._elapsed, self._awaiting_switch = None, 0.0, False
+
 
 def set_interval(state: FlickAdvanceState, seconds: int) -> None:
     state.interval = max(MIN_INTERVAL_S, min(MAX_INTERVAL_S, int(seconds)))
