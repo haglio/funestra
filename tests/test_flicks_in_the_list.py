@@ -26,6 +26,7 @@ VIDEO = Path("C:/made/up/video one.mp4")
 FLICK = Path("C:/made/up/flick one.mp4")
 SECOND_FLICK = Path("C:/made/up/flick two.mp4")
 FLICK_OF_ANOTHER_COLUMN = Path("C:/made/up/flick of another column.mp4")
+ELSEWHERE = Path("C:/made/up/video of another column.mp4")
 
 IMAGE_UP, VIDEO_UP, FLICK_UP = (
     (MainMode.KINO, IMAGE), (MainMode.KINO, VIDEO), (MainMode.GENAU, FLICK))
@@ -134,6 +135,28 @@ def test_the_column_goes_round_and_round_and_shows_nothing_else(column):
         column.pass_by(A_FLICKS_SECONDS + 0.5)
 
     assert _as_shown(column.shown) == [IMAGE, VIDEO, FLICK] * 3 + [IMAGE]
+
+
+def test_the_flick_giving_way_by_itself_is_no_step_that_he_asked_for(column):
+    column.reach_the_flick()
+    asked_before = column.standalone.funestra.playback.asked_load
+
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+    gave_way = column.up, column.standalone.funestra.playback.asked_load
+    column.standalone.send(NEXT)
+    column.pass_by()
+
+    assert gave_way == (IMAGE_UP, asked_before)
+    assert column.standalone.funestra.playback.asked_load != asked_before
+
+
+def test_an_item_he_pressed_that_the_list_lacks_is_no_step_that_he_asked_for(column):
+    asked_before = column.standalone.funestra.playback.asked_load
+
+    column.press(PlaylistItem(ELSEWHERE))
+
+    assert (column.up, column.standalone.funestra.playback.asked_load) == (
+        (MainMode.KINO, ELSEWHERE), asked_before)
 
 
 def test_each_time_round_the_flick_plays_its_whole_seconds(column):
