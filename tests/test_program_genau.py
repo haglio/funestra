@@ -132,7 +132,7 @@ class TestStartedOnNoPlaylist:
 
         standalone.send("NEXT")
 
-        assert not standalone.status.exists()
+        assert "video=" not in standalone.status.read_text(encoding="utf-8")
 
     def test_kino_plays_the_list_once_the_app_writes_it_and_reloads(self, tmp_path):
         standalone = Standalone(tmp_path, hud=True, playing=0)

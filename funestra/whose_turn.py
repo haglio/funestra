@@ -11,7 +11,7 @@ _GENAU = "Genau"
 
 
 class TakesNoTurns:
-    def get_ready(self, flick: Path) -> None:
+    def play(self, flick: Path) -> None:
         pass
 
     def could_not_decode(self, _flick: Path) -> bool:
@@ -34,12 +34,13 @@ class WhoseTurn:
         self._genau = runs_here.get(MainMode.GENAU)
         self._turn_taken: tuple[int, Path | None] | None = None
         self._genau_plays_by_itself = False
+        self._waits_for: Path | None = None
 
-    def show(self, name: str) -> bool:
+    def show(self, name: str, flick: Path | None = None) -> bool:
         if self._genau is None or name not in (MainMode.KINO, MainMode.GENAU):
             return self._runs_here.show(name)
         if name == MainMode.GENAU:
-            self._genau_is_shown_by_itself()
+            self._genau_plays_by_itself_from(flick)
         else:
             self.follow_the_list()
             self._playback.go_on_past_genaus_items()
@@ -51,7 +52,9 @@ class WhoseTurn:
     def tick(self) -> None:
         if self._genau is None:
             return
-        if not self._genau_plays_by_itself:
+        if self._genau_plays_by_itself:
+            self._show_genau_once_it_has_what_it_waits_for()
+        else:
             self._show_what_the_list_reached()
         self._playback.set_covered(
             self._genau_shows
@@ -66,10 +69,18 @@ class WhoseTurn:
         else:
             self._genau_gets_ready()
 
-    def _genau_is_shown_by_itself(self) -> None:
-        self._genau_plays_by_itself = True
+    def _genau_plays_by_itself_from(self, flick: Path | None) -> None:
+        self._genau_plays_by_itself, self._waits_for = True, flick
         self._end_genaus_turn()
-        self._runs_here.show(MainMode.GENAU)
+        if flick is not None:
+            self._genau.play(flick)
+        self._show_genau_once_it_has_what_it_waits_for()
+
+    def _show_genau_once_it_has_what_it_waits_for(self) -> None:
+        flick = self._waits_for
+        if flick is None or self._genau.has_whole(flick) or self._genau.could_not_decode(flick):
+            self._waits_for = None
+            self._runs_here.show(MainMode.GENAU)
 
     def go_on(self) -> None:
         if self._turn_taken == self._turn_now:
@@ -115,4 +126,4 @@ class WhoseTurn:
         self._playback.set_held(False, by=_GENAU)
         coming = self._playback.genaus_next
         if coming is not None:
-            self._genau.get_ready(coming)
+            self._genau.play(coming)

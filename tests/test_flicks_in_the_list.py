@@ -7,7 +7,7 @@ import pytest
 from program_fakes import VIEWPORT, Standalone
 
 from funestra.flick_list import RELOAD_FLICKS
-from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, NEXT, PREV, play_file
+from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, NEXT, PREV, play_file, show_genau
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, RESUME
 from funestra.modes import MainMode
 from funestra.playlist import Playlist, PlaylistItem
@@ -73,7 +73,7 @@ class LoopedColumn:
     def status_says(self) -> tuple[str, str]:
         said = dict(line.split("=", 1) for line in
                     self.standalone.status.read_text(encoding="utf-8").splitlines())
-        return said[SHOWN_BY], said["video"]
+        return said[SHOWN_BY], said.get("video", "")
 
     def kinos_item_ends(self) -> None:
         self.engine.run_out()
@@ -283,6 +283,33 @@ class TestGenauShownByItself:
 
         assert as_it_was == FLICK_UP
         assert column.up == (MainMode.GENAU, column.standalone.listed_flick(FLICK_OF_ANOTHER_COLUMN.stem))
+
+    def test_a_flick_asked_for_by_name_comes_up_once_it_is_whole_and_no_other_is_seen(self, column):
+        column.standalone.decodes.holding = True
+
+        column.standalone.send(show_genau(FLICK))
+        column.pass_by()
+        while_it_decodes = column.up
+        column.standalone.decodes.release()
+        column.pass_by()
+
+        assert (while_it_decodes, column.shown) == (IMAGE_UP, [IMAGE_UP, FLICK_UP])
+
+    def test_a_flick_asked_for_by_name_that_genau_cannot_decode_brings_genau_up_all_the_same(self, tmp_path):
+        column = LoopedColumn(tmp_path, cannot_decode=[FLICK])
+
+        column.standalone.send(show_genau(FLICK))
+        column.pass_by()
+
+        assert column.up[0] == MainMode.GENAU
+
+    def test_the_status_says_genau_shows_even_with_nothing_in_the_list(self, tmp_path):
+        column = LoopedColumn(tmp_path, items=[])
+
+        column.standalone.send(show_genau(FLICK))
+        column.pass_by()
+
+        assert column.status_says() == ("genau", "")
 
     def test_an_item_played_from_the_list_ends_it(self, column):
         column.standalone.send("SHOW genau")

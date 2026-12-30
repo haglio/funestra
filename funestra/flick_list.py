@@ -95,8 +95,8 @@ class GenauOnAList:
                     or self._flicks.apply_command(command, lambda _says: self._start_once_listed()))
         return self._genau.apply_command(command)
 
-    def get_ready(self, flick: Path) -> None:
-        self._genau.get_ready(flick)
+    def play(self, flick: Path) -> None:
+        self._genau.play(flick)
 
     def could_not_decode(self, flick: Path) -> bool:
         return self._genau.could_not_decode(flick)

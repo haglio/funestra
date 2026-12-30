@@ -6,6 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from . import speeds_said
+from .modes import MainMode
 from .playlist import PlaylistItem, item_from_line, item_line
 
 NEXT = "NEXT"
@@ -66,6 +67,10 @@ def play_file(item: PlaylistItem) -> str:
 
 def play_next(item: PlaylistItem) -> str:
     return f"{PLAY_NEXT} {item_line(item)}"
+
+
+def show_genau(flick: Path | None = None) -> str:
+    return " ".join([SHOW, MainMode.GENAU, *([] if flick is None else [str(flick)])])
 
 
 def set_fill_height(on: bool) -> str:

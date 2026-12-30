@@ -74,7 +74,7 @@ class GenauEngine:
     def play_next(self, flick: Path) -> None:
         self.selection.play_next(flick)
 
-    def get_ready(self, flick: Path) -> None:
+    def play(self, flick: Path) -> None:
         self.selection.put_up(flick)
 
     def could_not_decode(self, flick: Path) -> bool:
