@@ -57,7 +57,7 @@ from .satellite_hud import HudModel
 from .scrub_hold import ScrubHold
 from .scrubber import Heatmap
 from .session_quit import quit_gesture
-from .status import SHOWN_BY, StatusWriter
+from .status import ON_SCREEN, SHOWN_BY, StatusWriter
 from .still_video import MovesAgain, StillVideo, StoodStill
 from .tcode import UdpTCodeSink
 from .tcode_driver import FunscriptTCodeDriver
@@ -206,7 +206,7 @@ class Funestra:
         playback = self.playback
         return (playback.loads, playback.current_video, playback.portrait,
                 playback.has_funscript, playback.funscript_driving, playback.is_locked,
-                self._runs_here.showing)
+                self._runs_here.showing, self._whose_turn.on_screen)
 
     def status_fields(self) -> dict[str, str]:
         return {
@@ -214,6 +214,7 @@ class Funestra:
                status_fields(self.playback, self._drive_gate.handoff_touch(),
                              read_at=self._setup.clock())),
             SHOWN_BY: self._runs_here.showing,
+            ON_SCREEN: str(self._whose_turn.on_screen or ""),
             **volume_fields(self._volume.hud),
             **({} if self._setup.window is None else {"window": str(self._setup.window)}),
             **self._runs_here.status_fields()}

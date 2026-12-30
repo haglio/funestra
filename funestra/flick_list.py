@@ -98,6 +98,10 @@ class GenauOnAList:
     def play(self, flick: Path) -> None:
         self._genau.play(flick)
 
+    @property
+    def on_screen(self) -> Path | None:
+        return self._genau.on_screen
+
     def could_not_decode(self, flick: Path) -> bool:
         return self._genau.could_not_decode(flick)
 

@@ -24,6 +24,7 @@ class FunestraStatus:
 
 
 SHOWN_BY = "shown_by"
+ON_SCREEN = "on_screen"
 
 
 def _flag(on: bool) -> str:

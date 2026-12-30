@@ -134,6 +134,10 @@ class Genau:
     def play(self, flick: Path) -> None:
         self._engine.play(flick)
 
+    @property
+    def on_screen(self) -> Path | None:
+        return self._engine.current_flick
+
     def could_not_decode(self, flick: Path) -> bool:
         return self._engine.could_not_decode(flick)
 
