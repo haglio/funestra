@@ -564,6 +564,28 @@ def test_under_other_controls_the_stroke_goes_on_at_the_pace_of_their_beat():
     assert abs(built["engine"].phase - 0.275) < 0.001
 
 
+def _flicks_moved_on_from_under_other_controls(*, seconds: float, loop_seconds: float) -> list[int]:
+    clock = [5.0]
+    beat = BeatInProcess("genau", clock=lambda: clock[0])
+    built = _build_controller(
+        entry={"frames": [object() for _ in range(8)]}, robot_hand=RobotHandState(playing=False),
+        flick_advance=FlickAdvanceState(locked=False, interval=10), beat=beat,
+        now_source=lambda: clock[0], wall_clock=lambda: clock[0])
+    for step in range(round(seconds / 0.05) + 1):
+        clock[0] = 5.0 + step * 0.05
+        beat.other_tells(Osr2Beat("origenerator", phase=0.1, at=clock[0], loop_seconds=loop_seconds))
+        built["controller"].refresh()
+    return built["selection"].step_calls
+
+
+def test_under_other_controls_an_unlocked_genau_moves_on_every_interval():
+    assert _flicks_moved_on_from_under_other_controls(seconds=15.0, loop_seconds=2.0) == [1]
+
+
+def test_under_other_controls_that_stand_still_the_flicks_time_does_not_run():
+    assert _flicks_moved_on_from_under_other_controls(seconds=15.0, loop_seconds=0.0) == []
+
+
 def test_under_other_controls_genau_sends_the_osr2_nothing():
     dc = RobotHandState(playing=True, bpm=120.0)
     tcode = FakeTCodeSender()
