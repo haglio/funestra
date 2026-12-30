@@ -73,6 +73,10 @@ def show_genau(flick: Path | None = None) -> str:
     return " ".join([SHOW, MainMode.GENAU, *([] if flick is None else [str(flick)])])
 
 
+def show_kino() -> str:
+    return f"{SHOW} {MainMode.KINO}"
+
+
 def set_fill_height(on: bool) -> str:
     return f"{SET_FILL_HEIGHT} {int(on)}"
 

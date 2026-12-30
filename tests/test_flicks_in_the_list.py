@@ -7,7 +7,15 @@ import pytest
 from program_fakes import VIEWPORT, Standalone
 
 from funestra.flick_list import RELOAD_FLICKS
-from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, NEXT, PREV, play_file, show_genau
+from funestra.funestra_verbs import (
+    LOCK_OFF,
+    LOCK_ON,
+    NEXT,
+    PREV,
+    play_file,
+    show_genau,
+    show_kino,
+)
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, RESUME
 from funestra.modes import MainMode
 from funestra.playlist import Playlist, PlaylistItem
@@ -276,10 +284,10 @@ class TestGenauShownByItself:
     def test_it_goes_among_its_own_flicks_and_leaves_the_list_where_it_was(self, column):
         column.kinos_item_ends()
 
-        column.standalone.send("SHOW genau", NEXT)
+        column.standalone.send(show_genau(), NEXT)
         column.pass_by(3 * A_FLICKS_SECONDS)
         by_itself = column.up
-        column.standalone.send("SHOW kino")
+        column.standalone.send(show_kino())
         column.pass_by()
 
         assert (by_itself[0], column.up) == (MainMode.GENAU, VIDEO_UP)
@@ -287,7 +295,7 @@ class TestGenauShownByItself:
     def test_it_keeps_the_flick_the_list_had_reached_and_then_moves_on_to_its_own(self, column):
         column.reach_the_flick()
 
-        column.standalone.send("SHOW genau")
+        column.standalone.send(show_genau())
         column.pass_by()
         as_it_was = column.up
         column.pass_by(A_FLICKS_SECONDS + 0.5)
@@ -298,21 +306,34 @@ class TestGenauShownByItself:
     def test_a_flick_asked_for_by_name_comes_up_once_it_is_whole_and_no_other_is_seen(self, column):
         column.standalone.decodes.holding = True
 
-        column.standalone.send(show_genau(FLICK))
+        column.standalone.send(show_genau(SECOND_FLICK))
         column.pass_by()
         while_it_decodes = column.up
         column.standalone.decodes.release()
         column.pass_by()
 
-        assert (while_it_decodes, column.shown) == (IMAGE_UP, [IMAGE_UP, FLICK_UP])
+        assert (while_it_decodes, column.shown) == (
+            IMAGE_UP, [IMAGE_UP, (MainMode.GENAU, SECOND_FLICK)])
 
-    def test_a_flick_asked_for_by_name_that_genau_cannot_decode_brings_genau_up_all_the_same(self, tmp_path):
-        column = LoopedColumn(tmp_path, cannot_decode=[FLICK])
+    def test_a_flick_asked_for_by_name_that_genau_cannot_decode_leaves_kino_playing_the_list(
+            self, tmp_path):
+        column = LoopedColumn(tmp_path, cannot_decode=[SECOND_FLICK])
 
+        column.standalone.send(show_genau(SECOND_FLICK))
+        column.pass_by()
+        asked = column.up
+        column.kinos_item_ends()
+
+        assert (asked, column.up) == (IMAGE_UP, VIDEO_UP)
+
+    def test_a_flick_of_the_list_asked_for_by_name_is_that_item_of_the_list_and_the_list_goes_on(
+            self, column):
         column.standalone.send(show_genau(FLICK))
         column.pass_by()
+        asked = column.up
+        column.pass_by(A_FLICKS_SECONDS + 0.5)
 
-        assert column.up[0] == MainMode.GENAU
+        assert (asked, column.up) == (FLICK_UP, IMAGE_UP)
 
     def test_the_status_says_genau_shows_even_with_nothing_in_the_list(self, tmp_path):
         column = LoopedColumn(tmp_path, items=[])
@@ -329,7 +350,7 @@ class TestGenauShownByItself:
         assert column.status_says() == ("genau", str(SECOND_FLICK))
 
     def test_an_item_played_from_the_list_ends_it(self, column):
-        column.standalone.send("SHOW genau")
+        column.standalone.send(show_genau())
 
         column.press(PlaylistItem(VIDEO))
         column.kinos_item_ends()
@@ -340,7 +361,7 @@ class TestGenauShownByItself:
 def test_kino_asked_for_during_the_flick_goes_on_to_the_next_item_kino_plays(column):
     column.reach_the_flick()
 
-    column.standalone.send("SHOW kino")
+    column.standalone.send(show_kino())
     column.pass_by()
 
     assert column.up == IMAGE_UP

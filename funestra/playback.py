@@ -260,6 +260,13 @@ class Playback:
     def _if_genaus(self, video: Path | None) -> Path | None:
         return video if video is not None and self._rides.plays_in_genau(video) else None
 
+    def go_to_genaus(self, flick: Path) -> bool:
+        listed_at = self._lineup.place_of(flick)
+        if listed_at is None or self._if_genaus(flick) is None:
+            return False
+        self.load(listed_at)
+        return True
+
     def go_on_past_genaus_items(self) -> None:
         kinos = self._lineup.next_one_that(lambda video: not self._rides.plays_in_genau(video))
         if self.genaus_item is not None and kinos is not None:

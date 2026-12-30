@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from .flick_selection import ListItPlaysIn
 from .modes import MainMode
 from .playback import Playback
 from .runs_here import RunsHere
+
+logger = logging.getLogger(__name__)
 
 _GENAU = "Genau"
 
@@ -42,7 +45,7 @@ class WhoseTurn:
         if self._genau is None or name not in (MainMode.KINO, MainMode.GENAU):
             return self._runs_here.show(name)
         if name == MainMode.GENAU:
-            self._genau_plays_by_itself_from(flick)
+            self._show_genau(flick)
         else:
             self.follow_the_list()
             self._playback.go_on_past_genaus_items()
@@ -71,6 +74,12 @@ class WhoseTurn:
         else:
             self._genau_gets_ready()
 
+    def _show_genau(self, flick: Path | None) -> None:
+        if flick is not None and self._playback.go_to_genaus(flick):
+            self.follow_the_list()
+        else:
+            self._genau_plays_by_itself_from(flick)
+
     def _genau_plays_by_itself_from(self, flick: Path | None) -> None:
         self._genau_plays_by_itself, self._waits_for = True, flick
         self._end_genaus_turn()
@@ -80,9 +89,12 @@ class WhoseTurn:
 
     def _show_genau_once_it_has_what_it_waits_for(self) -> None:
         flick = self._waits_for
-        if flick is None or self._genau.has_whole(flick) or self._genau.could_not_decode(flick):
+        if flick is None or self._genau.has_whole(flick):
             self._waits_for = None
             self._runs_here.show(MainMode.GENAU)
+        elif self._genau.could_not_decode(flick) and not self._genau_shows:
+            logger.warning("Genau could not decode %s, so Kino plays on", flick.name)
+            self.follow_the_list()
 
     @property
     def on_screen(self) -> Path | None:
