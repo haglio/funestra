@@ -119,6 +119,7 @@ class GenauRefreshController:
         wall = self._wall_clock()
         told = self._beat_other_controls_tell(wall)
         beat = self._who_is_driving(now, told)
+        self._count_the_flick_s_time(beat, now)
 
         self.flicks.heard(not self._over_a_video)
 
@@ -179,13 +180,13 @@ class GenauRefreshController:
     def _tick_the_hand(self, now: float) -> None:
         with self._the_motion_s_turn:
             self.motion.tick(now, start_fraction=self.device.where_in_its_travel)
+
+    def _count_the_flick_s_time(self, beat: Beat, now: float) -> None:
         advance = self.controls.flick_advance_state
         if advance is not None and not self._over_a_video:
-            self.flicks.advance(advance, now, playing=self._the_flick_plays)
-
-    @property
-    def _the_flick_plays(self) -> bool:
-        return self.controls.robot_hand.playing or self.controls.plays_without_the_osr2.on
+            self.flicks.advance(
+                advance, now,
+                playing=not beat.paused or self.controls.plays_without_the_osr2.on)
 
     def _show_the_frame(self, beat: Beat, now: float,
                         told: tuple[float, float] | None) -> None:
