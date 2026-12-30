@@ -196,7 +196,7 @@ class Funestra:
         self._fills_height = on
 
     def _write_the_status(self) -> None:
-        if self._status is None or self.playback.has_nothing_to_play:
+        if self._status is None or (self.playback.has_nothing_to_play and not self._runs_here.showing):
             return
         item = self._what_the_status_says_at_once()
         if self._status.write(self.playback, at_once=item != self._item_said):
@@ -210,8 +210,9 @@ class Funestra:
 
     def status_fields(self) -> dict[str, str]:
         return {
-            **status_fields(self.playback, self._drive_gate.handoff_touch(),
-                            read_at=self._setup.clock()),
+            **({} if self.playback.has_nothing_to_play else
+               status_fields(self.playback, self._drive_gate.handoff_touch(),
+                             read_at=self._setup.clock())),
             SHOWN_BY: self._runs_here.showing,
             **volume_fields(self._volume.hud),
             **({} if self._setup.window is None else {"window": str(self._setup.window)}),

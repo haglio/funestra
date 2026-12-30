@@ -18,7 +18,7 @@ from funestra.playlist import PlaylistItem, read_playlist, write_playlist
 from funestra.program.genau_here import kino_and_genau
 from funestra.program.genau_launch import GenauLaunch
 from funestra.satellite_hud import HudModel, hud_text
-from funestra.testing import FakeEngine, every_thread_now_but_the_ones_that_run_for_good
+from funestra.testing import FakeEngine, HeldDecodes
 from funestra.zoom_to_fit import ZOOMS_NOTHING
 
 VIEWPORT = (320, 240)
@@ -29,6 +29,7 @@ class Standalone:
                  playlist: Sequence[PlaylistItem] | None = None, cannot_decode: Sequence[Path] = (),
                  clock: Callable[[], float] = lambda: 100.0) -> None:
         self._cannot_decode = cannot_decode
+        self.decodes = HeldDecodes()
         self.decoded: list[tuple[Path, ShownPart | None]] = []
         self.command = tmp_path / "cmd.txt"
         self.playlist = tmp_path / "playlist.tsv"
@@ -50,7 +51,7 @@ class Standalone:
             users=kino_and_genau(launch, notice=None, zoom=zoom, seams=EngineSeams(
                 decode=self._decode,
                 frame_rate=lambda _flick: 30.0, clock=clock,
-                start_thread=every_thread_now_but_the_ones_that_run_for_good,
+                start_thread=self.decodes,
                 off_the_loop=AtOnce))))
 
     def _decode(self, path: Path, shown_part: ShownPart | None = None) -> list[np.ndarray]:

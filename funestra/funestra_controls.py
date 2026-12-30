@@ -138,7 +138,10 @@ def _set_volume(controls: FunestraControls, value: str) -> bool:
 
 
 def _show(controls: FunestraControls, value: str) -> bool:
-    return controls.show(value.strip().lower())
+    name, _, item = value.strip().partition(" ")
+    if not item:
+        return controls.show(name.lower())
+    return controls.show(name.lower(), Path(item.strip()))
 
 
 def _discard(controls: FunestraControls, value: str) -> bool:

@@ -131,8 +131,8 @@ class Genau:
             return True
         return self._source.apply_command(command, self._narrow)
 
-    def get_ready(self, flick: Path) -> None:
-        self._engine.get_ready(flick)
+    def play(self, flick: Path) -> None:
+        self._engine.play(flick)
 
     def could_not_decode(self, flick: Path) -> bool:
         return self._engine.could_not_decode(flick)
