@@ -54,6 +54,7 @@ from .modes import read_mode
 from .osr2_visualizer import DriveHud, DriveTrack
 from .playback_rate import format_rate
 from .video_families import actions_line, filter_keeps, normalized_text
+from .video_groups import same_file
 
 if TYPE_CHECKING:
     from .hud_row import RowLayout
@@ -192,6 +193,19 @@ class HudModel:
     def __post_init__(self) -> None:
         if self.facts is not None and self.kind is not None:
             object.__setattr__(self, "rows", hud_rows(self.kind, self.facts))
+
+
+_THE_MAPS_OWN = ("corner", "seeds", "actions", "seed_count", "action_count", "current_action",
+                 "active_loop")
+
+
+def wearing_the_map_of(around: HudModel | None, model: HudModel, on_screen: str) -> HudModel:
+    cells = () if around is None or around.corner is None else (around.corner, *around.actions)
+    at = next((at for at, cell in enumerate(cells) if same_file(cell.path, on_screen)), None)
+    if at is None:
+        return model
+    return replace(model, playing=("action", at - 1) if at else ("corner", 0),
+                   **{name: getattr(around, name) for name in _THE_MAPS_OWN})
 
 
 ELLIPSIS = 12
