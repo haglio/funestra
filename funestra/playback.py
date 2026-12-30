@@ -261,7 +261,7 @@ class Playback:
             self.load(kinos)
 
     def go_on(self) -> None:
-        self.step(1)
+        self.load(self.index + 1)
         self._rolled_at = self._clock()
 
     def step(self, delta: int, *, pressed_at: float | None = None) -> None:
