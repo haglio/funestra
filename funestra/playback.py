@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 from shared_ui.geometry import PORTRAIT, geometry_of_size
@@ -470,31 +470,11 @@ class Playback:
         self._lineup.put_next(video)
         self._stage_next()
 
-    def load_playlist(
-        self, playlist: list[Path], funscripts: Mapping[Path, Path] | None = None,
-        points_of_interest: Mapping[Path, tuple] | None = None,
-    ) -> None:
-        self._loop = None
-        self._lineup.start_over_with(playlist)
-        self._rides = RidesAlong(funscripts, points_of_interest, read_before=self._rides)
-        self.load(0)
-
-    def replace_playlist(
-        self, playlist: list[Path], funscripts: Mapping[Path, Path] | None = None,
-        points_of_interest: Mapping[Path, tuple] | None = None, *, loop: str | None = None,
-    ) -> None:
-        self._take(playlist, RidesAlong(funscripts, points_of_interest, read_before=self._rides),
-                   loop)
-
     def take_the_list(self, items: Sequence[PlaylistItem]) -> None:
-        rides = RidesAlong(funscripts_of(items), points_of_interest_of(items),
-                           in_genau=genaus_of(items), read_before=self._rides)
-        self._take([item.path for item in items], rides, loop_of(items))
-
-    def _take(self, playlist: list[Path], rides: RidesAlong, loop: str | None) -> None:
-        self._loop = loop
-        stands_on_what_is_on_screen = self._lineup.take(playlist)
-        self._rides = rides
+        self._loop = loop_of(items)
+        stands_on_what_is_on_screen = self._lineup.take([item.path for item in items])
+        self._rides = RidesAlong(funscripts_of(items), points_of_interest_of(items),
+                                 in_genau=genaus_of(items), read_before=self._rides)
         if stands_on_what_is_on_screen:
             self._stage_next()
         else:

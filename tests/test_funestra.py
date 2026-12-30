@@ -433,6 +433,23 @@ def test_a_status_with_no_new_video_still_waits_out_its_interval(tmp_path):
     assert (tmp_path / "status.txt").stat().st_mtime_ns == written
 
 
+def test_a_change_that_waited_is_in_the_status_file_once_the_interval_is_over_by_the_funestras_clock(tmp_path):
+    video, = _videos(tmp_path, "v0")
+    channels = _channels(tmp_path, [str(video)], commands="")
+    now = [100.0]
+    funestra = Funestra(FakeEngine(), FunestraSetup(
+        channels=channels, playlist=read_playlist(channels.playlist), clock=lambda: now[0]))
+    funestra.tick(viewport=WINDOW)
+    before = _status(tmp_path)
+    append_command(tmp_path / "cmd.txt", "SPEED_UP")
+    funestra.tick(viewport=WINDOW)
+
+    now[0] += 1.0
+    funestra.tick(viewport=WINDOW)
+
+    assert _status(tmp_path) != before
+
+
 def test_a_lock_taken_or_let_go_is_in_the_status_file_on_the_pass_it_changes(tmp_path):
     videos = _videos(tmp_path, "v0", "v1")
     channels = _channels(tmp_path, [str(video) for video in videos], commands="")
