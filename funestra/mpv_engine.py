@@ -478,6 +478,10 @@ class _MpvControl:
     def has_sound(self) -> bool | None:
         return self._has_sound
 
+    @property
+    def opening(self) -> bool:
+        return self._asked_to_show is not None and not self._idle
+
     # A command mpv is told to run at once waits for its core, which a file being opened holds for
     # tens of milliseconds; one it is asked to run when free returns at once, and mpv runs what it
     # is asked in the order it was asked.
@@ -531,7 +535,7 @@ class _MpvControl:
 
     @property
     def advanced_to_next(self) -> bool:
-        return self._playlist_pos is not None and self._playlist_pos >= 1
+        return not self.opening and self._playlist_pos is not None and self._playlist_pos >= 1
 
     @mpv_call()
     def settle_on_the_next(self) -> None:

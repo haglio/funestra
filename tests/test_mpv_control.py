@@ -2164,6 +2164,40 @@ def test_how_long_an_item_took_to_show_after_it_was_asked_for_is_written_down_on
         "A .png file showed 250 ms after it was asked for"]
 
 
+def test_an_item_is_opening_from_when_it_is_asked_for_until_mpv_shows_it():
+    mpv = FakeMpv()
+    control = Control(mpv)
+    before = control.opening
+
+    control.load(Path("made-up-scene.png"))
+    asked_for = control.opening
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
+
+    assert (before, asked_for, control.opening) == (False, True, False)
+
+
+def test_an_item_asked_for_and_not_yet_up_has_not_given_way_to_the_next():
+    mpv = FakeMpv()
+    control = Control(mpv)
+    control.load(Path("made-up-scene.png"))
+    mpv.report("playlist-pos", 1)
+    while_opening = control.advanced_to_next
+
+    mpv.send(mpv_engine._MPV_EVENT_PLAYBACK_RESTART)
+
+    assert (while_opening, control.advanced_to_next) == (False, True)
+
+
+def test_a_file_mpv_gives_up_on_is_no_longer_opening():
+    mpv = FakeMpv()
+    control = Control(mpv)
+    control.load(Path("made-up-scene.png"))
+
+    mpv.report("idle-active", True)
+
+    assert not control.opening
+
+
 def _an_opened_file(mpv: FakeMpv) -> Control:
     control = Control(mpv)
     control.load(Path("made-up-one.mp4"), start_ms=127_850.0)
