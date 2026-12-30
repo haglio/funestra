@@ -50,7 +50,7 @@ class WhoseTurn:
         if flick is not None:
             self._genau_plays(flick)
         elif self._genau_shows:
-            self._kino_plays_once_its_item_shows()
+            self._show_kino_once_its_item_shows()
         else:
             self._genau_gets_ready()
 
@@ -72,8 +72,8 @@ class WhoseTurn:
         if flick is None or self._genau.has_whole(flick):
             self._waits_for = None
             self._runs_here.show(MainMode.GENAU)
-        elif self._genau.could_not_decode(flick) and not self._genau_shows:
-            logger.warning("Genau could not decode %s, so Kino plays on", flick.name)
+        elif self._genau.could_not_decode(flick):
+            logger.warning("Genau could not decode %s, so the list plays on", flick.name)
             self.follow_the_list()
 
     @property
@@ -112,14 +112,16 @@ class WhoseTurn:
         if self._turn_taken != self._turn_now:
             self._turn_taken = self._turn_now
             self._genau.take_a_turn(flick, self)
-        self._playback.set_held(not self._genau.could_not_decode(flick), by=_GENAU)
+        if self._genau.could_not_decode(flick):
+            self._show_kino_once_its_item_shows()
+            return
+        self._playback.set_held(True, by=_GENAU)
         if self._genau.has_whole(flick):
             self._runs_here.show(MainMode.GENAU)
 
-    def _kino_plays_once_its_item_shows(self) -> None:
+    def _show_kino_once_its_item_shows(self) -> None:
         self._playback.set_held(False, by=_GENAU)
         if not self._playback.opening:
-            self._end_genaus_turn()
             self._runs_here.show(MainMode.KINO)
 
     def _end_genaus_turn(self) -> None:
@@ -127,6 +129,7 @@ class WhoseTurn:
         self._genau.end_its_turn()
 
     def _genau_gets_ready(self) -> None:
+        self._end_genaus_turn()
         self._playback.set_held(False, by=_GENAU)
         coming = self._playback.genaus_next
         if coming is not None:
