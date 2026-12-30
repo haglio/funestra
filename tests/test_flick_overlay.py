@@ -31,7 +31,7 @@ def test_a_frame_is_put_up_over_a_black_backdrop_scaled_to_the_window():
 
     FlickOverlay(engine).show(FlickFrame(frame=_frame(16, 8)), viewport=(64, 32))
 
-    assert list(engine.overlays) == [BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID]
+    assert set(engine.overlays) == {BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID}
     x, y, backdrop = engine.overlays[BACKDROP_OVERLAY_ID]
     assert (x, y, backdrop.shape) == (0, 0, (32, 64, 4))
     assert backdrop[0, 0].tolist() == [0, 0, 0, 255]
@@ -112,6 +112,14 @@ class SpyEngine(FakeEngine):
         self.put_up.append(ident)
 
 
+def test_a_flick_coming_up_is_up_before_its_backdrop_so_mpv_never_draws_the_backdrop_alone():
+    engine = SpyEngine()
+
+    FlickOverlay(engine).show(FlickFrame(frame=_frame(8, 16)), viewport=(32, 32))
+
+    assert engine.put_up == [FIRST_TILE_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 1, BACKDROP_OVERLAY_ID]
+
+
 def test_the_same_frame_in_the_same_window_is_not_put_up_twice():
     engine = SpyEngine()
     overlay = FlickOverlay(engine)
@@ -120,7 +128,7 @@ def test_the_same_frame_in_the_same_window_is_not_put_up_twice():
     overlay.show(FlickFrame(frame=frame), viewport=(64, 32))
     overlay.show(FlickFrame(frame=frame), viewport=(64, 32))
 
-    assert engine.put_up == [BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID]
+    assert engine.put_up == [FIRST_TILE_OVERLAY_ID, BACKDROP_OVERLAY_ID]
 
 
 @pytest.fixture

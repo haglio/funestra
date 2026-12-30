@@ -162,10 +162,10 @@ class FlickOverlay:
         self._tiles_up = 0
 
     def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
+        self._show_the_frame(frame, viewport, fills_height)
         if self._backdrop_at != viewport:
             self._engine.overlay(BACKDROP_OVERLAY_ID, 0, 0, black_bgra(*viewport))
             self._backdrop_at = viewport
-        self._show_the_frame(frame, viewport, fills_height)
 
     @property
     def scaled_frames_kept(self) -> int:
