@@ -241,6 +241,17 @@ def test_a_second_flick_is_decoded_while_the_first_still_plays(tmp_path):
     assert column.up == (MainMode.GENAU, SECOND_FLICK)
 
 
+@pytest.mark.parametrize("told", ["SHUFFLE", "LATEST"])
+def test_genaus_own_flicks_lined_up_anew_during_the_flick_leave_it_on_screen(column, told):
+    column.reach_the_flick()
+
+    column.standalone.tell_genau(told)
+    column.standalone.send(RELOAD_FLICKS)
+    column.pass_by()
+
+    assert column.up == FLICK_UP
+
+
 def test_a_flick_genau_cannot_decode_is_played_once_by_kino(tmp_path):
     column = LoopedColumn(tmp_path, cannot_decode=[FLICK])
     column.kinos_item_ends()
