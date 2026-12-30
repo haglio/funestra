@@ -83,11 +83,11 @@ class Room:
             status=tmp_path / "genau_status.txt", drive=tmp_path / "genau_drive.txt")
         self.started = 0
 
-    def start(self, flicks: FlickList) -> Genau:
+    def start(self, flicks: FlickList, start_flick: Path | None) -> Genau:
         self.started += 1
         return Genau(flicks, settings=GenauSettings(shuffle_on_load=False), channels=self.channels,
                      outputs=GenauOutputs(notifier=FakeNotifier(), tcode_sink=FakeSink()),
-                     latest=True,
+                     start_flick=start_flick, latest=True,
                      seams=EngineSeams(decode=lambda _path: _frames(),
                                        frame_rate=lambda _flick: 30.0,
                                        start_thread=every_thread_now_but_the_ones_that_run_for_good,

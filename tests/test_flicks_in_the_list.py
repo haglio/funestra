@@ -41,16 +41,20 @@ OSR2_OFF, OSR2_ON = f"{PLAY_WITHOUT_THE_OSR2} 1", RESUME
 class LoopedColumn:
     def __init__(self, tmp_path: Path, osr2: str = OSR2_OFF, *,
                  items: Sequence[PlaylistItem] = AN_IMAGE_ITS_VIDEO_AND_ITS_FLICK,
-                 cannot_decode: Sequence[Path] = ()) -> None:
+                 cannot_decode: Sequence[Path] = (),
+                 genaus_own: Sequence[Path] = (FLICK_OF_ANOTHER_COLUMN,)) -> None:
         self.now = 100.0
         self.shown: list[tuple[MainMode, Path]] = []
         self.standalone = Standalone(
             tmp_path, clock=lambda: self.now,
             playlist=Playlist(items, loop="action"), cannot_decode=cannot_decode)
-        self.standalone.write_flicks(FLICK_OF_ANOTHER_COLUMN.stem)
-        self.standalone.send(RELOAD_FLICKS)
+        self.genau_is_left_to(genaus_own)
         self.standalone.tell_genau(osr2, LOCK_OFF)
         self.pass_by()
+
+    def genau_is_left_to(self, flicks: Sequence[Path]) -> None:
+        self.standalone.write_flicks(*(flick.stem for flick in flicks))
+        self.standalone.send(RELOAD_FLICKS)
 
     @property
     def engine(self):
@@ -287,11 +291,32 @@ def test_genaus_own_flicks_lined_up_anew_during_the_flick_leave_it_on_screen(col
 def test_genaus_own_flicks_filtered_down_to_none_during_the_flick_lock_nothing(column):
     column.reach_the_flick()
 
-    column.standalone.write_flicks()
-    column.standalone.send(RELOAD_FLICKS)
+    column.genau_is_left_to([])
     column.pass_by(A_FLICKS_SECONDS + 0.5)
 
     assert column.up == IMAGE_UP
+
+
+def test_genau_started_with_no_flicks_of_its_own_plays_the_lists_and_takes_its_own_later(tmp_path):
+    column = LoopedColumn(tmp_path, genaus_own=[])
+    column.reach_the_flick()
+
+    column.genau_is_left_to([FLICK_OF_ANOTHER_COLUMN])
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+    went_on_to = column.up
+    column.standalone.send(show_genau(), NEXT)
+    column.pass_by()
+
+    assert (went_on_to, column.up[0]) == (IMAGE_UP, MainMode.GENAU)
+
+
+def test_a_flick_asked_for_by_name_comes_up_in_a_genau_with_no_flicks_of_its_own(tmp_path):
+    column = LoopedColumn(tmp_path, genaus_own=[])
+
+    column.standalone.send(show_genau(SECOND_FLICK))
+    column.pass_by()
+
+    assert column.up == (MainMode.GENAU, SECOND_FLICK)
 
 
 def test_a_flick_genau_cannot_decode_is_played_once_by_kino(tmp_path):

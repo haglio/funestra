@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from .flick_selection import ListItPlaysIn
 from .modes import MainMode
 from .playback import Playback
 from .runs_here import RunsHere
@@ -11,25 +10,6 @@ from .runs_here import RunsHere
 logger = logging.getLogger(__name__)
 
 _GENAU = "Genau"
-
-
-class TakesNoTurns:
-    on_screen: Path | None = None
-
-    def play(self, flick: Path) -> None:
-        pass
-
-    def could_not_decode(self, _flick: Path) -> bool:
-        return True
-
-    def take_a_turn(self, flick: Path, its_list: ListItPlaysIn) -> None:
-        pass
-
-    def end_its_turn(self) -> None:
-        pass
-
-    def has_whole(self, _flick: Path) -> bool:
-        return False
 
 
 class WhoseTurn:
