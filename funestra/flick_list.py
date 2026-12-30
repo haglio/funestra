@@ -10,7 +10,6 @@ from .genau import Genau, NarrowSaying, Opening, a_step_shown_genau_takes
 from .main_hud import ModeHud
 from .playlist import PlaylistItem, read_playlist, write_playlist
 from .runs_here import AddsNothing
-from .whose_turn import TakesNoTurns
 
 RELOAD_FLICKS = "RELOAD_FLICKS"
 
@@ -73,30 +72,39 @@ class FlickList:
         return True
 
 
-class _NoFlicksYet(TakesNoTurns, AddsNothing):
+class _NotStarted(AddsNothing):
+    on_screen: Path | None = None
+
+    def end_its_turn(self) -> None:
+        pass
+
+    def has_whole(self, _flick: Path) -> bool:
+        return False
+
     def own_frame(self) -> FlickFrame:
         return NOTHING_UP
 
 
-_NO_FLICKS_YET = _NoFlicksYet()
+_NOT_STARTED = _NotStarted()
 
 
 class GenauOnAList:
-    def __init__(self, flicks: FlickList, start: Callable[[FlickList], Genau]) -> None:
+    def __init__(self, flicks: FlickList,
+                 start: Callable[[FlickList, Path | None], Genau]) -> None:
         self._flicks = flicks
         self._start = start
-        self._genau: Genau | _NoFlicksYet = _NO_FLICKS_YET
+        self._genau: Genau | _NotStarted = _NOT_STARTED
         self._showing = False
         self._start_once_listed()
 
     def apply_command(self, command: str) -> bool:
-        if self._genau is _NO_FLICKS_YET:
+        if self._genau is _NOT_STARTED:
             return (a_step_shown_genau_takes(command, showing=self._showing)
                     or self._flicks.apply_command(command, lambda _says: self._start_once_listed()))
         return self._genau.apply_command(command)
 
     def play(self, flick: Path) -> None:
-        self._genau.play(flick)
+        self._started_for(flick).play(flick)
 
     @property
     def on_screen(self) -> Path | None:
@@ -106,7 +114,7 @@ class GenauOnAList:
         return self._genau.could_not_decode(flick)
 
     def take_a_turn(self, flick: Path, its_list: ListItPlaysIn) -> None:
-        self._genau.take_a_turn(flick, its_list)
+        self._started_for(flick).take_a_turn(flick, its_list)
 
     def end_its_turn(self) -> None:
         self._genau.end_its_turn()
@@ -135,5 +143,13 @@ class GenauOnAList:
 
     def _start_once_listed(self) -> None:
         if self._flicks.listed(recent=True, shuffled=False):
-            self._genau = self._start(self._flicks)
-            self._genau.set_showing(self._showing)
+            self._start_on(None)
+
+    def _started_for(self, flick: Path) -> Genau:
+        if self._genau is _NOT_STARTED:
+            self._start_on(flick)
+        return self._genau
+
+    def _start_on(self, flick: Path | None) -> None:
+        self._genau = self._start(self._flicks, flick)
+        self._genau.set_showing(self._showing)

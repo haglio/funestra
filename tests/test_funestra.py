@@ -60,7 +60,6 @@ from funestra.volume import (
     VolumeHud,
     volume_control_xy,
 )
-from funestra.whose_turn import TakesNoTurns
 from funestra.zoom_to_fit import ZOOMS_NOTHING
 
 WINDOW = (640, 480)
@@ -1228,7 +1227,9 @@ class Kino:
         self.closed = True
 
 
-class Genau(TakesNoTurns, Kino):
+class Genau(Kino):
+    on_screen: Path | None = None
+
     def __init__(self, playback) -> None:
         super().__init__(playback)
         self.video = "alpha"
@@ -1238,6 +1239,9 @@ class Genau(TakesNoTurns, Kino):
         self.elapsed_ms, self.interval_ms = 4_000.0, 10_000.0
         self.sought_times: list[float] = []
         self.sought_turns: list[float] = []
+
+    def end_its_turn(self) -> None:
+        pass
 
     def apply_command(self, command: str) -> bool:
         self.commands.append(command)

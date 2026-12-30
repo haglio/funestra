@@ -19,9 +19,9 @@ def _index_of(flicks: list[Path], wanted: Path | None) -> int | None:
 
 class FlickSequenceController:
     def __init__(self, flicks: list[Path], *, start_at: Path | None = None):
-        if not flicks:
+        if not flicks and start_at is None:
             raise ValueError("Genau needs at least one video to play")
-        self._flicks = list(flicks)
+        self._flicks = list(flicks) or [start_at]
         self._index = _index_of(self._flicks, start_at) or 0
 
     @property

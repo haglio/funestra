@@ -34,10 +34,10 @@ def the_robot_hands_sink(launch: GenauLaunch) -> Osr2Sender | SendsNowhere:
 
 
 def _genau(launch: GenauLaunch, messages: MessageWriter, seams: EngineSeams,
-           flicks: FlickList) -> Genau:
+           flicks: FlickList, start_flick: Path | None) -> Genau:
     return Genau(flicks, settings=GenauSettings(),
                  channels=GenauChannels(command=launch.command, paused=launch.paused,
                                         status=launch.status, drive=launch.drive),
                  outputs=GenauOutputs(notifier=TellsNobody(), tcode_sink=the_robot_hands_sink(launch),
                                       messages=messages),
-                 seams=seams)
+                 start_flick=start_flick, seams=seams)
