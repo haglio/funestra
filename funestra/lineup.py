@@ -139,13 +139,9 @@ class Lineup:
         self._versions.pop(self._videos.pop(self._index), None)
         return True
 
-    def start_over_with(self, videos: Sequence[Path]) -> None:
-        self._videos = _listed(videos)
-        self._versions = {}
-
     def take(self, videos: Sequence[Path]) -> bool:
         if not self._videos:
-            self.start_over_with(videos)
+            self._videos = _listed(videos)
             return False
         current = self.current
         chosen = self._versions.get(current)

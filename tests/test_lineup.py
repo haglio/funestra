@@ -187,19 +187,9 @@ class TestDiscarding:
 
 
 class TestTakingANewList:
-    def test_starting_over_forgets_the_versions(self):
-        lineup = Lineup([ONE, TWO])
-        lineup.stand_at(1)
-        lineup.step_version([TWO, TWO_UPSCALED], 1)
-
-        lineup.start_over_with([TWO, THREE])
-        lineup.stand_at(0)
-
-        assert lineup.showing == TWO
-
-    def test_starting_over_with_nothing_is_refused(self):
+    def test_a_list_of_nothing_is_refused(self):
         with pytest.raises(ValueError, match="empty"):
-            Lineup([ONE]).start_over_with([])
+            Lineup([ONE]).take([])
 
     def test_a_list_that_has_the_video_that_is_up_stands_on_it_with_its_version(self):
         lineup = Lineup([ONE, TWO])

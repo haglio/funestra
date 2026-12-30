@@ -369,7 +369,7 @@ class TestVersions:
         playback.step(1)
         playback.step_version([second, other_second], 1)
 
-        playback.replace_playlist([first, second])
+        playback.take_the_list([PlaylistItem(first), PlaylistItem(second)])
 
         assert playback.showing == other_second
         playback.step(1)
@@ -428,7 +428,7 @@ class TestTheScriptOfTheClipOnScreen:
         video = tmp_path / "v0.mp4"
         rescripted = _script(tmp_path / "v0 again.funscript", (0, 50), (200, 60))
 
-        playback.replace_playlist([video, tmp_path / "v1.mp4"], {video: rescripted})
+        playback.take_the_list([PlaylistItem(video, rescripted), PlaylistItem(tmp_path / "v1.mp4")])
 
         assert playback.current_funscript.actions == [(0, 50), (200, 60)]
 
@@ -471,8 +471,8 @@ class TestThePlacesOfTheImageOnScreen:
     def test_a_rebuilt_playlist_brings_the_places_it_was_written_with(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=2)
 
-        playback.replace_playlist([tmp_path / "v0.mp4", tmp_path / "v1.mp4"],
-                                  points_of_interest={tmp_path / "v0.mp4": FACE})
+        playback.take_the_list([PlaylistItem(tmp_path / "v0.mp4", points_of_interest=FACE),
+                                PlaylistItem(tmp_path / "v1.mp4")])
 
         assert engine.points_told == [FACE]
 
@@ -488,8 +488,8 @@ class TestThePlacesOfTheImageOnScreen:
         finished = tmp_path / "v0 finished.png"
         playback.show_frame(finished)
 
-        playback.replace_playlist([finished, tmp_path / "v1.mp4"],
-                                  points_of_interest={finished: HANDS})
+        playback.take_the_list([PlaylistItem(finished, points_of_interest=HANDS),
+                                PlaylistItem(tmp_path / "v1.mp4")])
 
         assert engine.points_told == [HANDS]
 
@@ -860,7 +860,7 @@ class TestPlaylistReplacement:
 
         assert (on_a_loop, playback.loop) == ("seed", None)
 
-    def test_replace_playlist_keeps_the_current_clip_when_it_survives(self, tmp_path):
+    def test_a_new_list_keeps_the_current_clip_when_it_names_it(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=3)
         playback.step(1)
         opened_before = list(engine.opened)
@@ -869,13 +869,13 @@ class TestPlaylistReplacement:
         y = tmp_path / "y.mp4"
         y.write_text("fake")
 
-        playback.replace_playlist([x, tmp_path / "v1.mp4", y])
+        playback.take_the_list([PlaylistItem(video) for video in (x, tmp_path / "v1.mp4", y)])
 
         assert playback.current_video == tmp_path / "v1.mp4"
         assert engine.opened == opened_before
         assert engine.staged_next == y
 
-    def test_replace_playlist_restarts_when_the_current_clip_is_gone(self, tmp_path):
+    def test_a_new_list_starts_from_its_top_when_the_current_clip_is_gone(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=3)
         playback.step(1)
         x = tmp_path / "x.mp4"
@@ -883,7 +883,7 @@ class TestPlaylistReplacement:
         y = tmp_path / "y.mp4"
         y.write_text("fake")
 
-        playback.replace_playlist([x, y])
+        playback.take_the_list([PlaylistItem(x), PlaylistItem(y)])
 
         assert playback.current_video == x
         assert engine.opened[-1] == x
@@ -1141,7 +1141,7 @@ class TestAFrameInTheImagesPlace:
         playback.show_frame(finished)
         opened_before = list(engine.opened)
 
-        playback.replace_playlist([finished, tmp_path / "v1.mp4"])
+        playback.take_the_list([PlaylistItem(finished), PlaylistItem(tmp_path / "v1.mp4")])
 
         assert playback.current_video == finished
         assert engine.opened == opened_before
@@ -1375,29 +1375,6 @@ class TestCountingTheItemsOpened:
 
         assert playback.loads == opened + 1
 
-
-class TestTakingUpAListFromItsTop:
-    def test_it_plays_the_new_lists_first_item(self, tmp_path):
-        playback, engine = _make_playback(tmp_path, entries=2)
-        a, b = tmp_path / "a.mp4", tmp_path / "b.mp4"
-        for path in (a, b):
-            path.write_text("fake")
-
-        playback.load_playlist([a, b])
-
-        assert (playback.index, playback.current_video) == (0, a)
-        assert engine.opened[-1] == a
-        assert playback.playlist == [a, b]
-
-    def test_it_brings_the_lists_scripts(self, tmp_path):
-        playback, _engine = _make_playback(tmp_path, entries=2)
-        a = tmp_path / "a.mp4"
-        a.write_text("fake")
-        script = _script(tmp_path / "a.funscript", (0, 0), (100, 99))
-
-        playback.load_playlist([a], {a: script})
-
-        assert playback.current_funscript.actions == [(0, 0), (100, 99)]
 
 
 def test_letting_go_of_the_item_leaves_the_engine_holding_nothing(tmp_path):

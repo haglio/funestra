@@ -181,7 +181,7 @@ class Funestra:
         self._item_said: tuple | None = None
         self._status = (
             StatusWriter(channels.status, lambda _playback: self.status_fields(),
-                         publish=self._off_the_loop.publish)
+                         now_source=setup.clock, publish=self._off_the_loop.publish)
             if channels.status else None
         )
         self._loop_frames = LoopFrames(engine, behind=self._off_the_loop.do)
