@@ -8,9 +8,9 @@ from .cloud_playback import LOOKS_AHEAD_FOR_NOTHING, LooksAhead
 from .frame_record import DESKTOP_FRAME_MS
 from .off_the_loop import AtOnce, OffTheLoop
 from .play_points import PlayPoints
-from .playback import funscripts_of, points_of_interest_of
 from .playback_setup import Lap, PlaybackSetup
 from .playlist import loop_of
+from .rides_along import funscripts_of, genaus_of, points_of_interest_of
 from .volume_control import AppVolume, VolumeControl
 from .zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 
@@ -59,7 +59,7 @@ class FunestraSetup(NamedTuple):
             play_points=PlayPoints(self.channels.play_points, behind=self.off_the_loop.do),
             funscripts=funscripts_of(self.playlist),
             points_of_interest=points_of_interest_of(self.playlist),
-            loop=loop_of(self.playlist), tcode=self.tcode,
+            in_genau=genaus_of(self.playlist), loop=loop_of(self.playlist), tcode=self.tcode,
             behind=self.off_the_loop.do, lap=lap, look_ahead=self.look_ahead)
 
     def volume_on(self, engine) -> AppVolume | VolumeControl:

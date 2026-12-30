@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +23,7 @@ class PlaybackSetup:
     play_points: PlayPoints | None = None
     funscripts: Mapping[Path, Path] | None = None
     points_of_interest: Mapping[Path, tuple] | None = None
+    in_genau: Collection[Path] = ()
     loop: str | None = None
     tcode: object = None
     clock: Callable[[], float] = time.monotonic

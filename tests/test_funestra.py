@@ -60,6 +60,7 @@ from funestra.volume import (
     VolumeHud,
     volume_control_xy,
 )
+from funestra.whose_turn import TakesNoTurns
 from funestra.zoom_to_fit import ZOOMS_NOTHING
 
 WINDOW = (640, 480)
@@ -1210,7 +1211,7 @@ class Kino:
         self.closed = True
 
 
-class Genau(Kino):
+class Genau(TakesNoTurns, Kino):
     def __init__(self, playback) -> None:
         super().__init__(playback)
         self.video = "alpha"

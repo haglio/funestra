@@ -212,7 +212,7 @@ class TestAnItemGenauPlays:
         assert (read, read.in_genau, read.points_of_interest) == (self.FLICK, True, ())
 
     def test_it_is_another_item_than_the_same_file_played_by_kino(self):
-        assert self.FLICK != PlaylistItem(self.FLICK.path)
+        assert PlaylistItem(self.FLICK.path) != self.FLICK
 
     def test_it_says_so_when_it_is_written_out(self):
         assert repr(self.FLICK).endswith("in_genau=True)")

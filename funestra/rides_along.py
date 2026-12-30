@@ -52,12 +52,18 @@ def points_of_interest_of(items: Iterable[PlaylistItem]) -> dict[Path, tuple]:
     return _by_path(items, "points_of_interest")
 
 
+def genaus_of(items: Iterable[PlaylistItem]) -> frozenset[Path]:
+    return frozenset(_by_path(items, "in_genau"))
+
+
 class RidesAlong:
     def __init__(self, funscripts: Mapping[Path, Path] | None = None,
                  points_of_interest: Mapping[Path, tuple] | None = None, *,
+                 in_genau: Iterable[Path] = (),
                  read_before: RidesAlong | None = None) -> None:
         self._funscripts = dict(funscripts or {})
         self._points_of_interest = dict(points_of_interest or {})
+        self._in_genau = set(in_genau)
         self._read: OrderedDict[Path, _Read] = OrderedDict()
         self._asked_for: set[Path] = set()
         if read_before is not None:
@@ -67,12 +73,10 @@ class RidesAlong:
         return [(path, read) for path, read in self._read.items()
                 if read.written is not None and _written(path) == read.written]
 
-    @classmethod
-    def of(cls, items: Iterable[PlaylistItem]) -> RidesAlong:
-        items = list(items)
-        return cls(funscripts_of(items), points_of_interest_of(items))
-
-    def take(self, video: Path, funscript: Path | None, points_of_interest: Iterable) -> None:
+    def take(self, video: Path, funscript: Path | None, points_of_interest: Iterable, *,
+             in_genau: bool = False) -> None:
+        if in_genau:
+            self._in_genau.add(video)
         if funscript is not None:
             self._funscripts[video] = funscript
         if points_of_interest:
@@ -105,6 +109,9 @@ class RidesAlong:
         self._read[path] = read
         while len(self._read) > _SCRIPTS_HELD:
             self._read.popitem(last=False)
+
+    def plays_in_genau(self, video: Path) -> bool:
+        return video in self._in_genau
 
     def points(self, video: Path) -> tuple:
         return self._points_of_interest.get(video, ())

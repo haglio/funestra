@@ -8,7 +8,7 @@ from funestra_fakes import stamped_long_ago
 
 from funestra import rides_along
 from funestra.playlist import PlaylistItem
-from funestra.rides_along import RidesAlong
+from funestra.rides_along import RidesAlong, funscripts_of, points_of_interest_of
 
 ONE, TWO = Path("one.mp4"), Path("two.mp4")
 A_BOX = (0.1, 0.2, 0.3, 0.4)
@@ -59,7 +59,8 @@ def test_what_a_video_brings_is_taken_and_what_it_does_not_bring_is_left(tmp_pat
 def test_it_is_gathered_from_the_items_of_a_playlist(tmp_path):
     script = _script(tmp_path, "one.funscript", 80)
 
-    rides = RidesAlong.of([PlaylistItem(ONE, script), PlaylistItem(TWO, None, (A_BOX,))])
+    items = [PlaylistItem(ONE, script), PlaylistItem(TWO, None, (A_BOX,))]
+    rides = RidesAlong(funscripts_of(items), points_of_interest_of(items))
 
     assert (rides.funscript_path(ONE), rides.funscript_path(TWO)) == (script, None)
     assert (rides.points(ONE), rides.points(TWO)) == ((), (A_BOX,))

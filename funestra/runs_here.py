@@ -59,6 +59,9 @@ class RunsHere:
     def __getitem__(self, name: str) -> User:
         return self._users[name]
 
+    def get(self, name: str) -> User | None:
+        return self._users.get(name)
+
     @property
     def showing(self) -> str:
         return self._showing

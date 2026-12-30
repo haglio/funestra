@@ -13,7 +13,7 @@ from .play_points import PlayPoints
 from .playback_rate import NORMAL_RATE, clamp_rate
 from .playback_setup import PLAIN_PLAYBACK, PlaybackSetup
 from .playlist import PlaylistItem, loop_of
-from .rides_along import RidesAlong, funscripts_of, points_of_interest_of
+from .rides_along import RidesAlong, funscripts_of, genaus_of, points_of_interest_of
 from .scripted_device import ScriptedDevice
 from .seeking import OwedSeek, seek_if_taken
 
@@ -22,6 +22,9 @@ logger = logging.getLogger(__name__)
 LOOK_AHEAD_MS = 15_000
 
 _CLIPS_LAID_AHEAD = 4
+
+_NO_CLIP_SECONDS = "no clip seconds"
+_THE_HOST = "the host"
 
 
 class Playback:
@@ -33,13 +36,15 @@ class Playback:
         setup: PlaybackSetup = PLAIN_PLAYBACK,
     ) -> None:
         self._lineup = Lineup(playlist)
-        self._rides = RidesAlong(setup.funscripts, setup.points_of_interest)
+        self._rides = RidesAlong(setup.funscripts, setup.points_of_interest,
+                                 in_genau=setup.in_genau)
         self._loop = setup.loop
         self._device = ScriptedDevice(setup.tcode, enabled=False)
         self._engine = engine
         self._points_told: tuple = ()
         self._paused, self._locked = setup.start_paused, setup.locked
-        self._held_by_no_clip_seconds = self._held_by_the_host = False
+        self._held_by: frozenset[str] = frozenset()
+        self._covered = False
         self._speed = NORMAL_RATE
         self._loads = 0
         self._clock = setup.clock
@@ -64,7 +69,7 @@ class Playback:
 
     @property
     def is_paused(self) -> bool:
-        return self._paused
+        return self._paused or self._covered
 
     @property
     def is_locked(self) -> bool:
@@ -185,7 +190,7 @@ class Playback:
 
     def _version_file_of(self, version: Path | PlaylistItem) -> Path:
         if isinstance(version, PlaylistItem):
-            self._rides.take(version.path, version.funscript, version.points_of_interest)
+            self._take_what_rides_along(version)
             return version.path
         return Path(version)
 
@@ -240,6 +245,30 @@ class Playback:
         has_sound = self._engine.has_sound
         return None if has_sound is None else not has_sound
 
+    @property
+    def opening(self) -> bool:
+        return self._engine.opening
+
+    @property
+    def genaus_item(self) -> Path | None:
+        return self._if_genaus(self.current_video)
+
+    @property
+    def genaus_next(self) -> Path | None:
+        return None if self.has_nothing_to_play else self._if_genaus(self.coming)
+
+    def _if_genaus(self, video: Path | None) -> Path | None:
+        return video if video is not None and self._rides.plays_in_genau(video) else None
+
+    def go_on_past_genaus_items(self) -> None:
+        kinos = self._lineup.next_one_that(lambda video: not self._rides.plays_in_genau(video))
+        if self.genaus_item is not None and kinos is not None:
+            self.load(kinos)
+
+    def go_on(self) -> None:
+        self.step(1)
+        self._rolled_at = self._clock()
+
     def step(self, delta: int, *, pressed_at: float | None = None) -> None:
         if self._moved_on_by_itself_since(pressed_at):
             logger.info("A step pressed at %.3f was already done: the video moved on by itself",
@@ -288,11 +317,18 @@ class Playback:
         self._engine.clear_ab_loop()
 
     def set_paused(self, paused: bool) -> None:
-        if paused == self._paused:
+        self._pause_as_told(paused, self._covered)
+
+    def set_covered(self, covered: bool) -> None:
+        self._pause_as_told(self._paused, covered)
+
+    def _pause_as_told(self, paused: bool, covered: bool) -> None:
+        was_paused = self.is_paused
+        self._paused, self._covered = paused, covered
+        if self.is_paused == was_paused:
             return
-        self._paused = paused
-        self._engine.set_paused(paused)
-        if not paused:
+        self._engine.set_paused(self.is_paused)
+        if was_paused:
             self._device.resume_at(self._engine.position_ms)
 
     @property
@@ -306,9 +342,7 @@ class Playback:
 
     def set_clip_seconds(self, seconds: float) -> None:
         self._engine.set_clip_seconds(seconds)
-        if self._held_by_no_clip_seconds != (not seconds):
-            self._held_by_no_clip_seconds = not seconds
-            self._hold_or_roll()
+        self.set_held(not seconds, by=_NO_CLIP_SECONDS)
 
     def hold_image_for(self, seconds: float) -> None:
         self._engine.hold_image_for(seconds)
@@ -338,13 +372,15 @@ class Playback:
         if aimed_at is not None and aimed_at.path != self.current_video:
             if not locked:
                 return
-            self.play_file(*aimed_at, aimed_at.points_of_interest)
+            self.play_item(aimed_at)
         self._locked = locked
         self._hold_or_roll()
 
-    def set_held(self, held: bool) -> None:
-        self._held_by_the_host = held
-        self._hold_or_roll()
+    def set_held(self, held: bool, *, by: str = _THE_HOST) -> None:
+        holders = self._held_by | {by} if held else self._held_by - {by}
+        if holders != self._held_by:
+            self._held_by = holders
+            self._hold_or_roll()
 
     def toggle_lock(self, *, aimed_at: PlaylistItem | None = None) -> None:
         gone_from_the_screen = aimed_at is not None and aimed_at.path != self.current_video
@@ -356,7 +392,7 @@ class Playback:
 
     @property
     def _holds(self) -> bool:
-        return self._locked or self._held_by_no_clip_seconds or self._held_by_the_host
+        return self._locked or bool(self._held_by)
 
     def _hold_or_roll(self) -> None:
         self._engine.set_loop_file(self._holds)
@@ -374,7 +410,7 @@ class Playback:
         position_ms = self._engine.position_ms
         self._play_points.observe(self.current_video, position_ms, self._engine.duration_ms)
         lap("playback noting where it is")
-        if self._paused:
+        if self.is_paused:
             return
         rolled = self.follow_a_roll()
         script = self.funscript_as_played
@@ -410,6 +446,17 @@ class Playback:
         if self._lineup.discard():
             self.load(self.index)
 
+    def play_item(self, item: PlaylistItem) -> None:
+        self._take_what_rides_along(item)
+        self.play_file(item.path)
+
+    def play_item_next(self, item: PlaylistItem) -> None:
+        self._take_what_rides_along(item)
+        self.play_next(item.path)
+
+    def _take_what_rides_along(self, item: PlaylistItem) -> None:
+        self._rides.take(item.path, item.funscript, item.points_of_interest, in_genau=item.in_genau)
+
     def play_file(self, video: Path, funscript: Path | None = None,
                   points_of_interest: tuple = ()) -> None:
         self._rides.take(video, funscript, points_of_interest)
@@ -441,18 +488,23 @@ class Playback:
         self, playlist: list[Path], funscripts: Mapping[Path, Path] | None = None,
         points_of_interest: Mapping[Path, tuple] | None = None, *, loop: str | None = None,
     ) -> None:
+        self._take(playlist, RidesAlong(funscripts, points_of_interest, read_before=self._rides),
+                   loop)
+
+    def take_the_list(self, items: Sequence[PlaylistItem]) -> None:
+        rides = RidesAlong(funscripts_of(items), points_of_interest_of(items),
+                           in_genau=genaus_of(items), read_before=self._rides)
+        self._take([item.path for item in items], rides, loop_of(items))
+
+    def _take(self, playlist: list[Path], rides: RidesAlong, loop: str | None) -> None:
         self._loop = loop
         stands_on_what_is_on_screen = self._lineup.take(playlist)
-        self._rides = RidesAlong(funscripts, points_of_interest, read_before=self._rides)
+        self._rides = rides
         if stands_on_what_is_on_screen:
             self._stage_next()
         else:
             self.load(0)
         self._tell_the_places()
-
-    def take_the_list(self, items: Sequence[PlaylistItem]) -> None:
-        self.replace_playlist([item.path for item in items], funscripts_of(items),
-                              points_of_interest_of(items), loop=loop_of(items))
 
     @property
     def has_nothing_to_play(self) -> bool:
@@ -472,7 +524,7 @@ class Playback:
         lap = self._lap
         self._engine.load(video, start_ms=self._place_to_open(self.current_video))
         lap("playback opening the item")
-        self._engine.set_paused(self._paused)
+        self._engine.set_paused(self.is_paused)
         lap("playback telling it to play or pause")
         self._stage_next()
         lap("playback staging the next item")

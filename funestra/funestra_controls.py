@@ -69,6 +69,7 @@ class FunestraControls:
     funscript_jumps: Any = None
     fill_height: Callable[[bool], None] | None = None
     scrub: Any = None
+    follow_the_list: Callable[[], None] = lambda: None
 
 
 Act = Callable[[FunestraControls, str], bool]
@@ -166,12 +167,21 @@ def _set_speed(controls: FunestraControls, value: str) -> bool:
     return True
 
 
-def _naming_an_item(play: Callable[[Playback, PlaylistItem], None]) -> Act:
+def _play_file(controls: FunestraControls, item: PlaylistItem) -> None:
+    controls.playback.play_item(item)
+    controls.follow_the_list()
+
+
+def _play_next(controls: FunestraControls, item: PlaylistItem) -> None:
+    controls.playback.play_item_next(item)
+
+
+def _naming_an_item(play: Callable[[FunestraControls, PlaylistItem], None]) -> Act:
     def act(controls: FunestraControls, value: str) -> bool:
         item = item_from_line(value)
         if item is None:
             return False
-        play(controls.playback, item)
+        play(controls, item)
         return True
     return act
 
@@ -314,10 +324,8 @@ CONTROLS: tuple[Control, ...] = (
     Control(
         name="playing_file",
         verbs=(
-            Verb(PLAY_FILE, _naming_an_item(lambda playback, item: playback.play_file(*item, item.points_of_interest)),
-                 takes_a_value=True),
-            Verb(PLAY_NEXT, _naming_an_item(lambda playback, item: playback.play_next(*item, item.points_of_interest)),
-                 takes_a_value=True),
+            Verb(PLAY_FILE, _naming_an_item(_play_file), takes_a_value=True),
+            Verb(PLAY_NEXT, _naming_an_item(_play_next), takes_a_value=True),
         ),
     ),
     Control(
