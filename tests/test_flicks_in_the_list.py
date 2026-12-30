@@ -186,9 +186,9 @@ def test_the_flick_opened_while_the_loop_is_on_the_image_plays_and_the_loop_goes
     assert (opened, column.up, _as_shown(column.shown)) == (FLICK_UP, IMAGE_UP, [IMAGE, FLICK, IMAGE])
 
 
-def test_a_locked_genau_stays_on_the_flick_until_it_is_unlocked(column):
-    column.standalone.tell_genau(LOCK_ON)
+def test_a_lock_on_the_flick_holds_it_until_it_is_let_go(column):
     column.reach_the_flick()
+    column.standalone.tell_genau(LOCK_ON)
 
     column.pass_by(3 * A_FLICKS_SECONDS)
     locked = column.up
@@ -198,9 +198,33 @@ def test_a_locked_genau_stays_on_the_flick_until_it_is_unlocked(column):
     assert (locked, column.up) == (FLICK_UP, IMAGE_UP)
 
 
-def test_a_video_pressed_while_genau_is_locked_shows_at_once(column):
-    column.standalone.tell_genau(LOCK_ON)
+def test_a_lock_on_the_flick_is_let_go_on_the_video_and_the_loop_goes_round_again(column):
     column.reach_the_flick()
+    column.standalone.tell_genau(LOCK_ON)
+    column.press(PlaylistItem(VIDEO))
+
+    column.standalone.send(LOCK_OFF)
+    column.kinos_item_ends()
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+
+    assert column.up == IMAGE_UP
+
+
+def test_a_lock_on_the_video_holds_the_flick_stepped_to_until_it_is_let_go(column):
+    column.kinos_item_ends()
+    column.standalone.send(LOCK_ON, NEXT)
+
+    column.pass_by(3 * A_FLICKS_SECONDS)
+    locked = column.up
+    column.standalone.tell_genau(LOCK_OFF)
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+
+    assert (locked, column.up) == (FLICK_UP, IMAGE_UP)
+
+
+def test_a_video_pressed_during_a_locked_flick_shows_at_once(column):
+    column.reach_the_flick()
+    column.standalone.tell_genau(LOCK_ON)
 
     column.press(PlaylistItem(VIDEO))
 
@@ -258,6 +282,16 @@ def test_genaus_own_flicks_lined_up_anew_during_the_flick_leave_it_on_screen(col
     column.pass_by()
 
     assert column.up == FLICK_UP
+
+
+def test_genaus_own_flicks_filtered_down_to_none_during_the_flick_lock_nothing(column):
+    column.reach_the_flick()
+
+    column.standalone.write_flicks()
+    column.standalone.send(RELOAD_FLICKS)
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+
+    assert column.up == IMAGE_UP
 
 
 def test_a_flick_genau_cannot_decode_is_played_once_by_kino(tmp_path):

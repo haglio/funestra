@@ -172,13 +172,13 @@ _learned_off = _choosing(choose_the_waveform)
 
 
 def _lock_toggled(controls: GenauControls, _value: str) -> bool:
-    controls.flick_advance_state.locked = not controls.flick_advance_state.locked
+    controls.flick_advance_state.hold(not controls.flick_advance_state.holds)
     return True
 
 
 def _lock_set(locked: bool) -> Act:
     def act(controls: GenauControls, _value: str) -> bool:
-        controls.flick_advance_state.locked = locked
+        controls.flick_advance_state.hold(locked)
         return True
     return act
 
