@@ -8,6 +8,7 @@ from pathlib import Path
 
 from app_support import item_keys
 from app_support.file_channel import publish_whole
+from app_support.json_store import read_json_or_empty
 
 from .off_the_loop import at_once
 
@@ -80,9 +81,8 @@ class PlayPoints:
         if self._path is None:
             return {}
         try:
-            payload = json.loads(self._path.read_text(encoding="utf-8"))
-            return {str(key): int(value) for key, value in payload.items()}
-        except (OSError, ValueError, AttributeError):
+            return {key: int(value) for key, value in read_json_or_empty(self._path).items()}
+        except (TypeError, ValueError):
             return {}
 
     def _write(self) -> None:
