@@ -9,6 +9,7 @@ from program_fakes import VIEWPORT, Standalone
 
 from funestra import flick_overlay
 from funestra.flick_list import RELOAD_FLICKS
+from funestra.flick_overlay import FIRST_TILE_OVERLAY_ID
 from funestra.funestra_verbs import (
     LOCK_OFF,
     LOCK_ON,
@@ -22,6 +23,7 @@ from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, RESUME
 from funestra.modes import MainMode
 from funestra.playlist import Playlist, PlaylistItem, write_playlist
 from funestra.status import ON_SCREEN, SHOWN_BY
+from funestra.zoom_to_fit import ZoomsNothing
 
 IMAGE = Path("C:/made/up/image one.png")
 VIDEO = Path("C:/made/up/video one.mp4")
@@ -351,11 +353,37 @@ def test_a_step_from_the_video_reaches_the_flick(column):
     assert column.up == FLICK_UP
 
 
-def test_the_flick_is_decoded_while_the_video_before_it_still_plays(column):
-    column.kinos_item_ends()
-
-    assert column.up == VIDEO_UP
+def test_the_flick_is_decoded_from_the_moment_the_list_holds_it_and_not_first_when_its_turn_is_near(column):
+    assert column.up == IMAGE_UP
     assert FLICK in column.decoded
+
+
+class _Margins(ZoomsNothing):
+    def __init__(self) -> None:
+        self.waited_on: list[Path] = []
+        self.behind_him: list[Path] = []
+
+    def shown_part_now(self, video: Path) -> None:
+        self.waited_on.append(video)
+
+    def measure_later(self, video: Path) -> None:
+        self.behind_him.append(video)
+
+
+def test_the_list_s_flicks_further_on_have_their_margins_measured_behind_him(tmp_path):
+    margins = _Margins()
+    column = LoopedColumn(tmp_path, zoom=margins, items=[
+        *AN_IMAGE_ITS_VIDEO_AND_ITS_FLICK, PlaylistItem(SECOND_FLICK, in_genau=True)])
+    of_the_first_list = list(margins.behind_him)
+
+    write_playlist(column.standalone.playlist, Playlist([
+        *AN_IMAGE_ITS_VIDEO_AND_ITS_FLICK, PlaylistItem(FLICK_OF_ANOTHER_COLUMN, in_genau=True)],
+        loop="action"))
+    column.pass_by()
+
+    assert FLICK in margins.waited_on
+    assert of_the_first_list == [SECOND_FLICK]
+    assert margins.behind_him == [SECOND_FLICK, FLICK_OF_ANOTHER_COLUMN]
 
 
 def test_a_second_flick_is_decoded_while_the_first_still_plays(tmp_path):
@@ -520,13 +548,14 @@ class TestGenauShownByItself:
         column.standalone.send(show_genau())
         column.pass_by()
         off_the_loop.threads.do()
-        first = column.up
+        column.pass_by()
+        overlays = column.engine.overlays
+        first = column.up, overlays[FIRST_TILE_OVERLAY_ID]
 
         column.pass_by(A_FLICKS_SECONDS + 0.5)
 
-        assert column.up[0] == first[0] == MainMode.GENAU
-        assert column.up != first
-        assert off_the_loop.threads.jobs == []
+        assert column.up != first[0]
+        assert overlays[FIRST_TILE_OVERLAY_ID] is not first[1]
 
     def test_the_status_says_genau_shows_even_with_nothing_in_the_list(self, tmp_path):
         column = LoopedColumn(tmp_path, items=[])

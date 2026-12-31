@@ -49,7 +49,7 @@ class Standalone:
             channels=Channels(command=self.command, playlist=self.playlist, status=self.status,
                               **self._huds(tmp_path) if hud else {}),
             playlist=read_playlist(self.playlist), clock=clock,
-            off_the_loop=off_the_loop or AtOnce(),
+            off_the_loop=off_the_loop or AtOnce(), zoom=zoom,
             users=kino_and_genau(launch, notice=None, zoom=zoom, seams=EngineSeams(
                 decode=self._decode,
                 frame_rate=lambda _flick: 30.0, clock=clock,

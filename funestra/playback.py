@@ -243,7 +243,10 @@ class Playback:
 
     @property
     def genaus_next(self) -> Path | None:
-        return None if self.has_nothing_to_play else self._if_genaus(self.coming)
+        if not self._rides.has_genaus_items:
+            return None
+        listed_at = self._lineup.next_one_that(self._rides.plays_in_genau)
+        return None if listed_at is None else self._lineup.at(listed_at)
 
     def _if_genaus(self, video: Path | None) -> Path | None:
         return video if video is not None and self._rides.plays_in_genau(video) else None

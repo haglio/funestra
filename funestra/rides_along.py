@@ -110,6 +110,10 @@ class RidesAlong:
         while len(self._read) > _SCRIPTS_HELD:
             self._read.popitem(last=False)
 
+    @property
+    def has_genaus_items(self) -> bool:
+        return bool(self._in_genau)
+
     def plays_in_genau(self, video: Path) -> bool:
         return video in self._in_genau
 
