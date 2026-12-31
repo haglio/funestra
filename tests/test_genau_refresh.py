@@ -25,11 +25,11 @@ from funestra.genau_status import GENAU_STATUS_FILENAME
 from funestra.learned_model import LearnedModel, Phrase, classify
 from funestra.learned_motion import LearnedMotionState
 from funestra.osr2_beat import DeviceMoving, Osr2Beat
-from funestra.robot_hand import RobotHandState, position_fraction
+from funestra.robot_hand import RobotHandState, position_fraction, travel_of
 from funestra.robot_hand_beat import BeatEngine, BeatTuning
 from funestra.robot_hand_driver import RobotHandTCodeDriver
 from funestra.tcode import HANDOFF_MS
-from funestra.testing import BeatInProcess
+from funestra.testing import BeatInProcess, FakeOsr2
 
 _COMMAND_DIR: Path | None = None
 
@@ -1181,6 +1181,23 @@ def test_the_learned_motion_begins_where_the_device_already_is():
     tcode._position = 5000
 
     assert _learned_start(sender=tcode) == pytest.approx(50.0, abs=1.0)
+
+
+@pytest.mark.parametrize("command", ["LEARNED_ON", "TOGGLE_LEARNED"])
+def test_human_inspired_chosen_mid_stroke_begins_where_the_waveform_has_the_osr2(command):
+    hand = RobotHandState(playing=True, amplitude=60)
+    learned = LearnedMotionState(model=_learned_model(), rng=random.Random(1))
+    driver = RobotHandTCodeDriver(FakeOsr2(), robot_hand=hand, learned=learned)
+    built = _build_controller(entry={"frames": [object()] * 8}, robot_hand=hand,
+                              tcode_sender=driver, learned=learned, command=command)
+    driver.set_motion_phase(0.3)
+    low, high = travel_of(hand)
+    share_of_the_travel = 100 * (driver.current_position() / 99.99 - low) / (high - low)
+
+    built["controller"].refresh()
+
+    assert share_of_the_travel > 50
+    assert learned.positions[0] == pytest.approx(share_of_the_travel, abs=1)
 
 
 def test_with_no_sender_the_learned_motion_begins_at_the_floor():
