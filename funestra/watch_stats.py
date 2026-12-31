@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import logging
 import time
 from pathlib import Path
 
 from app_support import item_keys
-from app_support.file_channel import read_whole, write_whole
+from app_support.json_store import locked_update, read_json_or_empty
 
 logger = logging.getLogger(__name__)
 
@@ -22,17 +21,7 @@ def watch_stats_path(state_dir: str | Path) -> Path:
 
 
 def load_watch_stats(stats_file: str | Path) -> dict[str, dict[str, int]]:
-    return _counts_in(Path(stats_file)) or {}
-
-
-def _counts_in(stats_file: Path) -> dict[str, dict[str, int]] | None:
-    try:
-        counts = json.loads(read_whole(stats_file))
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError):
-        return None
-    return counts if isinstance(counts, dict) else None
+    return read_json_or_empty(Path(stats_file))
 
 
 class WatchTracker:
@@ -75,11 +64,13 @@ class WatchTracker:
 
 def record_watch_event(stats_file: str | Path, video_path: str, event: str) -> None:
     field = _EVENT_FIELDS[event]
-    target = Path(stats_file)
-    stats = _counts_in(target)
-    if stats is None:
-        logger.warning("%s could not be read, so this %s was not counted over it", target, event)
-        return
-    entry = stats.setdefault(item_keys.key_of(video_path), {"completions": 0, "skips": 0, "locks": 0})
-    entry[field] = entry.get(field, 0) + 1
-    write_whole(target, json.dumps(stats, indent=1), outlasts_a_crash=True)
+    video = item_keys.key_of(video_path)
+
+    def one_more(stats: dict) -> dict:
+        entry = {"completions": 0, "skips": 0, "locks": 0, **stats.get(video, {})}
+        return {**stats, video: {**entry, field: entry[field] + 1}}
+
+    try:
+        locked_update(Path(stats_file), one_more)
+    except (OSError, ValueError):
+        logger.warning("Could not count a %s in %s", event, stats_file, exc_info=True)
