@@ -54,6 +54,9 @@ class Lineup:
     def place_of(self, video: Path) -> int | None:
         return self._videos.index(video) if video in self._videos else None
 
+    def at(self, index: int) -> Path:
+        return self._videos[index]
+
     def stand_at(self, index: int) -> None:
         self._index = index % len(self._videos)
         self._frame = None

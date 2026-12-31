@@ -178,6 +178,7 @@ class Funestra:
         self._runs_here = RunsHere(
             {name: make(self.playback) for name, make in (setup.users or {}).items()})
         self._whose_turn = WhoseTurn(self.playback, self._runs_here, self._users_frames.has_ready)
+        self._have_flicks_measured_ahead(setup.playlist)
         self._controls = FunestraControls(
             self.playback, stop_event=self._stop,
             reload_playlist=None if self._follower is None else self._follower.read_now,
@@ -509,6 +510,13 @@ class Funestra:
     def take_the_list(self, items: list[PlaylistItem]) -> None:
         self.playback.follow_a_roll()
         self.playback.take_the_list(items)
+        self._have_flicks_measured_ahead(items)
+
+    def _have_flicks_measured_ahead(self, items: Sequence[PlaylistItem]) -> None:
+        being_decoded = (self.playback.genaus_item, self.playback.genaus_next)
+        for item in items:
+            if item.in_genau and item.path not in being_decoded:
+                self._off_the_loop.do(partial(self._setup.zoom.measure_later, item.path))
 
     def _paint_if_there_is_memory(self, viewport: tuple[int, int]) -> None:
         try:
