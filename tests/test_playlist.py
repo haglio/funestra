@@ -37,6 +37,12 @@ class TestReadPlaylist:
         assert result[1].funscript is None
         assert result[2].funscript is None
 
+    def test_a_playlist_a_crash_damaged_reads_as_empty(self, tmp_path):
+        playlist = tmp_path / "main_player_playlist.tsv"
+        playlist.write_bytes(b"\xff\xfeC:/vids/a.mp4")
+
+        assert list(read_playlist(playlist)) == []
+
     def test_skips_blank_and_comment_lines(self, tmp_path):
         playlist = tmp_path / "main_player_playlist.tsv"
         playlist.write_text(

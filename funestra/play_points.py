@@ -91,4 +91,4 @@ class PlayPoints:
 
 
 def _publish(path: Path, points: dict[str, int]) -> None:
-    publish_whole(path, json.dumps(points, indent=1) + "\n")
+    publish_whole(path, json.dumps(points, indent=1) + "\n", outlasts_a_crash=True)

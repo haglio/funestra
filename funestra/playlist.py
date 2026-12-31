@@ -91,7 +91,7 @@ def read_playlist(path: Path) -> Playlist:
 def playlist_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         return ""
 
 
