@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from app_support.drive_testing import files_flushed_to_the_disk
 from app_support.gallery_testing import a_gallery_keeping
 
@@ -179,9 +180,24 @@ def test_a_video_spelled_another_way_is_the_same_video(tmp_path):
     assert PlayPoints(file).point_for("c:/library/feature.mp4") == 300_000
 
 
-def test_a_file_holding_something_else_starts_the_videos_over(tmp_path):
+def test_the_points_are_read_though_another_program_holds_the_file_for_a_moment(tmp_path, monkeypatch):
     file = tmp_path / "points.json"
-    file.write_text("[1, 2, 3]")
+    _watch(_points(file), VIDEO, 300_000)
+    read, refusals = Path.read_text, [PermissionError("held")]
+
+    def held_at_first(self, *args, **kwargs):
+        if self == file and refusals:
+            raise refusals.pop()
+        return read(self, *args, **kwargs)
+    monkeypatch.setattr(Path, "read_text", held_at_first)
+
+    assert PlayPoints(file).point_for(VIDEO) == 300_000
+
+
+@pytest.mark.parametrize("written", ["[1, 2, 3]", '{"alpha": "not a spot"}', '{"alpha": null}'])
+def test_a_file_holding_something_else_starts_the_videos_over(tmp_path, written):
+    file = tmp_path / "points.json"
+    file.write_text(written)
     assert PlayPoints(file).point_for(VIDEO) == 0
 
 
