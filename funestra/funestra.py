@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -99,7 +99,12 @@ class HudSurface(Protocol):
 
 @runtime_checkable
 class UsersFrames(Protocol):
-    def show(self, frame: FlickFrame, viewport: tuple[int, int]) -> None: ...
+    def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None: ...
+
+    def get_ready(self, soonest_first: Sequence[FlickFrame], viewport: tuple[int, int], *,
+                  fills_height: bool = False) -> None: ...
+
+    def has_ready(self, coming: FlickFrame) -> bool: ...
 
     def hide(self) -> None: ...
 
@@ -160,7 +165,8 @@ class Funestra:
         self._hud = self._hud_for(channels, setup.hud_surface or engine, setup.hud)
         self._name_flash = NameFlash(setup.clock)
         self._flash = ""
-        self._users_frames = setup.users_frames or FlickOverlay(engine)
+        self._users_frames = setup.users_frames or FlickOverlay(
+            engine, side_by_side=self._off_the_loop.side_by_side)
         self._fills_height = False
         self._corners = None if self._hud is None or setup.hud_surface is not None else HudCorners(
             self._hud, engine, post=self._where_the_hud_asks(channels))
@@ -171,7 +177,7 @@ class Funestra:
                                 zoom=self._zoom_at, pan=engine.pan_by)
         self._runs_here = RunsHere(
             {name: make(self.playback) for name, make in (setup.users or {}).items()})
-        self._whose_turn = WhoseTurn(self.playback, self._runs_here)
+        self._whose_turn = WhoseTurn(self.playback, self._runs_here, self._users_frames.has_ready)
         self._controls = FunestraControls(
             self.playback, stop_event=self._stop,
             reload_playlist=None if self._follower is None else self._follower.read_now,
@@ -526,6 +532,10 @@ class Funestra:
         lap = self._frame_record.lap
         frame = self._front.own_frame() or (
             NOTHING_UP if self.playback.has_nothing_to_play else None)
+        self._users_frames.get_ready(
+            [flick for flick in (frame, self._whose_turn.coming_flick) if flick is not None],
+            viewport, fills_height=self._fills_height)
+        lap("having Genau's frames scaled")
         if frame is None:
             self._users_frames.hide()
             lap("Genau's frame over the item")

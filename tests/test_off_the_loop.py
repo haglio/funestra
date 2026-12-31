@@ -135,6 +135,33 @@ class TestBehindTheLoop:
 
         assert tried == ["one", "one"]
 
+    def test_jobs_side_by_side_run_off_the_loop_s_thread_and_none_waits_for_another(self):
+        worker = BehindTheLoop()
+        both_running, ran_on = threading.Barrier(2), []
+
+        def job() -> None:
+            both_running.wait()
+            ran_on.append(threading.current_thread())
+
+        worker.side_by_side(job)
+        worker.side_by_side(job)
+        wait_until(lambda: len(ran_on) == 2)
+        worker.close()
+
+        assert threading.current_thread() not in ran_on
+
+    def test_a_job_side_by_side_that_fails_is_logged(self, caplog):
+        worker = BehindTheLoop()
+
+        def fails() -> None:
+            raise RuntimeError("made up")
+
+        worker.side_by_side(fails)
+        wait_until(lambda: caplog.records)
+        worker.close()
+
+        assert [record.exc_info[1].args for record in caplog.records] == [("made up",)]
+
     def test_a_job_that_fails_is_logged_and_the_next_one_still_runs(self, tmp_path, caplog):
         caplog.set_level(logging.ERROR, logger="funestra.off_the_loop")
         worker = BehindTheLoop()

@@ -13,7 +13,7 @@ from funestra.funestra_setup import FunestraSetup
 from funestra.genau_engine import EngineSeams
 from funestra.hud_kinds import HudFacts, HudKind
 from funestra.modes import MainMode
-from funestra.off_the_loop import AtOnce
+from funestra.off_the_loop import AtOnce, OffTheLoop
 from funestra.playlist import PlaylistItem, read_playlist, write_playlist
 from funestra.program.genau_here import kino_and_genau
 from funestra.program.genau_launch import GenauLaunch
@@ -27,7 +27,8 @@ VIEWPORT = (320, 240)
 class Standalone:
     def __init__(self, tmp_path: Path, *, hud: bool = False, playing: int = 3, zoom=ZOOMS_NOTHING,
                  playlist: Sequence[PlaylistItem] | None = None, cannot_decode: Sequence[Path] = (),
-                 clock: Callable[[], float] = lambda: 100.0) -> None:
+                 clock: Callable[[], float] = lambda: 100.0,
+                 off_the_loop: OffTheLoop | None = None) -> None:
         self._cannot_decode = cannot_decode
         self.decodes = HeldDecodes()
         self.decoded: list[tuple[Path, ShownPart | None]] = []
@@ -48,6 +49,7 @@ class Standalone:
             channels=Channels(command=self.command, playlist=self.playlist, status=self.status,
                               **self._huds(tmp_path) if hud else {}),
             playlist=read_playlist(self.playlist), clock=clock,
+            off_the_loop=off_the_loop or AtOnce(),
             users=kino_and_genau(launch, notice=None, zoom=zoom, seams=EngineSeams(
                 decode=self._decode,
                 frame_rate=lambda _flick: 30.0, clock=clock,

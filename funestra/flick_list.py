@@ -74,6 +74,7 @@ class FlickList:
 
 class _NotStarted(AddsNothing):
     on_screen: Path | None = None
+    its_own_next: Path | None = None
 
     def end_its_turn(self) -> None:
         pass
@@ -83,6 +84,9 @@ class _NotStarted(AddsNothing):
 
     def own_frame(self) -> FlickFrame:
         return NOTHING_UP
+
+    def decoded(self, _flick: Path) -> FlickFrame | None:
+        return None
 
 
 _NOT_STARTED = _NotStarted()
@@ -137,6 +141,13 @@ class GenauOnAList:
 
     def own_frame(self) -> FlickFrame:
         return self._genau.own_frame()
+
+    @property
+    def its_own_next(self) -> Path | None:
+        return self._genau.its_own_next
+
+    def decoded(self, flick: Path) -> FlickFrame | None:
+        return self._genau.decoded(flick)
 
     def close(self) -> None:
         self._genau.close()

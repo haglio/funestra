@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 
 from funestra.funscript import Funscript
+from funestra.off_the_loop import AtOnce
 from funestra.playback import Playback
 from funestra.playback_setup import PlaybackSetup
 from funestra.robot_hand import FULL_INTENSITY
@@ -59,6 +60,27 @@ def make_playback(tmp_path, *, entries=1, duration_ms=5_000.0, funscripts=None,
     ), engine
 
 
+class HeldThreads:
+    def __init__(self) -> None:
+        self.jobs: list = []
+
+    def __call__(self, job) -> None:
+        self.jobs.append(job)
+
+    def do(self, how_many: int | None = None) -> None:
+        jobs, self.jobs = self.jobs[:how_many], [] if how_many is None else self.jobs[how_many:]
+        for job in jobs:
+            job()
+
+
+class ScalesOnHeldThreads(AtOnce):
+    def __init__(self) -> None:
+        self.threads = HeldThreads()
+
+    def side_by_side(self, job) -> None:
+        self.threads(job)
+
+
 class WorkerTheTestRuns:
     def __init__(self) -> None:
         self.published: list[tuple[str, str]] = []
@@ -78,6 +100,9 @@ class WorkerTheTestRuns:
 
     def do(self, work, then=None) -> None:
         self.jobs.append((work, then))
+
+    def side_by_side(self, job) -> None:
+        self.do(job)
 
     def deliver(self) -> None:
         self.delivered += 1

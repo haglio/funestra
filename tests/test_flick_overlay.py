@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from app_support.threading_utils import wait_until
+from funestra_fakes import HeldThreads
 
 import funestra.flick_overlay as module
 from funestra.flick_overlay import (
@@ -26,10 +26,16 @@ def _frame(width: int, height: int, rgb=(10, 20, 30)) -> np.ndarray:
     return frame
 
 
+def _put_up(overlay: FlickOverlay, up: FlickFrame, viewport: tuple[int, int], *,
+            then: FlickFrame | None = None, fills_height: bool = False) -> None:
+    overlay.get_ready([up] if then is None else [up, then], viewport, fills_height=fills_height)
+    overlay.show(up, viewport, fills_height=fills_height)
+
+
 def test_a_frame_is_put_up_over_a_black_backdrop_scaled_to_the_window():
     engine = FakeEngine()
 
-    FlickOverlay(engine).show(FlickFrame(frame=_frame(16, 8)), viewport=(64, 32))
+    _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(16, 8)), viewport=(64, 32))
 
     assert set(engine.overlays) == {BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID}
     x, y, backdrop = engine.overlays[BACKDROP_OVERLAY_ID]
@@ -46,7 +52,7 @@ def test_filling_the_height_of_a_tall_window_cuts_equal_sides_off_a_landscape_fr
     frame[:, :17] = (255, 0, 0)
     frame[:, 22:] = (0, 0, 255)
 
-    FlickOverlay(engine).show(FlickFrame(frame=frame), viewport=(20, 40), fills_height=True)
+    _put_up(FlickOverlay(engine), FlickFrame(frame=frame), viewport=(20, 40), fills_height=True)
 
     x, y, tile = engine.overlays[FIRST_TILE_OVERLAY_ID]
     assert (x, y, tile.shape) == (0, 0, (40, 20, 4))
@@ -56,8 +62,8 @@ def test_filling_the_height_of_a_tall_window_cuts_equal_sides_off_a_landscape_fr
 def test_filling_the_height_of_a_wide_window_fits_the_frame_as_before():
     filled, fitted = FakeEngine(), FakeEngine()
 
-    FlickOverlay(filled).show(FlickFrame(frame=_frame(16, 8)), viewport=(64, 32), fills_height=True)
-    FlickOverlay(fitted).show(FlickFrame(frame=_frame(16, 8)), viewport=(64, 32))
+    _put_up(FlickOverlay(filled), FlickFrame(frame=_frame(16, 8)), viewport=(64, 32), fills_height=True)
+    _put_up(FlickOverlay(fitted), FlickFrame(frame=_frame(16, 8)), viewport=(64, 32))
 
     assert filled.overlays[FIRST_TILE_OVERLAY_ID][:2] == fitted.overlays[FIRST_TILE_OVERLAY_ID][:2]
 
@@ -65,7 +71,7 @@ def test_filling_the_height_of_a_wide_window_fits_the_frame_as_before():
 def test_a_portrait_frame_is_tiled_across_the_window_as_a_portrait_video_is():
     engine = FakeEngine()
 
-    FlickOverlay(engine).show(FlickFrame(frame=_frame(8, 16)), viewport=(64, 32))
+    _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(8, 16)), viewport=(64, 32))
 
     tiles = [engine.overlays[FIRST_TILE_OVERLAY_ID + i] for i in range(4)]
     assert [(x, y, bgra.shape) for x, y, bgra in tiles] == [
@@ -76,7 +82,7 @@ def test_a_portrait_frame_is_tiled_across_the_window_as_a_portrait_video_is():
 def test_a_frame_wider_than_the_window_fits_its_width_and_sits_in_the_middle():
     engine = FakeEngine()
 
-    FlickOverlay(engine).show(FlickFrame(frame=_frame(32, 8)), viewport=(32, 32))
+    _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(32, 8)), viewport=(32, 32))
 
     x, y, tile = engine.overlays[FIRST_TILE_OVERLAY_ID]
     assert (x, y, tile.shape) == (0, 12, (8, 32, 4))
@@ -85,7 +91,7 @@ def test_a_frame_wider_than_the_window_fits_its_width_and_sits_in_the_middle():
 def test_hidden_it_takes_down_everything_it_put_up():
     engine = FakeEngine()
     overlay = FlickOverlay(engine)
-    overlay.show(FlickFrame(frame=_frame(8, 16)), viewport=(64, 32))
+    _put_up(overlay, FlickFrame(frame=_frame(8, 16)), viewport=(64, 32))
 
     overlay.hide()
 
@@ -95,9 +101,9 @@ def test_hidden_it_takes_down_everything_it_put_up():
 def test_fewer_tiles_than_before_take_the_stale_ones_down():
     engine = FakeEngine()
     overlay = FlickOverlay(engine)
-    overlay.show(FlickFrame(frame=_frame(8, 16)), viewport=(64, 32))
+    _put_up(overlay, FlickFrame(frame=_frame(8, 16)), viewport=(64, 32))
 
-    overlay.show(FlickFrame(frame=_frame(8, 16)), viewport=(32, 32))
+    _put_up(overlay, FlickFrame(frame=_frame(8, 16)), viewport=(32, 32))
 
     assert sorted(engine.overlays) == [BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 1]
 
@@ -115,7 +121,7 @@ class SpyEngine(FakeEngine):
 def test_a_flick_coming_up_is_up_before_its_backdrop_so_mpv_never_draws_the_backdrop_alone():
     engine = SpyEngine()
 
-    FlickOverlay(engine).show(FlickFrame(frame=_frame(8, 16)), viewport=(32, 32))
+    _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(8, 16)), viewport=(32, 32))
 
     assert engine.put_up == [FIRST_TILE_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 1, BACKDROP_OVERLAY_ID]
 
@@ -125,8 +131,8 @@ def test_the_same_frame_in_the_same_window_is_not_put_up_twice():
     overlay = FlickOverlay(engine)
     frame = _frame(16, 8)
 
-    overlay.show(FlickFrame(frame=frame), viewport=(64, 32))
-    overlay.show(FlickFrame(frame=frame), viewport=(64, 32))
+    _put_up(overlay, FlickFrame(frame=frame), viewport=(64, 32))
+    _put_up(overlay, FlickFrame(frame=frame), viewport=(64, 32))
 
     assert engine.put_up == [FIRST_TILE_OVERLAY_ID, BACKDROP_OVERLAY_ID]
 
@@ -141,156 +147,269 @@ def scaled(monkeypatch) -> list[int]:
 
 
 _ALPHA = Path("alpha.mp4")
+_BETA = Path("beta.mp4")
+_WINDOW = (64, 32)
 _ONE_SCALED_FRAME = 64 * 32 * 4
 
 
-def _flick(length: int) -> list[np.ndarray]:
-    return [_frame(16, 8, rgb=(index, 0, 0)) for index in range(length)]
+def _frames(length: int, *, starting_at: int = 0) -> list[np.ndarray]:
+    return [_frame(16, 8, rgb=(starting_at + index, 0, 0)) for index in range(length)]
 
 
-def test_a_flick_played_round_and_back_scales_each_frame_once_since_scaling_costs_more_than_a_pass_on_the_thread_that_draws(scaled):
+def _up(frames: list[np.ndarray], index: int = 0, *, flick: Path = _ALPHA) -> FlickFrame:
+    return FlickFrame(frame=frames[index], count=len(frames), flick=flick, frames=frames)
+
+
+def _red_of_the_tile_up(engine: FakeEngine) -> int:
+    return int(engine.overlays[FIRST_TILE_OVERLAY_ID][2][0, 0, 2])
+
+
+def test_the_window_s_thread_scales_no_frame_of_a_flick_coming_up_playing_or_played_again(scaled):
+    threads = HeldThreads()
+    overlay = FlickOverlay(FakeEngine(), side_by_side=threads)
+    coming, playing = _up(_frames(3)), _frames(3)
+
+    for _pass in range(3):
+        overlay.hide()
+        overlay.get_ready([coming], _WINDOW)
+    for index in (0, 1, 2, 1, 0):
+        _put_up(overlay, _up(playing, index), _WINDOW, then=coming)
+
+    assert scaled == []
+
+
+def test_a_flick_coming_up_is_ready_once_all_its_frames_are_scaled_and_then_shows_each_at_once(scaled):
+    engine, threads = FakeEngine(), HeldThreads()
+    overlay = FlickOverlay(engine, side_by_side=threads)
+    frames = _frames(4)
+    was_ready = [overlay.has_ready(_up(frames))]
+
+    overlay.get_ready([_up(frames)], _WINDOW)
+    threads.do(3)
+    was_ready.append(overlay.has_ready(_up(frames)))
+    threads.do()
+    was_ready.append(overlay.has_ready(_up(frames)))
+    shown = []
+    for index in range(4):
+        _put_up(overlay, _up(frames, index), _WINDOW)
+        shown.append(_red_of_the_tile_up(engine))
+
+    assert (was_ready, shown, scaled) == ([False, False, True], [0, 1, 2, 3], [0, 1, 2, 3])
+
+
+def test_a_flick_played_round_and_back_has_each_frame_scaled_once(scaled):
     overlay = FlickOverlay(FakeEngine())
-    frames = _flick(4)
+    frames = _frames(4)
 
     for index in (0, 1, 2, 3, 2, 1, 0, 1, 2, 3):
-        overlay.show(FlickFrame(frame=frames[index], count=4, flick=_ALPHA), viewport=(64, 32))
+        _put_up(overlay, _up(frames, index), _WINDOW)
 
     assert scaled == [0, 1, 2, 3]
 
 
-def test_a_flick_too_long_for_the_room_keeps_none_of_its_scaled_frames_since_a_part_of_one_would_never_be_met_again_before_it_was_dropped(scaled):
+def test_a_frame_not_scaled_yet_leaves_the_last_one_up():
+    engine, threads = FakeEngine(), HeldThreads()
+    overlay = FlickOverlay(engine, side_by_side=threads)
+    frames = _frames(3)
+    _put_up(overlay, _up(frames), _WINDOW)
+    threads.do(1)
+    _put_up(overlay, _up(frames), _WINDOW)
+
+    _put_up(overlay, _up(frames, 2), _WINDOW)
+    while_it_is_not_scaled = _red_of_the_tile_up(engine)
+    threads.do()
+    _put_up(overlay, _up(frames, 2), _WINDOW)
+
+    assert (while_it_is_not_scaled, _red_of_the_tile_up(engine)) == (0, 2)
+
+
+def test_until_a_flick_s_first_frame_is_scaled_what_was_on_screen_stays_uncovered():
+    engine = FakeEngine()
+
+    _put_up(FlickOverlay(engine, side_by_side=HeldThreads()), _up(_frames(3)), _WINDOW)
+
+    assert engine.overlays == {}
+
+
+def test_a_flick_is_scaled_nearest_the_frame_on_screen_first_since_it_is_scrubbed_from_there(scaled):
+    _put_up(FlickOverlay(FakeEngine()), _up(_frames(5), 2), _WINDOW)
+
+    assert scaled == [2, 1, 3, 0, 4]
+
+
+def test_the_flick_on_screen_is_scaled_before_the_one_coming_up(scaled):
+    threads = HeldThreads()
+    overlay = FlickOverlay(FakeEngine(), side_by_side=threads)
+
+    _put_up(overlay, _up(_frames(2)), _WINDOW, then=_up(_frames(2, starting_at=10), flick=_BETA))
+    threads.do()
+
+    assert scaled == [0, 1, 10, 11]
+
+
+def test_a_flick_is_asked_to_be_scaled_once_and_not_on_every_pass():
+    threads = HeldThreads()
+    overlay = FlickOverlay(FakeEngine(), side_by_side=threads)
+    frames = _frames(3)
+
+    for _pass in range(4):
+        _put_up(overlay, _up(frames), _WINDOW)
+
+    assert len(threads.jobs) == 3
+
+
+def test_a_flick_that_has_left_the_screen_is_not_scaled(scaled):
+    threads = HeldThreads()
+    overlay = FlickOverlay(FakeEngine(), side_by_side=threads)
+    _put_up(overlay, _up(_frames(3)), _WINDOW)
+
+    _put_up(overlay, _up(_frames(1, starting_at=9), flick=_BETA), _WINDOW)
+    threads.do()
+
+    assert scaled == [9]
+
+
+def test_a_frame_whose_flick_left_while_it_was_being_scaled_is_not_kept(monkeypatch):
+    overlay = FlickOverlay(FakeEngine())
+    real, beta = module.scaled_bgra, _up(_frames(1), flick=_BETA)
+
+    def scale(frame, size):
+        monkeypatch.setattr(module, "scaled_bgra", real)
+        _put_up(overlay, beta, _WINDOW)
+        return real(frame, size)
+
+    monkeypatch.setattr(module, "scaled_bgra", scale)
+    _put_up(overlay, _up(_frames(1)), _WINDOW)
+
+    assert overlay.scaled_frames_kept == 1
+
+
+def test_a_frame_that_could_not_be_scaled_is_scaled_at_the_next_pass(monkeypatch):
+    engine, threads = FakeEngine(), HeldThreads()
+    overlay = FlickOverlay(engine, side_by_side=threads)
+    flick, real = _up(_frames(1)), module.scaled_bgra
+    _put_up(overlay, flick, _WINDOW)
+
+    def out_of_memory(_frame, _size):
+        raise MemoryError
+
+    monkeypatch.setattr(module, "scaled_bgra", out_of_memory)
+    threads.do()
+    monkeypatch.setattr(module, "scaled_bgra", real)
+    _put_up(overlay, flick, _WINDOW)
+    threads.do()
+    _put_up(overlay, flick, _WINDOW)
+
+    assert FIRST_TILE_OVERLAY_ID in engine.overlays
+
+
+def test_running_out_of_memory_is_said_once_until_there_is_memory_again(monkeypatch, caplog):
+    overlay = FlickOverlay(FakeEngine())
+    flick = _up(_frames(2))
+
+    def out_of_memory(_frame, _size):
+        raise MemoryError
+
+    monkeypatch.setattr(module, "scaled_bgra", out_of_memory)
+    for _pass in range(3):
+        _put_up(overlay, flick, _WINDOW)
+
+    assert len(caplog.records) == 1
+
+
+def test_a_flick_too_long_for_the_room_keeps_only_the_frames_nearest_the_one_on_screen(scaled):
+    overlay = FlickOverlay(FakeEngine(), cache_bytes=3 * _ONE_SCALED_FRAME)
+    frames = _frames(6)
+    kept = []
+
+    for index in range(6):
+        _put_up(overlay, _up(frames, index), _WINDOW)
+        kept.append(overlay.scaled_frames_kept)
+
+    assert (max(kept), scaled) == (3, [0, 1, 2, 3, 4, 5])
+
+
+def test_a_flick_too_long_for_the_room_is_ready_once_the_room_is_full():
     overlay = FlickOverlay(FakeEngine(), cache_bytes=2 * _ONE_SCALED_FRAME)
-    frames = _flick(3)
+    coming = _up(_frames(5))
 
-    for index in (0, 1, 2, 1, 0):
-        overlay.show(FlickFrame(frame=frames[index], count=3, flick=_ALPHA), viewport=(64, 32))
+    overlay.get_ready([coming], _WINDOW)
 
-    assert scaled == [0, 1, 2, 1, 0]
-    assert overlay.scaled_frames_kept == 0
+    assert (overlay.has_ready(coming), overlay.scaled_frames_kept) == (True, 2)
 
 
-def test_frames_whose_flick_is_not_named_are_kept_only_while_there_is_room(scaled):
-    overlay = FlickOverlay(FakeEngine(), cache_bytes=2 * _ONE_SCALED_FRAME)
-    frames = _flick(3)
+def test_the_flick_on_screen_and_the_one_coming_up_share_the_room(scaled):
+    overlay = FlickOverlay(FakeEngine(), cache_bytes=3 * _ONE_SCALED_FRAME)
 
-    for index in (0, 1, 0, 2, 0, 2):
-        overlay.show(FlickFrame(frame=frames[index]), viewport=(64, 32))
+    _put_up(overlay, _up(_frames(2)), _WINDOW, then=_up(_frames(2, starting_at=10), flick=_BETA))
 
-    assert scaled == [0, 1, 2, 2]
+    assert (scaled, overlay.scaled_frames_kept) == ([0, 1, 10], 3)
 
 
 def test_the_next_flick_coming_up_lets_go_of_the_last_one_s_frames():
     overlay = FlickOverlay(FakeEngine())
-    frames = _flick(2)
-    for frame in frames:
-        overlay.show(FlickFrame(frame=frame, count=2, flick=_ALPHA), viewport=(64, 32))
+    frames = _frames(2)
+    _put_up(overlay, _up(frames), _WINDOW)
     last_flick_s_frame = weakref.ref(frames[0])
-    del frames, frame
+    del frames
 
-    overlay.show(FlickFrame(frame=_frame(16, 8), count=1, flick=Path("beta.mp4")), viewport=(64, 32))
+    _put_up(overlay, _up(_frames(1), flick=_BETA), _WINDOW)
 
     assert last_flick_s_frame() is None
     assert overlay.scaled_frames_kept == 1
 
 
-def test_a_window_of_another_size_lets_go_of_the_frames_scaled_for_the_old_one(scaled):
+def test_a_flick_whose_turn_is_over_stays_scaled_for_the_next_time_round_until_another_is_coming_up():
     overlay = FlickOverlay(FakeEngine())
-    frames = _flick(2)
-    for frame in frames:
-        overlay.show(FlickFrame(frame=frame, count=2, flick=_ALPHA), viewport=(64, 32))
+    flick = _up(_frames(3))
+    _put_up(overlay, flick, _WINDOW)
 
-    overlay.show(FlickFrame(frame=frames[0], count=2, flick=_ALPHA), viewport=(32, 16))
+    overlay.hide()
+    overlay.get_ready([], _WINDOW)
+    between_turns = overlay.has_ready(flick)
+    overlay.get_ready([_up(_frames(1), flick=_BETA)], _WINDOW)
 
-    assert overlay.scaled_frames_kept == 1
-
-
-def test_a_flick_handed_over_whole_is_scaled_ahead_off_the_window_s_thread_so_no_frame_but_the_first_is_scaled_on_it(scaled):
-    ahead: list = []
-    overlay = FlickOverlay(FakeEngine(), off_the_window_s_thread=ahead.append)
-    frames = _flick(4)
-
-    def show(index: int) -> None:
-        overlay.show(FlickFrame(frame=frames[index], count=4, flick=_ALPHA, frames=frames),
-                     viewport=(64, 32))
-
-    show(3)
-    on_the_window_s_thread = list(scaled)
-    for job in ahead:
-        job()
-    for index in (2, 1, 0, 1, 2, 3):
-        show(index)
-
-    assert on_the_window_s_thread == [3]
-    assert scaled == [3, 2, 1, 0]
+    assert (between_turns, overlay.has_ready(flick), overlay.scaled_frames_kept) == (True, False, 1)
 
 
-def test_frames_are_scaled_ahead_nearest_the_one_on_screen_first_since_the_flick_is_scrubbed_from_there():
-    ahead: list = []
-    overlay = FlickOverlay(FakeEngine(), off_the_window_s_thread=ahead.append)
-    frames = _flick(5)
+@pytest.mark.parametrize("changed", [
+    {"viewport": (32, 16)}, {"viewport": (16, 32), "fills_height": True}])
+def test_a_window_that_changes_keeps_the_old_frame_up_until_one_is_scaled_for_it(changed, scaled):
+    engine, threads = FakeEngine(), HeldThreads()
+    overlay = FlickOverlay(engine, side_by_side=threads)
+    flick = _up(_frames(2))
+    _put_up(overlay, flick, _WINDOW)
+    threads.do()
+    _put_up(overlay, flick, _WINDOW)
+    before = engine.overlays[FIRST_TILE_OVERLAY_ID]
+    scaled.clear()
 
-    overlay.show(FlickFrame(frame=frames[2], count=5, flick=_ALPHA, frames=frames), viewport=(64, 32))
-    for job in ahead[:2]:
-        job()
+    _put_up(overlay, flick, **changed)
+    on_the_window_s_thread = (list(scaled), overlay.scaled_frames_kept)
+    meanwhile = engine.overlays[FIRST_TILE_OVERLAY_ID]
+    threads.do()
+    _put_up(overlay, flick, **changed)
 
-    assert overlay.scaled_frames_kept == 3
-    for index in (1, 3):
-        assert overlay.holds_scaled(frames[index])
-
-
-def test_a_flick_is_asked_to_be_scaled_ahead_once_and_not_on_every_pass():
-    ahead: list = []
-    overlay = FlickOverlay(FakeEngine(), off_the_window_s_thread=ahead.append)
-    frames = _flick(3)
-
-    for _pass in range(4):
-        overlay.show(FlickFrame(frame=frames[0], count=3, flick=_ALPHA, frames=frames), viewport=(64, 32))
-
-    assert len(ahead) == 2
-
-
-def test_scaling_ahead_for_a_flick_that_has_left_the_screen_does_nothing(scaled):
-    ahead: list = []
-    overlay = FlickOverlay(FakeEngine(), off_the_window_s_thread=ahead.append)
-    frames = _flick(3)
-    overlay.show(FlickFrame(frame=frames[0], count=3, flick=_ALPHA, frames=frames), viewport=(64, 32))
-
-    overlay.show(FlickFrame(frame=_frame(16, 8, rgb=(9, 0, 0)), count=1, flick=Path("beta.mp4")),
-                 viewport=(64, 32))
-    for job in ahead:
-        job()
-
-    assert scaled == [0, 9]
-    assert overlay.scaled_frames_kept == 1
+    assert on_the_window_s_thread == ([], 0)
+    assert meanwhile is before
+    assert engine.overlays[FIRST_TILE_OVERLAY_ID][2].shape[1::-1] == changed["viewport"]
+    assert scaled == [0, 1]
 
 
-def test_a_flick_too_long_for_the_room_is_not_scaled_ahead():
-    ahead: list = []
-    overlay = FlickOverlay(FakeEngine(), cache_bytes=2 * _ONE_SCALED_FRAME,
-                           off_the_window_s_thread=ahead.append)
-    frames = _flick(3)
+def test_a_window_with_no_size_while_it_is_minimized_still_takes_a_frame():
+    engine = FakeEngine()
 
-    overlay.show(FlickFrame(frame=frames[0], count=3, flick=_ALPHA, frames=frames), viewport=(64, 32))
+    _put_up(FlickOverlay(engine), _up(_frames(1)), viewport=(0, 0))
 
-    assert ahead == []
-
-
-def test_left_to_itself_it_scales_ahead_on_threads_of_its_own():
-    overlay = FlickOverlay(FakeEngine())
-    frames = _flick(3)
-
-    overlay.show(FlickFrame(frame=frames[0], count=3, flick=_ALPHA, frames=frames), viewport=(64, 32))
-
-    wait_until(lambda: overlay.scaled_frames_kept == 3)
+    assert engine.overlays[FIRST_TILE_OVERLAY_ID][2].shape == (1, 1, 4)
 
 
 def test_nothing_decoded_yet_shows_the_backdrop_alone_and_no_words_over_it():
     engine = FakeEngine()
 
-    FlickOverlay(engine).show(FlickFrame(frame=None), viewport=(640, 480))
+    _put_up(FlickOverlay(engine), FlickFrame(frame=None), viewport=(640, 480))
 
     assert sorted(engine.overlays) == [BACKDROP_OVERLAY_ID]
-
 
 
 def test_every_id_it_draws_with_is_under_the_huds():
@@ -298,22 +417,6 @@ def test_every_id_it_draws_with_is_under_the_huds():
             HUD_OVERLAY_ID, CORNER_PLUS_OVERLAY_ID)
 
     assert max(BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 3) < min(huds)
-
-
-
-
-def test_the_scaled_frames_can_be_let_go_of_for_when_genau_leaves_the_screen_and_scaling_ahead_for_them_stops(scaled):
-    ahead: list = []
-    overlay = FlickOverlay(FakeEngine(), off_the_window_s_thread=ahead.append)
-    frames = _flick(3)
-    overlay.show(FlickFrame(frame=frames[0], count=3, flick=_ALPHA, frames=frames), viewport=(64, 32))
-
-    overlay.let_go_of_the_scaled_frames()
-    for job in ahead:
-        job()
-
-    assert overlay.scaled_frames_kept == 0
-    assert scaled == [0]
 
 
 def test_hidden_with_nothing_up_it_asks_mpv_to_take_nothing_down_since_each_removal_repacks_the_hud():

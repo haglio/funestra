@@ -4,8 +4,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+from funestra_fakes import ScalesOnHeldThreads
 from program_fakes import VIEWPORT, Standalone
 
+from funestra import flick_overlay
 from funestra.flick_list import RELOAD_FLICKS
 from funestra.funestra_verbs import (
     LOCK_OFF,
@@ -43,12 +45,13 @@ class LoopedColumn:
     def __init__(self, tmp_path: Path, osr2: str = OSR2_OFF, *,
                  items: Sequence[PlaylistItem] = AN_IMAGE_ITS_VIDEO_AND_ITS_FLICK,
                  cannot_decode: Sequence[Path] = (),
-                 genaus_own: Sequence[Path] = (FLICK_OF_ANOTHER_COLUMN,)) -> None:
+                 genaus_own: Sequence[Path] = (FLICK_OF_ANOTHER_COLUMN,),
+                 **program) -> None:
         self.now = 100.0
         self.shown: list[tuple[MainMode, Path]] = []
         self.standalone = Standalone(
             tmp_path, clock=lambda: self.now,
-            playlist=Playlist(items, loop="action"), cannot_decode=cannot_decode)
+            playlist=Playlist(items, loop="action"), cannot_decode=cannot_decode, **program)
         self.genau_is_left_to(genaus_own)
         self.standalone.tell_genau(osr2, LOCK_OFF)
         self.pass_by()
@@ -167,6 +170,41 @@ def test_each_time_round_the_flick_plays_its_whole_seconds(column):
     column.pass_by(A_FLICKS_SECONDS - 1)
 
     assert column.up == FLICK_UP
+
+
+def test_kino_keeps_the_screen_until_the_flick_is_scaled_for_the_window_and_no_pass_scales_it(
+        tmp_path, monkeypatch):
+    scaled: list[tuple[int, int]] = []
+    real = flick_overlay.scaled_bgra
+    monkeypatch.setattr(flick_overlay, "scaled_bgra",
+                        lambda frame, size: scaled.append(size) or real(frame, size))
+    off_the_loop = ScalesOnHeldThreads()
+    column = LoopedColumn(tmp_path, off_the_loop=off_the_loop)
+    column.kinos_item_ends()
+    column.kinos_item_ends()
+    unscaled = (column.up[0], column.standalone.genaus_frame_is_up, list(scaled))
+
+    off_the_loop.threads.do()
+    column.pass_by()
+
+    assert unscaled == (MainMode.KINO, False, [])
+    assert (column.up, column.standalone.genaus_frame_is_up) == (FLICK_UP, True)
+    assert len(scaled) == 1
+
+
+def test_the_flick_after_the_one_on_screen_is_scaled_while_that_one_plays(tmp_path):
+    off_the_loop = ScalesOnHeldThreads()
+    column = LoopedColumn(tmp_path, off_the_loop=off_the_loop, items=[
+        PlaylistItem(FLICK, in_genau=True), PlaylistItem(SECOND_FLICK, in_genau=True)])
+    column.pass_by()
+    off_the_loop.threads.do()
+    column.pass_by()
+    off_the_loop.threads.do()
+
+    column.pass_by(A_FLICKS_SECONDS + 0.5)
+
+    assert column.up == (MainMode.GENAU, SECOND_FLICK)
+    assert off_the_loop.threads.jobs == []
 
 
 def test_genaus_frame_stays_up_until_kinos_next_item_shows(column):
@@ -474,6 +512,21 @@ class TestGenauShownByItself:
         column.pass_by(A_FLICKS_SECONDS + 0.5)
 
         assert (asked, column.up) == (FLICK_UP, IMAGE_UP)
+
+    def test_its_own_next_flick_is_scaled_while_the_one_before_it_plays(self, tmp_path):
+        off_the_loop = ScalesOnHeldThreads()
+        column = LoopedColumn(tmp_path, off_the_loop=off_the_loop,
+                              genaus_own=(FLICK_OF_ANOTHER_COLUMN, SECOND_FLICK))
+        column.standalone.send(show_genau())
+        column.pass_by()
+        off_the_loop.threads.do()
+        first = column.up
+
+        column.pass_by(A_FLICKS_SECONDS + 0.5)
+
+        assert column.up[0] == first[0] == MainMode.GENAU
+        assert column.up != first
+        assert off_the_loop.threads.jobs == []
 
     def test_the_status_says_genau_shows_even_with_nothing_in_the_list(self, tmp_path):
         column = LoopedColumn(tmp_path, items=[])

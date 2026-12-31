@@ -1259,6 +1259,11 @@ class Genau(Kino):
                           seek_time=self.sought_times.append, seek_loop=self.sought_turns.append,
                           flick=self.flick)
 
+    its_own_next = None
+
+    def decoded(self, _flick: Path) -> FlickFrame | None:
+        return None
+
 
 def _main(tmp_path: Path, *, commands: str = "", user=Kino, genau: bool = False,
           osr2_visualizer: Path | None = None,
@@ -2050,6 +2055,13 @@ class _AFramesSurface:
     def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
         self.shown.append((frame, viewport))
         self.filled.append(fills_height)
+
+    def get_ready(self, soonest_first: list[FlickFrame], viewport: tuple[int, int], *,
+                  fills_height: bool = False) -> None:
+        pass
+
+    def has_ready(self, _coming: FlickFrame) -> bool:
+        return True
 
     def hide(self) -> None:
         self.hidden += 1
