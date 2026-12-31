@@ -34,7 +34,7 @@ class HandoffGlide:
         if now >= self._until:
             self._until = None
             return interval_ms
-        return max(interval_ms, HANDOFF_MS)
+        return max(interval_ms, round((self._until - now) * 1000))
 
 
 def format_tcode_command(axis: str, position: int, interval_ms: int) -> str:

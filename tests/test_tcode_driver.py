@@ -140,7 +140,7 @@ class TestTakingOver:
 
         assert sink.sent[1] == "L00000I39"
 
-    def test_a_waypoint_inside_the_glide_is_stretched_too_arriving_late_rather_than_snapping_there_on_time(self):
+    def test_a_waypoint_inside_the_glide_is_stretched_to_its_end_arriving_late_rather_than_snapping_there_on_time(self):
         sink = FakeSink()
         driver = FunscriptTCodeDriver(sink)
         fs = Funscript(actions=[(0, 0), (40, 100), (80, 0), (2000, 50)])
@@ -148,7 +148,7 @@ class TestTakingOver:
         driver.update(0, fs, now=0.0)
         driver.update(41, fs, now=0.05)
 
-        assert sink.sent[1] == "L00000I300"
+        assert sink.sent[1] == "L00000I250"
 
     def test_taking_the_device_back_glides_again(self):
         sink = FakeSink()

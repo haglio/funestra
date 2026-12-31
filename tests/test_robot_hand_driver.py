@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import inspect
+import math
 import random
 
+import pytest
 from import_checks import assert_imports_without
 
+from funestra import learned_motion
 from funestra.funscript import HANDOFF_RAMP_MS
 from funestra.learned_model import LearnedModel, Phrase, classify
 from funestra.learned_motion import (
@@ -17,8 +20,9 @@ from funestra.robot_hand import (
     WaveformShape,
     bpm_for_speed,
     travel_cap,
+    wave_travel,
 )
-from funestra.robot_hand_driver import DeviceHandoff, RobotHandTCodeDriver
+from funestra.robot_hand_driver import MOVE_MS, DeviceHandoff, RobotHandTCodeDriver
 from funestra.tcode import HANDOFF_MS
 from funestra.testing import FakeOsr2
 
@@ -59,14 +63,6 @@ class TestRobotHandTCodeDriver:
         sender.maybe_send(phase=0.0, now=1.0)
         sender.maybe_send(phase=0.1, now=1.05)
         assert len(sink.sent) == 2
-
-    def test_interval_reflects_elapsed_time(self):
-        sink = FakeTCodeSink()
-        sender = RobotHandTCodeDriver(sink, min_interval=0.033)
-        sender.maybe_send(phase=0.0, now=1.0)
-        sender.maybe_send(phase=0.25, now=1.5)
-        sender.maybe_send(phase=0.5, now=1.55)
-        assert "I50" in sink.sent[2]
 
 
 class TestTakingOver:
@@ -109,7 +105,7 @@ class TestTakingOver:
 
         assert f"I{HANDOFF_MS}" in sink.sent[2]
 
-    def test_every_tick_of_the_glide_is_stretched_not_just_the_first(self):
+    def test_every_move_of_the_glide_ends_when_the_glide_does_so_it_ends_with_no_step(self):
         sink = FakeTCodeSink()
         sender = RobotHandTCodeDriver(sink, min_interval=0.033)
 
@@ -118,7 +114,8 @@ class TestTakingOver:
         sender.maybe_send(phase=0.1, now=0.10)
         sender.maybe_send(phase=0.2, now=0.15)
 
-        assert all(f"I{HANDOFF_MS}" in command for command in sink.sent)
+        assert [int(command.split("I")[1]) for command in sink.sent] == [
+            HANDOFF_MS, HANDOFF_MS - 50, HANDOFF_MS - 100]
 
     def test_the_motion_is_its_own_again_once_the_glide_runs_out(self):
         sink = FakeTCodeSink()
@@ -137,17 +134,14 @@ class TestTakingOver:
         sender = RobotHandTCodeDriver(sink, min_interval=0.0)
         sender.maybe_send(phase=0.9, now=1.0)
         sender.maybe_send(phase=0.1, now=1.05)
-        pos_str = sink.sent[1]
-        assert pos_str.startswith("L0")
-        pos_value = int(pos_str[2:6])
-        assert 500 < pos_value < 2000
+        assert 500 < sender.current_position() < 2000
 
     def test_no_wrap_advances_motion_phase_normally(self):
         sink = FakeTCodeSink()
         sender = RobotHandTCodeDriver(sink, min_interval=0.0)
         sender.maybe_send(phase=0.0, now=1.0)
         sender.maybe_send(phase=0.5, now=1.05)
-        assert "L09999" in sink.sent[1]
+        assert sender.current_position() == 9999
 
     def test_close_delegates_to_sink(self):
         sink = FakeTCodeSink()
@@ -165,7 +159,7 @@ class TestRestingAtTheFloor:
         sender.take_over()
         sender.maybe_send(phase=0.5, now=1.05)
 
-        assert sink.sent[1].startswith("L00000")
+        assert sender.current_position() == 0
 
     def test_losing_the_device_rests_the_published_motion_too(self):
         sink = FakeTCodeSink()
@@ -194,7 +188,8 @@ class TestTheRiseOutOfThePark:
         sender.take_over()
         sender.maybe_send(phase=0.7, now=1.0)
 
-        assert sink.sent[0].startswith("L00000")
+        assert sender.current_position() == 0
+        assert int(sink.sent[0][2:6]) == pytest.approx(3500 * HANDOFF_MS / HANDOFF_RAMP_MS, abs=5)
 
     def test_the_climb_is_gradual(self):
         sink, sender = self._sender()
@@ -339,16 +334,14 @@ class TestSenderWithDirectState:
         state = RobotHandState(amplitude=50, center=50)
         sender = RobotHandTCodeDriver(sink, robot_hand=state, min_interval=0.0)
         sender.maybe_send(phase=0.5, now=1.0)
-        pos_value = int(sink.sent[0][2:6])
-        assert 7000 < pos_value < 8000
+        assert 7000 < sender.current_position() < 8000
 
     def test_reads_shape_from_state(self):
         sink = FakeTCodeSink()
         state = RobotHandState(shape=WaveformShape.TRIANGLE)
         sender = RobotHandTCodeDriver(sink, robot_hand=state, min_interval=0.0)
         sender.maybe_send(phase=0.25, now=1.0)
-        pos_value = int(sink.sent[0][2:6])
-        assert 4900 < pos_value < 5100
+        assert 4900 < sender.current_position() < 5100
 
     def test_current_position(self):
         sink = FakeTCodeSink()
@@ -432,7 +425,9 @@ class TestLearnedMotionOnTheWire:
 
         sender.maybe_send(phase=0.6, now=11.0)
 
-        assert sink.sent[-1].startswith("L04000")
+        assert sender.current_position() == 4000
+        after_the_glide = learned_motion.position(learned, hand, HANDOFF_MS / 1000)
+        assert int(sink.sent[-1][2:6]) == pytest.approx(after_the_glide * 99.99, abs=1)
 
     def test_losing_the_device_rests_the_phrases_at_the_floor(self):
         hand, learned = self._learned()
@@ -476,7 +471,7 @@ class TestSendingOnAClockOfItsOwn:
         for beat in range(3):
             sender.send(well_after_the_glide_onto_the_motion + beat / 30)
 
-        assert [command.rsplit("I", 1)[1] for command in sink.sent[2:]] == ["33", "33"]
+        assert [command.rsplit("I", 1)[1] for command in sink.sent[1:]] == [str(MOVE_MS)] * 3
 
     def test_a_send_with_the_output_off_sends_nothing(self):
         sink = FakeTCodeSink()
@@ -513,3 +508,47 @@ class TestGettingToTheHandWithinTheMaxIntensity:
         osr2, _driver = self._taking_over_from_the_top(hand, seconds=8)
 
         assert osr2.fastest > travel_cap(37) * 1.5
+
+
+class TestMovingAsTheMotionDoes:
+    A_SECOND_AND_A_HALF_PAST_TAKING_OVER = 45
+
+    def _driving(self, sends, *, gap=1 / 30):
+        hand = RobotHandState(playing=True, speed=80, amplitude=100, shape=WaveformShape.SINE)
+        osr2 = FakeOsr2(standing_at=0)
+        driver = RobotHandTCodeDriver(osr2, robot_hand=hand)
+        driver.take_over()
+        apart = []
+        for sent in range(sends):
+            now = 10.0 + sent * gap
+            driver.follow(sent * gap * hand.bpm / 60 % 1.0, now)
+            apart.append(abs(osr2.at(now).height - driver.current_position() / 100))
+            driver.send(now)
+        return osr2, hand, apart
+
+    def test_the_osr2_is_where_the_motion_is_since_each_move_is_aimed_where_the_motion_will_be_when_it_ends(self):
+        _osr2, _hand, apart = self._driving(90)
+
+        assert max(apart[self.A_SECOND_AND_A_HALF_PAST_TAKING_OVER:]) < 2
+
+    def test_taking_the_osr2_ends_with_no_jerk(self):
+        osr2, hand, _apart = self._driving(60)
+        the_motion_s_own_top_speed = math.pi / 2 * wave_travel(100, hand.bpm)
+
+        assert osr2.fastest < the_motion_s_own_top_speed * 1.2
+
+    def test_a_send_that_comes_late_never_finds_the_osr2_standing_still(self):
+        halfway_down = 35
+        osr2, _hand, _apart = self._driving(halfway_down + 1)
+        the_last_send = 10.0 + halfway_down / 30
+
+        due, late = (osr2.at(the_last_send + ticks / 30).height for ticks in (1, 1.4))
+
+        assert abs(late - due) > 2
+
+    def test_a_send_after_a_hitch_moves_the_osr2_no_slower_than_any_other(self):
+        osr2, _hand, _apart = self._driving(60)
+        usual = osr2.lasts_s
+        osr2, _hand, _apart = self._driving(20, gap=0.2)
+
+        assert osr2.lasts_s == usual
