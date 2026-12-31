@@ -232,3 +232,16 @@ class TestWhichCorpusFoldersAreTrainedOn:
                                       "--out", str(tmp_path / "model.json.gz")])
 
         assert args.corpus == [tmp_path / "harvest", tmp_path / "own"]
+
+
+def test_the_model_written_leaves_out_what_the_scripts_do_weakly(tmp_path):
+    strong = _script(64, duration_ms=300, low=10, high=90)
+    weak = _script(32, duration_ms=300, low=40, high=60)
+    _write_script(tmp_path / "strong.funscript", strong)
+    _write_script(tmp_path / "weak.funscript", weak)
+
+    train.main(["--corpus", str(tmp_path), "--out", str(tmp_path / "model.json.gz")])
+
+    strong_phrases = train.phrases_of(train.passages_of(strong)[0])
+    assert set(learned_model.load(tmp_path / "model.json.gz").phrases) == {
+        learned_model.classify(phrase) for phrase in strong_phrases}

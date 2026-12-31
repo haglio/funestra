@@ -230,6 +230,24 @@ class TestTheModelThatShips:
         assert len({cls[0] for cls in model.phrases}) > 3
         assert all(len(phrase.swings) == 16 for kept in model.phrases.values() for phrase in kept)
 
+    def test_with_every_bar_full_no_ten_seconds_of_an_hour_go_slow_or_shallow(self):
+        hand, state = _playing(learned_motion.load_default_model(), speed=100, amplitude=100)
+
+        assert min(_travel_of_each_ten_seconds(hand, state, count=360)) > 1500
+
+
+def _travel_of_each_ten_seconds(hand, state, *, count: int) -> list[float]:
+    now, height, travels = 100.0, learned_motion.position(state, hand), []
+    for _ in range(count):
+        travel = 0.0
+        for _ in range(200):
+            now += 0.05
+            learned_motion.tick_learned_motion(hand, state, now)
+            before, height = height, learned_motion.position(state, hand)
+            travel += abs(height - before)
+        travels.append(travel)
+    return travels
+
 
 class TestWithoutPhrasesOrABar:
     def test_a_motion_with_no_phrases_rests_at_the_floor(self):

@@ -4,7 +4,9 @@ import gzip
 import json
 import math
 import random
-from dataclasses import dataclass, field
+from collections.abc import Container, Iterator
+from dataclasses import dataclass, field, replace
+from itertools import accumulate, pairwise
 from pathlib import Path
 from statistics import median
 
@@ -14,6 +16,7 @@ _TEMPO_RATIO = math.sqrt(2)
 TEMPO_BINS = 10
 _RANGE_STEP = 20
 RANGE_BINS = 100 // _RANGE_STEP
+_WEAKEST_SHARE_OF_THE_USUAL_TRAVEL = 0.6
 
 Class = tuple[int, int, int]
 
@@ -53,20 +56,51 @@ class LearnedModel:
 
 
 def measure_native_cycle_ms(model: LearnedModel) -> float:
-    weighted: list[tuple[int, float]] = []
+    durations = [(duration, weight) for phrase, weight in _weighted_phrases(model)
+                 for duration, _end in phrase.swings]
+    if not durations:
+        return LearnedModel.native_cycle_ms
+    return 2.0 * _weighted_median(durations)
+
+
+def without_weak_phrases(model: LearnedModel) -> LearnedModel:
+    usual = _weighted_median([(_travel_per_ms(phrase), weight)
+                              for phrase, weight in _weighted_phrases(model)])
+    weakest_kept = _WEAKEST_SHARE_OF_THE_USUAL_TRAVEL * usual
+    strong = {cls: [phrase for phrase in kept if _travel_per_ms(phrase) >= weakest_kept]
+              for cls, kept in model.phrases.items()}
+    phrases = {cls: kept for cls, kept in strong.items() if kept}
+    return replace(
+        model,
+        phrases=phrases,
+        successions={cls: _only(phrases, following)
+                     for cls, following in _only(phrases, model.successions).items()},
+        seen=_only(phrases, model.seen))
+
+
+def _weighted_phrases(model: LearnedModel) -> Iterator[tuple[Phrase, float]]:
     for cls, kept in model.phrases.items():
         weight = model.seen.get(cls, len(kept)) / len(kept)
-        weighted.extend((duration, weight) for phrase in kept for duration, _end in phrase.swings)
-    if not weighted:
-        return LearnedModel.native_cycle_ms
-    weighted.sort()
-    half = sum(weight for _duration, weight in weighted) / 2
-    run = 0.0
-    for duration, weight in weighted:
-        run += weight
-        if run >= half:
-            return 2.0 * duration
-    return 2.0 * weighted[-1][0]
+        for phrase in kept:
+            yield phrase, weight
+
+
+def _weighted_median(weighted: list[tuple[float, float]]) -> float:
+    ordered = sorted(weighted)
+    half = sum(weight for _value, weight in ordered) / 2
+    reached = accumulate(weight for _value, weight in ordered)
+    return next(value for (value, _weight), so_far in zip(ordered, reached, strict=True)
+                if so_far >= half)
+
+
+def _travel_per_ms(phrase: Phrase) -> float:
+    ends = [end for _duration, end in phrase.swings]
+    travel = sum(abs(end - start) for start, end in pairwise([ends[-1], *ends]))
+    return travel / sum(duration for duration, _end in phrase.swings)
+
+
+def _only[Value](classes: Container[Class], by_class: dict[Class, Value]) -> dict[Class, Value]:
+    return {cls: value for cls, value in by_class.items() if cls in classes}
 
 
 def save(model: LearnedModel, path: Path) -> None:

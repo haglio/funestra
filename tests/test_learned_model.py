@@ -57,6 +57,24 @@ class TestTheNativePace:
         assert learned_model.measure_native_cycle_ms(LearnedModel()) == 600.0
 
 
+class TestLeavingOutTheWeakPhrases:
+    def test_a_phrase_that_travels_far_less_a_second_than_most_leaves_with_its_class(self):
+        strong, weak = _phrase(400, 20, 80), _phrase(400, 40, 60)
+        strong_class, weak_class = learned_model.classify(strong), learned_model.classify(weak)
+        model = LearnedModel(
+            phrases={strong_class: [strong], weak_class: [weak]},
+            successions={strong_class: {strong_class: 4, weak_class: 1},
+                         weak_class: {strong_class: 1}},
+            seen={strong_class: 5, weak_class: 1},
+            native_cycle_ms=640.0)
+
+        assert learned_model.without_weak_phrases(model) == LearnedModel(
+            phrases={strong_class: [strong]},
+            successions={strong_class: {strong_class: 4}},
+            seen={strong_class: 5},
+            native_cycle_ms=640.0)
+
+
 class TestDrawingWhatComesNext:
     def test_what_follows_a_class_is_what_followed_it_in_the_scripts(self):
         model = _model()
