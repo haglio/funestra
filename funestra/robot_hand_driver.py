@@ -9,11 +9,14 @@ from .funscript import HANDOFF_RAMP_MS
 from .hand_motion import HandMotion, ways_the_hand_moves
 from .osr2_moves import Osr2Moves
 from .robot_hand import ON_THE_PARK_WITHIN, POSITION_MAX
+from .send_clock import SENDS_A_SECOND
 from .tcode import HandoffGlide, TCodeSink, send_move
 
 if TYPE_CHECKING:
     from .robot_hand import RobotHandState
 
+MOVE_MS = round(1.5 * 1000 / SENDS_A_SECOND)
+_RISE_S = HANDOFF_RAMP_MS / 1000
 _RISE_SKIP_BELOW = round(ON_THE_PARK_WITHIN * POSITION_MAX)
 
 
@@ -24,7 +27,7 @@ class RobotHandTCodeDriver:
         *,
         robot_hand: RobotHandState | None = None,
         learned=None,
-        min_interval: float = 1.0 / 30.0,
+        min_interval: float = 1.0 / SENDS_A_SECOND,
     ) -> None:
         self._sink = sink
         self._moves = Osr2Moves(partial(send_move, sink))
@@ -67,8 +70,15 @@ class RobotHandTCodeDriver:
         with self._one_thread_at_a_time:
             self._motion_phase = phase
 
-    def _compute_position(self) -> int:
-        return round(POSITION_MAX * self._motion.height(self._motion_phase) / 100)
+    def _compute_position(self, lead_s: float = 0.0) -> int:
+        return round(POSITION_MAX * self._motion.height(self._motion_phase, lead_s=lead_s) / 100)
+
+    def _position_at(self, then: float, now: float) -> int:
+        if self._rise >= 1.0:
+            return self._compute_position(then - now)
+        risen_at = (now if self._rise_started is None else self._rise_started) + _RISE_S
+        risen = min(1.0, 1.0 - (risen_at - then) / _RISE_S)
+        return round(self._compute_position(max(0.0, then - risen_at)) * risen)
 
     def current_position(self) -> int:
         return round(self._compute_position() * self._rise)
@@ -96,7 +106,7 @@ class RobotHandTCodeDriver:
             if self._rise < 1.0:
                 if self._rise_started is None:
                     self._rise_started = now
-                self._rise = min(1.0, (now - self._rise_started) / (HANDOFF_RAMP_MS / 1000))
+                self._rise = min(1.0, (now - self._rise_started) / _RISE_S)
                 if self._rise >= 1.0:
                     self._let_go_position = None
                 self._last_phase = phase
@@ -116,15 +126,13 @@ class RobotHandTCodeDriver:
                 self._output_was_off = False
                 self._glide.begin()
                 self._moves.set_off_for_a_motion()
-            elapsed = now - self._last_send_time
-            if elapsed < no_sooner_than:
+            if now - self._last_send_time < no_sooner_than:
                 return
-            interval_ms = max(1, min(9999, round(elapsed * 1000)))
-            position = round(self._compute_position() * self._rise)
+            lasts_ms = self._glide.interval_ms(MOVE_MS, now)
+            position = self._position_at(now + lasts_ms / 1000, now)
             catching_up = self._moves.ms_to_catch_up(
-                position, now, self._motion.max_intensity, tick_ms=self._min_interval * 1000)
-            self._moves.send(
-                position, max(self._glide.interval_ms(interval_ms, now), catching_up), now)
+                position, now, self._motion.max_intensity, tick_ms=MOVE_MS)
+            self._moves.send(position, max(lasts_ms, catching_up), now)
             self._last_send_time = now
 
     def want(self, wanted: bool) -> None:
