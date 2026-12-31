@@ -430,7 +430,7 @@ class DrivePublisher:
 def read_drive(path: Path) -> DriveHud | None:
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         return None
     values = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
     if not values.keys() >= {*_SCALARS, *_FLAGS, "shape"}:

@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from app_support.drive_testing import files_flushed_to_the_disk
 from app_support.gallery_testing import a_gallery_keeping
 
 from funestra.drive_testing import DiskLooks
@@ -41,6 +42,27 @@ def test_watch_stats_that_are_missing_or_unreadable_count_as_none(tmp_path: Path
     bad = tmp_path / "bad.json"
     bad.write_text("{oops", encoding="utf-8")
     assert load_watch_stats(bad) == {}
+
+
+@pytest.mark.parametrize("damaged", [bytes(40), b"\xff\xfe{}", b"[]", b""],
+                         ids=["zeroed", "not utf-8", "a list", "emptied"])
+def test_counts_a_crash_damaged_read_as_none_and_are_never_written_over(tmp_path: Path, damaged: bytes):
+    stats_file = tmp_path / "watch_stats.json"
+    stats_file.write_bytes(damaged)
+
+    record_watch_event(stats_file, _touch(tmp_path, "clip.mp4"), "completion")
+
+    assert load_watch_stats(stats_file) == {}
+    assert stats_file.read_bytes() == damaged
+
+
+def test_a_count_is_on_the_disk_before_it_takes_the_old_counts_place(tmp_path: Path):
+    stats_file = tmp_path / "watch_stats.json"
+
+    with files_flushed_to_the_disk() as flushed:
+        record_watch_event(stats_file, _touch(tmp_path, "clip.mp4"), "completion")
+
+    assert flushed == [stats_file.stat().st_ino]
 
 
 def test_a_video_gone_from_a_folder_still_there_keeps_its_counts_to_follow_it_wherever_it_went(tmp_path: Path):

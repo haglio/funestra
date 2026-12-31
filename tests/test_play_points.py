@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from app_support.drive_testing import files_flushed_to_the_disk
 from app_support.gallery_testing import a_gallery_keeping
 
 from funestra.play_points import (
@@ -60,6 +61,15 @@ def test_a_video_played_to_its_end_comes_back_at_its_end(tmp_path):
     file = tmp_path / "points.json"
     _watch(_points(file), VIDEO, HOUR_MS - 40)
     assert PlayPoints(file).point_for(VIDEO) == HOUR_MS - 40
+
+
+def test_a_spot_is_on_the_disk_before_it_takes_the_old_spots_place(tmp_path):
+    file = tmp_path / "points.json"
+
+    with files_flushed_to_the_disk() as flushed:
+        _watch(_points(file), VIDEO, 300_000)
+
+    assert flushed == [file.stat().st_ino]
 
 
 def test_leaving_a_video_writes_down_the_very_spot(tmp_path):

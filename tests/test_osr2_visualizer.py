@@ -389,6 +389,12 @@ class TestPublishing:
         assert (read.spd_at_max, read.ctr_at_min) == (True, True)
         assert np.allclose(read.waveform, hud.waveform, atol=5e-4)
 
+    def test_a_file_a_crash_damaged_reads_as_nothing_published(self, tmp_path):
+        path = tmp_path / "genau_drive.txt"
+        path.write_bytes(b"\xff\xfespeed=40")
+
+        assert read_drive(path) is None
+
     def test_the_max_intensity_the_wave_is_held_to_goes_over_the_wire(self, tmp_path):
         path = tmp_path / "genau_drive.txt"
         publish_drive(path, _hud(max_intensity=35))
