@@ -7,7 +7,6 @@ from pathlib import Path
 from app_support.file_channel import read_key_values
 from app_support.state_files import GENAU_STATUS
 
-from .file_channel import publish_whole
 from .flick_advance import DEFAULT_INTERVAL_S, FlickAdvanceState
 from .learned_motion import LearnedMotionState
 from .robot_hand import RobotHandState, control_limits
@@ -63,12 +62,13 @@ def build_status_text(
 
 
 class StatusFile:
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, publish: Callable[[Path, str], bool]) -> None:
         self._path = path
+        self._publish = publish
         self._written: str | None = None
 
     def write(self, text: str) -> bool:
-        if text == self._written or not publish_whole(self._path, text):
+        if text == self._written or not self._publish(self._path, text):
             return False
         self._written = text
         return True

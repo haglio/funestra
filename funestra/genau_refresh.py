@@ -60,7 +60,7 @@ class GenauRefreshController:
         self.flicks = flicks
         flicks.read_on_the_decode_thread(_what_is_read_beside_the_frames(controls))
         self.files = files
-        self._status = StatusFile(files.status_file)
+        self._status = StatusFile(files.status_file, publish)
         self.tuning = tuning
         self.logger = logger
         self.failures = TickFailures(logger)
