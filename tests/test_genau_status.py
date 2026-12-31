@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from funestra import genau_status
+from funestra.file_channel import publish_whole
 from funestra.flick_advance import FlickAdvanceState
 from funestra.genau_status import (
     FlickOnScreen,
@@ -91,7 +92,7 @@ def test_build_status_text_ctr_not_at_limits():
 def test_the_status_file_creates_file(tmp_path: Path):
     path = tmp_path / "genau_status.txt"
 
-    StatusFile(path).write(build_status_text(RobotHandState()))
+    StatusFile(path, publish_whole).write(build_status_text(RobotHandState()))
 
     assert path.exists()
     text = path.read_text(encoding="utf-8")
@@ -101,7 +102,7 @@ def test_the_status_file_creates_file(tmp_path: Path):
 def test_the_status_file_skips_when_unchanged(tmp_path: Path):
     text = build_status_text(RobotHandState())
     path = tmp_path / "genau_status.txt"
-    status = StatusFile(path)
+    status = StatusFile(path, publish_whole)
 
     assert status.write(text) is True
     written_at = path.stat().st_mtime_ns
@@ -166,14 +167,12 @@ def test_build_status_text_leaves_the_shape_empty_until_a_flick_is_up():
 
 
 def test_the_status_file_replaces_the_record_whole_so_a_poller_never_reads_half(
-        tmp_path: Path, monkeypatch):
+        tmp_path: Path):
     published = []
-    monkeypatch.setattr(genau_status, "publish_whole",
-                        lambda path, text: published.append((path, text)) or True)
     path = tmp_path / "genau_status.txt"
     text = build_status_text(RobotHandState())
 
-    assert StatusFile(path).write(text) is True
+    assert StatusFile(path, lambda *said: published.append(said) or True).write(text) is True
     assert published == [(path, text)]
 
 
@@ -197,12 +196,10 @@ def test_the_status_says_the_max_intensity_the_hand_is_held_to():
 def test_a_status_written_many_times_over_is_never_read_back_and_written_once_per_change(
         tmp_path: Path, monkeypatch):
     published = []
-    monkeypatch.setattr(genau_status, "publish_whole",
-                        lambda path, text: published.append(text) or True)
     reads = []
     real = Path.read_text
     monkeypatch.setattr(Path, "read_text", lambda self, **kw: reads.append(self) or real(self, **kw))
-    status = StatusFile(tmp_path / "genau_status.txt")
+    status = StatusFile(tmp_path / "genau_status.txt", lambda _path, text: published.append(text) or True)
     still, moving = (build_status_text(RobotHandState(playing=playing)) for playing in (False, True))
 
     for text in [still] * 60 + [moving] * 60:
@@ -212,12 +209,11 @@ def test_a_status_written_many_times_over_is_never_read_back_and_written_once_pe
     assert published == [still, moving]
 
 
-def test_a_status_the_disk_refused_is_written_again_at_the_next_tick(tmp_path: Path, monkeypatch):
+def test_a_status_the_disk_refused_is_written_again_at_the_next_tick(tmp_path: Path):
     answers = [False, True]
     published = []
-    monkeypatch.setattr(genau_status, "publish_whole",
-                        lambda path, text: published.append(text) or answers.pop(0))
-    status = StatusFile(tmp_path / "genau_status.txt")
+    status = StatusFile(tmp_path / "genau_status.txt",
+                        lambda _path, text: published.append(text) or answers.pop(0))
     text = build_status_text(RobotHandState())
 
     assert [status.write(text), status.write(text), status.write(text)] == [False, True, False]

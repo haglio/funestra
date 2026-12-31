@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+import time
 from collections.abc import Callable, Iterable
 from functools import partial
 from pathlib import Path
@@ -15,6 +16,8 @@ from app_support.threading_utils import start_daemon_thread
 from .dashboard import ask
 
 logger = logging.getLogger(__name__)
+
+REFUSED_IS_TRIED_AGAIN_S = 0.25
 
 type Heard[T] = Callable[[], list[T]]
 
@@ -77,6 +80,8 @@ class BehindTheLoop:
         self._done: queue.SimpleQueue[Callable[[], None]] = queue.SimpleQueue()
         self._texts: dict[Path, str] = {}
         self._texts_lock = threading.Lock()
+        self._refused: set[Path] = set()
+        self._try_again_at = 0.0
         self._worker: threading.Thread | None = None
         self._listening: _Listening | None = None
 
@@ -91,7 +96,17 @@ class BehindTheLoop:
     def _publish_the_newest(self, path: Path) -> None:
         with self._texts_lock:
             text = self._texts.pop(path)
-        publish_whole(path, text)
+        if publish_whole(path, text):
+            return
+        with self._texts_lock:
+            self._texts.setdefault(path, text)
+        self._refused.add(path)
+        self._try_again_at = time.monotonic() + REFUSED_IS_TRIED_AGAIN_S
+
+    def _publish_what_was_refused(self) -> None:
+        refused, self._refused = self._refused, set()
+        for path in refused:
+            self._publish_the_newest(path)
 
     def ask(self, command_file: Path | None, command: str) -> None:
         self._hand_over(partial(ask, command_file, command))
@@ -134,11 +149,20 @@ class BehindTheLoop:
         self._jobs.put(job)
 
     def _work(self) -> None:
-        while (job := self._jobs.get()) is not None:
+        while (job := self._next_job()) is not None:
             try:
                 job()
             except Exception:
                 logger.exception("A job handed off a Funestra's loop failed")
+        self._publish_what_was_refused()
+
+    def _next_job(self) -> Callable[[], None] | None:
+        if not self._refused:
+            return self._jobs.get()
+        try:
+            return self._jobs.get(timeout=max(0.0, self._try_again_at - time.monotonic()))
+        except queue.Empty:
+            return self._publish_what_was_refused
 
 
 class _Followed[T]:

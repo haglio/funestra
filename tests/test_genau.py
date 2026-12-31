@@ -260,14 +260,14 @@ class HandsWritesOn(AtOnce):
         self.closed = True
 
 
-def test_genaus_drive_file_is_written_by_the_worker_behind_the_loop(tmp_path):
+def test_genaus_drive_and_status_files_are_written_by_the_worker_behind_the_loop(tmp_path):
     worker = HandsWritesOn()
     world = World(tmp_path, WorldSetup(off_the_loop=lambda: worker))
 
     world.tick()
     world.genau.close()
 
-    assert world.channels.drive in worker.published
+    assert {world.channels.drive, world.channels.status} <= set(worker.published)
     assert worker.closed
 
 

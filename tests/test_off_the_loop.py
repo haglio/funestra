@@ -96,6 +96,45 @@ class TestBehindTheLoop:
         assert written[-1] == "four"
         assert len(written) <= 2
 
+    def test_a_text_the_disk_refused_is_tried_again_though_nothing_new_is_published(
+            self, tmp_path, monkeypatch):
+        worker = BehindTheLoop()
+        answers, tried = iter([False, False, True]), []
+        monkeypatch.setattr(off_the_loop, "publish_whole",
+                            lambda _path, text: tried.append(text) or next(answers))
+        worker.publish(tmp_path / "status.txt", "one")
+
+        wait_until(lambda: len(tried) == 3)
+        worker.close()
+
+        assert tried == ["one", "one", "one"]
+
+    def test_a_newer_text_takes_the_place_of_the_one_the_disk_refused(self, tmp_path, monkeypatch):
+        worker = BehindTheLoop()
+        written: list[str] = []
+        monkeypatch.setattr(off_the_loop, "publish_whole",
+                            lambda _path, text: text == "two" and not written.append(text))
+        worker.publish(tmp_path / "status.txt", "one")
+
+        worker.publish(tmp_path / "status.txt", "two")
+        wait_until(lambda: written)
+        worker.close()
+
+        assert written == ["two"]
+
+    def test_a_text_the_disk_refused_is_tried_once_more_as_the_worker_closes(
+            self, tmp_path, monkeypatch):
+        worker = BehindTheLoop()
+        answers, tried = iter([False, True]), []
+        monkeypatch.setattr(off_the_loop, "REFUSED_IS_TRIED_AGAIN_S", 3600.0)
+        monkeypatch.setattr(off_the_loop, "publish_whole",
+                            lambda _path, text: tried.append(text) or next(answers))
+        worker.publish(tmp_path / "status.txt", "one")
+
+        worker.close()
+
+        assert tried == ["one", "one"]
+
     def test_a_job_that_fails_is_logged_and_the_next_one_still_runs(self, tmp_path, caplog):
         caplog.set_level(logging.ERROR, logger="funestra.off_the_loop")
         worker = BehindTheLoop()
