@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import NamedTuple
 
+from app_support.file_channel import read_key_values
 from app_support.written_file import WrittenFile
 from PIL import Image, ImageDraw
 from shared_ui.palette import (
@@ -429,10 +430,9 @@ class DrivePublisher:
 
 def read_drive(path: Path) -> DriveHud | None:
     try:
-        text = path.read_text(encoding="utf-8")
+        values = read_key_values(path)
     except (OSError, UnicodeDecodeError):
         return None
-    values = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
     if not values.keys() >= {*_SCALARS, *_FLAGS, "shape"}:
         return None
     try:
