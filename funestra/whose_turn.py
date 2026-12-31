@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
+from .flick_overlay import FlickFrame
 from .modes import MainMode
 from .playback import Playback
 from .runs_here import RunsHere
@@ -13,9 +15,11 @@ _GENAU = "Genau"
 
 
 class WhoseTurn:
-    def __init__(self, playback: Playback, runs_here: RunsHere) -> None:
+    def __init__(self, playback: Playback, runs_here: RunsHere,
+                 is_scaled: Callable[[FlickFrame], bool]) -> None:
         self._playback = playback
         self._runs_here = runs_here
+        self._is_scaled = is_scaled
         self._genau = runs_here.get(MainMode.GENAU)
         self._turn_taken: tuple[int, Path | None] | None = None
         self._genau_plays_by_itself = False
@@ -69,12 +73,29 @@ class WhoseTurn:
 
     def _show_genau_once_it_has_what_it_waits_for(self) -> None:
         flick = self._waits_for
-        if flick is None or self._genau.has_whole(flick):
+        if flick is None or self._has_whole(flick):
             self._waits_for = None
             self._runs_here.show(MainMode.GENAU)
         elif self._genau.could_not_decode(flick):
             logger.warning("Genau could not decode %s, so the list plays on", flick.name)
             self.follow_the_list()
+
+    @property
+    def coming_flick(self) -> FlickFrame | None:
+        flick = None if self._genau is None else self._comes_up_next
+        return None if flick is None else self._genau.decoded(flick)
+
+    @property
+    def _comes_up_next(self) -> Path | None:
+        if self._genau_plays_by_itself:
+            return self._waits_for or self._genau.its_own_next
+        listed = self._playback.genaus_item
+        if self._genau_shows and listed == self._genau.own_frame().flick:
+            return self._playback.genaus_next
+        return listed or self._playback.genaus_next
+
+    def _has_whole(self, flick: Path) -> bool:
+        return self._genau.has_whole(flick) and self._is_scaled(self._genau.decoded(flick))
 
     @property
     def on_screen(self) -> Path | None:
@@ -116,7 +137,7 @@ class WhoseTurn:
             self._show_kino_once_its_item_shows()
             return
         self._playback.set_held(True, by=_GENAU)
-        if self._genau.has_whole(flick):
+        if self._has_whole(flick):
             self._runs_here.show(MainMode.GENAU)
 
     def _show_kino_once_its_item_shows(self) -> None:

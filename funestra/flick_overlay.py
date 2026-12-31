@@ -1,21 +1,24 @@
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 from PIL import Image
 
 from .fill_height import cut_to_fill_height
+from .off_the_loop import at_once
+
+logger = logging.getLogger(__name__)
 
 BACKDROP_OVERLAY_ID = 1
 FIRST_TILE_OVERLAY_ID = 2
 
 SCALED_FRAMES_BYTES = 3 * 1024 * 1024 * 1024
-_SCALING_THREADS = 3
 
 
 def _nothing(_value: float) -> None:
@@ -70,137 +73,194 @@ def scaled_bgra(frame: np.ndarray, size: tuple[int, int]) -> np.ndarray:
     return np.frombuffer(image.tobytes("raw", "BGRA"), dtype=np.uint8).reshape(size[1], size[0], 4)
 
 
-class _ScalingThreads:
-    def __init__(self) -> None:
-        self._threads: ThreadPoolExecutor | None = None
-
-    def __call__(self, job: Callable[[], None]) -> None:
-        if self._threads is None:
-            self._threads = ThreadPoolExecutor(_SCALING_THREADS, thread_name_prefix="genau-scale")
-        self._threads.submit(job)
-
-
-@dataclass(frozen=True)
-class _Showing:
-    flick: Path | None
-    count: int
+class _Fit(NamedTuple):
     size: tuple[int, int]
     cut: tuple[int, int] | None = None
 
+    @property
+    def nbytes(self) -> int:
+        return self.size[0] * self.size[1] * 4
+
+
+class _Window(NamedTuple):
+    viewport: tuple[int, int]
+    fills_height: bool
+
+    def rects_of(self, frame: np.ndarray) -> list[tuple[int, int, int, int]]:
+        if self._cut_of(frame) is not None:
+            return [(0, 0, *self.viewport)]
+        return tile_rects((frame.shape[1], frame.shape[0]), self.viewport)
+
+    def fit_of(self, frame: np.ndarray) -> _Fit:
+        _x, _y, width, height = self.rects_of(frame)[0]
+        return _Fit((max(1, width), max(1, height)), self._cut_of(frame))
+
+    def _cut_of(self, frame: np.ndarray) -> tuple[int, int] | None:
+        return (cut_to_fill_height((frame.shape[1], frame.shape[0]), self.viewport)
+                if self.fills_height else None)
+
+
+class _Wanted(NamedTuple):
+    frame: np.ndarray
+    fit: _Fit
+
+    def scaled(self) -> np.ndarray:
+        return scaled_bgra(kept_columns(self.frame, self.fit.cut), self.fit.size)
+
+
+def _nearest_the_one_up_first(up: FlickFrame) -> Sequence[np.ndarray]:
+    at = next((at for at, frame in enumerate(up.frames) if frame is up.frame), None)
+    if at is None:
+        return (up.frame,)
+    return [up.frames[index] for index in sorted(range(len(up.frames)), key=lambda index: abs(index - at))]
+
 
 class _ScaledFrames:
-    def __init__(self, limit_bytes: int, off_the_window_s_thread: Callable[[Callable[[], None]], None]) -> None:
+    def __init__(self, limit_bytes: int, side_by_side: Callable[[Callable[[], None]], None]) -> None:
         self._limit = limit_bytes
-        self._off_the_window_s_thread = off_the_window_s_thread
+        self._side_by_side = side_by_side
         self._lock = threading.Lock()
-        self._showing: _Showing | None = None
-        self._kept: dict[int, tuple[np.ndarray, np.ndarray]] = {}
-        self._asked_ahead = False
+        self._asked_for: tuple = ()
+        self._wanted: dict[int, _Wanted] = {}
+        self._begun: set[int] = set()
+        self._kept: dict[int, np.ndarray] = {}
+        self._jobs_waiting = 0
+        self._short_of_memory = False
 
     def __len__(self) -> int:
         return len(self._kept)
 
-    def holds(self, frame: np.ndarray) -> bool:
-        return id(frame) in self._kept
+    def want(self, *flicks: tuple[FlickFrame, _Fit]) -> None:
+        asked_for = tuple((id(up.frame), id(up.frames), fit) for up, fit in flicks)
+        if asked_for != self._asked_for:
+            wanted = self._as_many_as_fit(flicks)
+            stays = {key for key, was in self._wanted.items() if wanted.get(key) is was}
+            with self._lock:
+                self._asked_for, self._wanted = asked_for, wanted
+                self._kept = {key: scaled for key, scaled in self._kept.items() if key in stays}
+                self._begun &= stays
+        self._have_the_missing_ones_scaled()
 
-    def let_go(self) -> None:
-        if self._showing is None:
-            return
+    def get(self, frame: np.ndarray, fit: _Fit) -> np.ndarray | None:
+        return self._kept.get(id(frame)) if self._is_wanted(frame, fit) else None
+
+    def has_all_there_is_room_for(self, up: FlickFrame, fit: _Fit) -> bool:
+        fits = [id(frame) for frame in _nearest_the_one_up_first(up) if self._is_wanted(frame, fit)]
+        return bool(fits) and all(key in self._kept for key in fits)
+
+    def _is_wanted(self, frame: np.ndarray, fit: _Fit) -> bool:
+        wanted = self._wanted.get(id(frame))
+        return wanted is not None and wanted.fit == fit
+
+    def _as_many_as_fit(self, flicks: Sequence[tuple[FlickFrame, _Fit]]) -> dict[int, _Wanted]:
+        wanted: dict[int, _Wanted] = {}
+        room = self._limit
+        for up, fit in flicks:
+            for frame in _nearest_the_one_up_first(up):
+                if id(frame) in wanted:
+                    continue
+                room -= fit.nbytes
+                if room < 0:
+                    return wanted
+                wanted[id(frame)] = (self._wanted[id(frame)] if self._is_wanted(frame, fit)
+                                     else _Wanted(frame, fit))
+        return wanted
+
+    def _have_the_missing_ones_scaled(self) -> None:
         with self._lock:
-            self._showing, self._kept, self._asked_ahead = None, {}, False
+            missing = len(self._wanted) - len(self._kept) - len(self._begun) - self._jobs_waiting
+            self._jobs_waiting += max(0, missing)
+        for _ in range(missing):
+            self._side_by_side(self._scale_the_one_needed_soonest)
 
-    def get(self, flick_frame: FlickFrame, size: tuple[int, int],
-            cut: tuple[int, int] | None = None) -> np.ndarray:
-        frame = flick_frame.frame
-        showing = _Showing(flick_frame.flick, flick_frame.count, size, cut)
+    def _scale_the_one_needed_soonest(self) -> None:
         with self._lock:
-            if showing != self._showing:
-                self._showing, self._kept, self._asked_ahead = showing, {}, False
-            kept = self._kept.get(id(frame))
-        scaled = self._scale_and_keep(frame, showing) if kept is None else kept[1]
-        if flick_frame.frames and not self._asked_ahead:
-            self._asked_ahead = True
-            self._scale_ahead(flick_frame, showing, scaled.nbytes)
-        return scaled
-
-    def _scale_and_keep(self, frame: np.ndarray, showing: _Showing) -> np.ndarray:
-        scaled = scaled_bgra(kept_columns(frame, showing.cut), showing.size)
-        with self._lock:
-            if showing == self._showing and self._has_room_for(scaled.nbytes, showing.count):
-                self._kept.setdefault(id(frame), (frame, scaled))
-        return scaled
-
-    def _has_room_for(self, frame_bytes: int, count: int) -> bool:
-        return max(count, len(self._kept) + 1) * frame_bytes <= self._limit
-
-    def _scale_ahead(self, flick_frame: FlickFrame, showing: _Showing, frame_bytes: int) -> None:
-        frames = flick_frame.frames
-        if len(frames) * frame_bytes > self._limit:
-            return
-        on_screen = next((index for index, frame in enumerate(frames) if frame is flick_frame.frame), 0)
-        for index in sorted(range(len(frames)), key=lambda index: abs(index - on_screen)):
-            if frames[index] is not flick_frame.frame:
-                self._off_the_window_s_thread(
-                    lambda frame=frames[index]: self._scale_unless_it_left(frame, showing))
-
-    def _scale_unless_it_left(self, frame: np.ndarray, showing: _Showing) -> None:
-        with self._lock:
-            if showing != self._showing or id(frame) in self._kept:
+            self._jobs_waiting -= 1
+            soonest = next((key for key in self._wanted
+                            if key not in self._kept and key not in self._begun), None)
+            if soonest is None:
                 return
-        self._scale_and_keep(frame, showing)
+            wanted = self._wanted[soonest]
+            self._begun.add(soonest)
+        scaled = None
+        try:
+            scaled = self._scaled_if_there_is_memory(wanted)
+        finally:
+            with self._lock:
+                if self._wanted.get(soonest) is wanted:
+                    self._begun.discard(soonest)
+                    if scaled is not None:
+                        self._kept[soonest] = scaled
+
+    def _scaled_if_there_is_memory(self, wanted: _Wanted) -> np.ndarray | None:
+        try:
+            scaled = wanted.scaled()
+        except MemoryError:
+            if not self._short_of_memory:
+                logger.warning("Out of memory scaling Genau's frames; scaling them again as memory comes free")
+            self._short_of_memory = True
+            return None
+        self._short_of_memory = False
+        return scaled
 
 
 # mpv owns the window, so a flick's frames go up as mpv overlays.
 class FlickOverlay:
     def __init__(self, engine, *, cache_bytes: int = SCALED_FRAMES_BYTES,
-                 off_the_window_s_thread: Callable[[Callable[[], None]], None] | None = None,
-                 ) -> None:
+                 side_by_side: Callable[[Callable[[], None]], None] = at_once) -> None:
         self._engine = engine
-        self._scaled = _ScaledFrames(cache_bytes, off_the_window_s_thread or _ScalingThreads())
+        self._scaled = _ScaledFrames(cache_bytes, side_by_side)
+        self._window: _Window | None = None
         self._backdrop_at: tuple[int, int] | None = None
-        self._tiles_of: tuple[int, tuple[int, int]] | None = None
+        self._tiled: np.ndarray | None = None
+        self._tiled_for: _Window | None = None
         self._tiles_up = 0
 
     def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
-        self._show_the_frame(frame, viewport, fills_height)
-        if self._backdrop_at != viewport:
+        if self._put_up(frame.frame, _Window(viewport, fills_height)) and self._backdrop_at != viewport:
             self._engine.overlay(BACKDROP_OVERLAY_ID, 0, 0, black_bgra(*viewport))
             self._backdrop_at = viewport
+
+    def get_ready(self, soonest_first: Sequence[FlickFrame], viewport: tuple[int, int], *,
+                  fills_height: bool = False) -> None:
+        self._window = window = _Window(viewport, fills_height)
+        flicks = [(flick, window.fit_of(flick.frame)) for flick in soonest_first if flick.frame is not None]
+        if flicks:
+            self._scaled.want(*flicks)
+
+    def has_ready(self, coming: FlickFrame) -> bool:
+        return (self._window is not None and coming.frame is not None
+                and self._scaled.has_all_there_is_room_for(coming, self._window.fit_of(coming.frame)))
 
     @property
     def scaled_frames_kept(self) -> int:
         return len(self._scaled)
 
-    def holds_scaled(self, frame: np.ndarray) -> bool:
-        return self._scaled.holds(frame)
+    def _put_up(self, frame: np.ndarray | None, window: _Window) -> bool:
+        if frame is None:
+            self._take_down_the_tiles_from(0)
+            return True
+        if frame is self._tiled and window == self._tiled_for:
+            return True
+        scaled = self._scaled.get(frame, window.fit_of(frame))
+        if scaled is None:
+            return False
+        rects = window.rects_of(frame)
+        for index, (x, y, _w, _h) in enumerate(rects):
+            self._engine.overlay(FIRST_TILE_OVERLAY_ID + index, x, y, scaled)
+        self._take_down_the_tiles_from(len(rects))
+        self._tiled, self._tiled_for, self._tiles_up = frame, window, len(rects)
+        return True
 
-    def let_go_of_the_scaled_frames(self) -> None:
-        self._scaled.let_go()
-
-    def _show_the_frame(self, flick_frame: FlickFrame, viewport: tuple[int, int],
-                        fills_height: bool) -> None:
-        frame = flick_frame.frame
-        tiles_of = None if frame is None else (id(frame), viewport, fills_height)
-        if tiles_of == self._tiles_of and frame is not None:
-            return
-        size = None if frame is None else (frame.shape[1], frame.shape[0])
-        cut = None if size is None or not fills_height else cut_to_fill_height(size, viewport)
-        rects = ([] if size is None else [(0, 0, *viewport)] if cut is not None
-                 else tile_rects(size, viewport))
-        for index, (x, y, w, h) in enumerate(rects):
-            self._engine.overlay(FIRST_TILE_OVERLAY_ID + index, x, y,
-                                 self._scaled.get(flick_frame, (w, h), cut))
-        for index in range(len(rects), self._tiles_up):
+    def _take_down_the_tiles_from(self, first: int) -> None:
+        for index in range(first, self._tiles_up):
             self._engine.remove_overlay(FIRST_TILE_OVERLAY_ID + index)
-        self._tiles_up = len(rects)
-        self._tiles_of = tiles_of
+        self._tiles_up = min(self._tiles_up, first)
+        self._tiled = None
 
     def hide(self) -> None:
         if self._backdrop_at is None and not self._tiles_up:
             return
-        for ident in (BACKDROP_OVERLAY_ID,
-                      *(FIRST_TILE_OVERLAY_ID + index for index in range(self._tiles_up))):
-            self._engine.remove_overlay(ident)
+        self._engine.remove_overlay(BACKDROP_OVERLAY_ID)
         self._backdrop_at = None
-        self._tiles_of = None
-        self._tiles_up = 0
+        self._take_down_the_tiles_from(0)

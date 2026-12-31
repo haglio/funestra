@@ -59,8 +59,14 @@ class GenauEngine:
         return self.renderer.current_flick_path
 
     def frames_on_screen(self) -> Sequence:
-        entry = self.renderer.current_flick_entry()
-        return (entry.get("frames") if entry else None) or ()
+        return self.frames_of(self.current_flick)
+
+    def frames_of(self, flick: Path | None) -> Sequence:
+        return self.selection.flick_store.frames_of(flick)
+
+    @property
+    def next_flick(self) -> Path | None:
+        return self.selection.coming_path
 
     def playhead(self) -> tuple[int, int]:
         return self.renderer.playhead or (0, len(self.frames_on_screen()))

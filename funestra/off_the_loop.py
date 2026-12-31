@@ -5,6 +5,7 @@ import queue
 import threading
 import time
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
 from typing import Protocol
@@ -18,6 +19,7 @@ from .dashboard import ask
 logger = logging.getLogger(__name__)
 
 REFUSED_IS_TRIED_AGAIN_S = 0.25
+_THREADS_SIDE_BY_SIDE = 3
 
 type Heard[T] = Callable[[], list[T]]
 
@@ -33,6 +35,8 @@ class OffTheLoop(Protocol):
     def ask(self, command_file: Path | None, command: str) -> None: ...
 
     def do[T](self, work: Callable[[], T], then: Callable[[T], None] | None = None) -> None: ...
+
+    def side_by_side(self, job: Callable[[], None]) -> None: ...
 
     def deliver(self) -> None: ...
 
@@ -53,6 +57,13 @@ def at_once[T](work: Callable[[], T], then: Callable[[T], None] | None = None) -
         then(done)
 
 
+def _logged_if_it_fails(job: Callable[[], None]) -> None:
+    try:
+        job()
+    except Exception:
+        logger.exception("A job handed off a Funestra's loop failed")
+
+
 class AtOnce:
     def publish(self, path: Path, text: str) -> bool:
         return publish_whole(path, text)
@@ -62,6 +73,9 @@ class AtOnce:
 
     def do[T](self, work: Callable[[], T], then: Callable[[T], None] | None = None) -> None:
         at_once(work, then)
+
+    def side_by_side(self, job: Callable[[], None]) -> None:
+        job()
 
     def deliver(self) -> None:
         pass
@@ -83,6 +97,7 @@ class BehindTheLoop:
         self._refused: set[Path] = set()
         self._try_again_at = 0.0
         self._worker: threading.Thread | None = None
+        self._side_by_side: ThreadPoolExecutor | None = None
         self._listening: _Listening | None = None
 
     def publish(self, path: Path, text: str) -> bool:
@@ -119,6 +134,12 @@ class BehindTheLoop:
 
         self._hand_over(job)
 
+    def side_by_side(self, job: Callable[[], None]) -> None:
+        if self._side_by_side is None:
+            self._side_by_side = ThreadPoolExecutor(
+                _THREADS_SIDE_BY_SIDE, thread_name_prefix="funestra-side-by-side")
+        self._side_by_side.submit(_logged_if_it_fails, job)
+
     def deliver(self) -> None:
         while True:
             try:
@@ -137,6 +158,9 @@ class BehindTheLoop:
         if self._listening is not None:
             self._listening.stop()
             self._listening = None
+        if self._side_by_side is not None:
+            self._side_by_side.shutdown(cancel_futures=True)
+            self._side_by_side = None
         if self._worker is None:
             return
         self._jobs.put(None)
@@ -150,10 +174,7 @@ class BehindTheLoop:
 
     def _work(self) -> None:
         while (job := self._next_job()) is not None:
-            try:
-                job()
-            except Exception:
-                logger.exception("A job handed off a Funestra's loop failed")
+            _logged_if_it_fails(job)
         self._publish_what_was_refused()
 
     def _next_job(self) -> Callable[[], None] | None:

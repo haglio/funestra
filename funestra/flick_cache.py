@@ -110,6 +110,10 @@ class FlickCacheStore:
     def holds(self, path: Path) -> bool:
         return path in self.flick_cache or path in self.decoded_frame_cache
 
+    def frames_of(self, path: Path | None) -> list:
+        entry = self.flick_cache.get(path)
+        return (self.decoded_frame_cache.get(path) if entry is None else entry["frames"]) or []
+
     def flick_entry_for(self, path: Path) -> dict:
         entry = self.flick_cache[path]
         self.flick_cache.move_to_end(path)
