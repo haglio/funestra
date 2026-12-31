@@ -654,7 +654,7 @@ class _MpvControl:
     @mpv_call()
     def set_loop_file(self, loop: bool) -> None:
         self._ken_burns.set_looping(loop, self._now())
-        self._mpv.loop_file = "inf" if loop else "no"
+        self._ask("set", "loop-file", "inf" if loop else "no")
 
     @mpv_call()
     def set_speed(self, speed: float) -> None:
