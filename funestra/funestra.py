@@ -474,14 +474,9 @@ class Funestra:
         if self._radio is None:
             return
         volume = self._volume.hud
-        self._radio.tick(image=self._an_image_on_screen(),
+        self._radio.tick(silent=self.playback.silent,
                          level=None if volume.muted else volume.volume,
                          paused=self.playback.is_paused)
-
-    def _an_image_on_screen(self) -> bool | None:
-        if self.playback.showing_image:
-            return True
-        return False if self._engine.showing_video else None
 
     def apply(self, command: str) -> None:
         with answered_as_told(command) as told:

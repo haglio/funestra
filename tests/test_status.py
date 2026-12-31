@@ -170,10 +170,10 @@ class TestWhatEveryFunestraPublishes:
         assert fields == {
             "video": "C:/vids/a.mp4", "position_ms": "1500", "duration_ms": "5000",
             "paused": "0", "locked": "1", "speed": "1.5", "image": "0", "read_at": "1000.000",
-            "left_ms": "",
+            "left_ms": "", "silent": "",
         }
         assert list(fields) == ["video", "position_ms", "duration_ms", "paused", "locked",
-                                "speed", "image", "read_at", "left_ms"]
+                                "speed", "image", "read_at", "left_ms", "silent"]
 
     def test_a_playhead_is_published_as_whole_milliseconds(self):
         assert status_fields(FunestraStatus(position_ms=12345.9))["position_ms"] == "12345"
@@ -195,6 +195,12 @@ class TestWhatEveryFunestraPublishes:
         status = FunestraStatus(video="C:/images/one.png", locked=True, image=True)
 
         assert parse_status(status_fields(status)) == status
+
+    def test_a_status_that_says_whether_what_is_on_screen_is_silent_reads_back_saying_so(self):
+        for silent in (True, False, None):
+            status = FunestraStatus(video="C:/vids/d.mp4", silent=silent)
+
+            assert parse_status(status_fields(status), default=FunestraStatus(silent=True)) == status
 
     def test_a_key_the_file_does_not_carry_keeps_the_readers_default(self):
         assert parse_status({}) == FunestraStatus()

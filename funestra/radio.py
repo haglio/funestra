@@ -23,7 +23,7 @@ class Station(Protocol):
 
 
 class Tuner(Protocol):
-    def tick(self, *, image: bool | None, level: int | None, paused: bool) -> None: ...
+    def tick(self, *, silent: bool | None, level: int | None, paused: bool) -> None: ...
 
     def close(self) -> None: ...
 
@@ -118,7 +118,7 @@ class Radio:
         self._opening: list[list[Path]] | None = None
         self._stations: list[Station] = []
         self._tuned = -1
-        self._on_an_image = False
+        self._under_silence = False
 
     def take(self, stations: list[list[Path]]) -> None:
         self._close_the_stations()
@@ -135,20 +135,22 @@ class Radio:
             self._behind(station.close)
         self._stations, self._dealt = [], []
 
-    def tick(self, *, image: bool | None, level: int | None, paused: bool) -> None:
+    def tick(self, *, silent: bool | None = None, level: int | None, paused: bool,
+             image: bool | None = None) -> None:
+        silent = image if silent is None else silent
         dealt = None if self._dealt_in is None else self._dealt_in.changed()
         if dealt is not None:
             self.take(dealt)
         self._open_what_was_dealt()
-        if image is not None:
-            arriving = image and not self._on_an_image
-            self._on_an_image = image
-            if self._stations and (arriving or (image and self._tuned < 0)):
+        if silent is not None:
+            arriving = silent and not self._under_silence
+            self._under_silence = silent
+            if self._stations and (arriving or (silent and self._tuned < 0)):
                 self._tuned = (self._tuned + 1) % len(self._stations)
         for index, station in enumerate(self._stations):
             station.set_paused(paused)
             heard = self._together or index == self._tuned
-            station.tune(level if self._on_an_image and heard else None)
+            station.tune(level if self._under_silence and heard else None)
 
     def _open_what_was_dealt(self) -> None:
         if self._stations or not self._dealt or self._opening is self._dealt:

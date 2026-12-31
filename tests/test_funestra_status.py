@@ -63,6 +63,16 @@ class TestStatusFields:
 
         assert status_fields(playback, None)["image"] == "1"
 
+    def test_a_funestra_says_whether_what_is_on_screen_is_silent_and_nothing_while_it_cannot_tell(
+            self, tmp_path):
+        playback, engine = make_playback(tmp_path)
+
+        said = []
+        for engine.has_sound in (False, True, None):
+            said.append(status_fields(playback, None)["silent"])
+
+        assert said == ["1", "0", ""]
+
     def test_publishes_how_many_clips_a_discard_left_in_the_playlist(self, tmp_path):
         playback, _engine = make_playback(tmp_path, entries=2)
 
@@ -128,10 +138,11 @@ class TestStatusFields:
             asked_step = 0
             idle = False
             left_ms = None
+            silent = None
 
         assert list(status_fields(Stub(), None)) == [
             "video", "position_ms", "duration_ms", "paused", "locked",
-            "speed", "image", "read_at", "left_ms", "showing", "playlist_length",
+            "speed", "image", "read_at", "left_ms", "silent", "showing", "playlist_length",
             "has_funscript", "funscript_resting", "funscript_driving", "handoff_touch_ms", "portrait",
             "loads", "asked_load", "asked_step", "idle",
         ]
@@ -171,7 +182,8 @@ class TestStatusFields:
         engine.position_ms = 1_500.0
 
         assert parse_status(status_fields(playback, None)) == FunestraStatus(
-            video=str(tmp_path / "v0.mp4"), position_ms=1500, duration_ms=5000, left_ms=3500)
+            video=str(tmp_path / "v0.mp4"), position_ms=1500, duration_ms=5000, left_ms=3500,
+            silent=False)
 
     def test_flags_follow_the_playback(self, tmp_path):
         playback, _engine = make_playback(tmp_path)

@@ -27,7 +27,7 @@ def test_a_new_engine_holds_nothing_and_opens_muted_at_full_volume():
     assert (engine.duration_ms, engine.position_ms, engine.frame_rate) == (5_000.0, 0.0, 25.0)
     assert (engine.volume, engine.muted, engine.speed) == (100, True, 1.0)
     assert (engine.paused, engine.loop_file, engine.closed, engine.idle) == (False,) * 4
-    assert (engine.showing_image, engine.showing_video) == (False, True)
+    assert (engine.showing_image, engine.has_sound) == (False, True)
 
 
 def test_its_length_is_its_first_argument_or_a_keyword():

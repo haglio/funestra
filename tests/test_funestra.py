@@ -327,6 +327,20 @@ def test_a_funestras_radio_is_tuned_in_while_an_image_is_up_at_its_own_level(tmp
     assert _heard(engine) == [60, None, None]
 
 
+def test_a_funestras_radio_is_tuned_in_under_a_silent_video_and_gives_way_to_one_with_sound(tmp_path):
+    _radio_beside_the_playlist(tmp_path, ["a.mp4"], ["b.mp4"])
+    funestra, engine = _funestra(tmp_path, [str(video) for video in _videos(tmp_path, "v0")],
+                                 commands="SET_VOLUME 60 0\n")
+    funestra.tick(viewport=WINDOW)
+
+    heard = []
+    for engine.has_sound in (False, None, True, False):
+        funestra.tick(viewport=WINDOW)
+        heard.append(_heard(engine))
+
+    assert heard == [[60, None], [60, None], [None, None], [None, 60]]
+
+
 def test_a_funestra_left_muted_hears_none_of_its_radio(tmp_path):
     _radio_beside_the_playlist(tmp_path, ["a.mp4"], ["b.mp4"])
     funestra, engine = _funestra(tmp_path, [str(video) for video in _videos(tmp_path, "v0")],
@@ -1624,8 +1638,8 @@ class _ARadioOfItsHost:
         self.ticked: tuple | None = None
         self.closed = False
 
-    def tick(self, *, image, level, paused) -> None:
-        self.ticked = (image, level, paused)
+    def tick(self, *, silent, level, paused) -> None:
+        self.ticked = (silent, level, paused)
 
     def close(self) -> None:
         self.closed = True
