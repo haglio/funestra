@@ -69,7 +69,7 @@ class Learned:
 
     @property
     def in_play(self) -> bool:
-        return self._state is not None and self._state.active
+        return self._state is not None and self._state.active and self._state.has_begun
 
     def tick(self, hand: RobotHandState, now: float, *, start_fraction: float) -> None:
         if self._state is not None:

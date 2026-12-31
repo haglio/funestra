@@ -25,6 +25,10 @@ class LearnedMotionState:
     phrase_class: tuple[int, int, int] | None = None
     _last_tick: float | None = None
 
+    @property
+    def has_begun(self) -> bool:
+        return bool(self.times)
+
 
 def load_default_model() -> LearnedModel:
     return learned_model.load(DEFAULT_MODEL)
@@ -53,10 +57,11 @@ def tick_learned_motion(robot_hand: RobotHandState, state: LearnedMotionState, n
         return
     dt = 0.0 if state._last_tick is None else now - state._last_tick
     state._last_tick = now
+    if not state.has_begun:
+        _begin(state, start_fraction)
+        _lay_out(state, state.clock + _AHEAD_S)
     if not robot_hand.playing:
         return
-    if not state.times:
-        _begin(state, start_fraction)
     step = max(0.0, min(dt, MAX_TICK_SECONDS))
     state.clock += step * _pace(state, robot_hand)
     _lay_out(state, state.clock + _AHEAD_S)
