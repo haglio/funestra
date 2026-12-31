@@ -1301,6 +1301,26 @@ def test_an_unlocked_image_past_its_hold_stays_where_its_move_ended():
     assert drawn_at(control, mpv, 104.05) == pytest.approx(CREEP.at(1.0).placement())
 
 
+class TakesTheLoopWhileItsCoreIsBusy(FakeMpv):
+    @property
+    def loop_file(self):
+        return self.__dict__.get("looping")
+
+    @loop_file.setter
+    def loop_file(self, value) -> None:
+        self._waits("loop-file")
+        self.__dict__["looping"] = value
+
+
+@pytest.mark.parametrize(("locked", "loops"), [(True, float("inf")), (False, "no")])
+def test_locking_the_item_or_letting_it_go_never_waits_for_mpv(locked, loops):
+    mpv = TakesTheLoopWhileItsCoreIsBusy()
+
+    Control(mpv, now=100.0).set_loop_file(locked)
+
+    assert (mpv.waited_on, mpv.loop_file) == ([], loops)
+
+
 def test_locking_an_image_has_it_make_a_new_move_each_time_it_repeats():
     mpv = FakeMpv()
     control = Control(mpv, now=100.0, deals=Deals(CREEP, DRIFT))
