@@ -21,6 +21,7 @@ from funestra.learned_model import (
     classify,
     measure_native_cycle_ms,
     save,
+    without_weak_phrases,
 )
 
 MIN_SPAN = 8
@@ -232,7 +233,8 @@ def main(argv: list[str] | None = None) -> int:
             scripts += 1
             yield actions
 
-    model = fit(counted(), rng=random.Random(args.seed), kept_per_class=args.kept)
+    model = without_weak_phrases(
+        fit(counted(), rng=random.Random(args.seed), kept_per_class=args.kept))
     save(model, args.out)
     logger.info("%s scripts, %s phrases in %s classes, %s kept -> %s",
                 scripts, sum(model.seen.values()), len(model.seen),
