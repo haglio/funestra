@@ -9,6 +9,14 @@ The comment ratio below is `(radon raw Comments + Multi) / SLOC` over
 `funestra/` (`player_core/` until 2026-10-10, `funestra_core/` until 2026-10-11) and `tools/`, the measure `audit/findings/player_core.md` set its
 baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 
+## 2026-12-31 — A Funestra says whether what it shows is silent
+
+An engine answers `has_sound` in place of `showing_video`, read off the tracks
+mpv is playing, and None until mpv has picked them. `Playback.silent` and a
+Funestra's status carry the answer, and the radio plays under anything silent,
+an image or a video. `Radio.tick` takes `silent`; it still takes `image` from
+Origenerator until Origenerator has moved.
+
 ## 2026-12-15 — The geometry presses say geometry
 
 The presses `inclusion_pair.geometry_pair` makes are `main_geometry_portrait`

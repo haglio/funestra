@@ -11,14 +11,11 @@ from .file_channel import publish_whole
 from .flick_advance import DEFAULT_INTERVAL_S, FlickAdvanceState
 from .learned_motion import LearnedMotionState
 from .robot_hand import RobotHandState, control_limits
+from .status import flag_or_unknown, on_or_unknown
 from .video_groups import same_file
 
 GENAU_STATUS_FILENAME = GENAU_STATUS
 GENAU_OPENS_LOCKED = FlickAdvanceState().locked
-
-
-def _flag_or_unknown(flag: bool | None) -> str:
-    return "" if flag is None else "1" if flag else "0"
 
 
 @dataclass(frozen=True)
@@ -60,7 +57,7 @@ def build_status_text(
         f"whole={'1' if on_screen.whole else '0'}\n"
         f"unreadable={'1' if on_screen.unreadable else '0'}\n"
         f"flipped={'1' if on_screen.flipped else '0'}\n"
-        f"portrait={_flag_or_unknown(on_screen.portrait)}\n"
+        f"portrait={flag_or_unknown(on_screen.portrait)}\n"
         f"shape={hand.shape.value}\n"
         f"amp_at_max={'1' if limits.amp_at_max else '0'}\n"
         f"amp_at_min={'1' if limits.amp_at_min else '0'}\n"
@@ -108,10 +105,6 @@ def said_on(values: Mapping[str, str], key: str, *, at_rest: bool = False) -> bo
     return values.get(key, "1" if at_rest else "0").strip() not in ("0", "false", "")
 
 
-def _on_or_unknown(values: dict[str, str], key: str) -> bool | None:
-    return {"1": True, "0": False}.get(values.get(key, "").strip())
-
-
 def _seconds_or_none(values: dict[str, str], key: str) -> float | None:
     try:
         return float(values.get(key, ""))
@@ -137,7 +130,7 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         shape=values.get("shape", "sine").strip(),
         flick=values.get("flick", "").strip(),
         flipped=said_on(values, "flipped"),
-        portrait=_on_or_unknown(values, "portrait"),
+        portrait=on_or_unknown(values.get("portrait", "")),
         up_at=_seconds_or_none(values, "up_at"),
         whole=said_on(values, "whole"),
         unreadable=said_on(values, "unreadable"),

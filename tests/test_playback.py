@@ -1078,6 +1078,26 @@ class TestAFrameInTheImagesPlace:
 
         assert engine.on_screen == tmp_path / "v0.mp4"
 
+    def test_a_video_is_silent_when_the_engine_finds_no_sound_in_it(self, tmp_path):
+        playback, engine = _make_playback(tmp_path)
+
+        said = []
+        for engine.has_sound in (True, False, None):
+            said.append(playback.silent)
+
+        assert said == [False, True, None]
+
+    def test_an_image_is_silent_and_so_is_one_put_up_that_the_engine_is_still_opening(self, tmp_path):
+        playback, engine = _make_playback(tmp_path)
+        engine.has_sound, engine.showing_image = None, True
+        of_the_list = playback.silent
+        engine.showing_image = False
+
+        playback.show_frame(tmp_path / "frame.png")
+        engine.showing_image = False
+
+        assert (of_the_list, playback.silent) == (True, True)
+
     def test_a_frame_going_up_is_an_image_while_the_engine_opens_it(self, tmp_path):
         playback, engine = _make_playback(tmp_path, entries=2)
         engine.showing_image = True

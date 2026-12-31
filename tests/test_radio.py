@@ -43,71 +43,79 @@ def a_radio(stations=(["a.mp4"], ["b.mp4"], ["c.mp4"]), *, together=False):
 
     radio = Radio(open_station, together=together)
     radio.take([[Path(video) for video in videos] for videos in stations])
-    radio.tick(image=None, level=None, paused=False)
+    radio.tick(silent=None, level=None, paused=False)
     return radio, opened
 
 
-IMAGE, VIDEO, BETWEEN = True, False, None
+SILENT, SOUNDING, BETWEEN = True, False, None
 
 
 def heard(opened: list[FakeStation]) -> list[int | None]:
     return [station.heard_at for station in opened]
 
 
-def test_an_image_coming_up_tunes_the_first_station_in_at_the_funestras_level():
+def test_something_silent_coming_up_tunes_the_first_station_in_at_the_funestras_level():
     radio, opened = a_radio()
 
-    radio.tick(image=IMAGE, level=70, paused=False)
+    radio.tick(silent=SILENT, level=70, paused=False)
 
     assert heard(opened) == [70, None, None]
 
 
-def test_a_radio_playing_its_stations_together_tunes_every_one_in_while_an_image_is_up():
+def test_a_radio_playing_its_stations_together_tunes_every_one_in_under_something_silent():
     radio, opened = a_radio(together=True)
 
-    radio.tick(image=IMAGE, level=70, paused=False)
+    radio.tick(silent=SILENT, level=70, paused=False)
 
     assert heard(opened) == [70, 70, 70]
 
 
 def ticked(radio: Radio, *showing: bool | None, level: int | None = 70) -> None:
     for kind in showing:
-        radio.tick(image=kind, level=level, paused=False)
+        radio.tick(silent=kind, level=level, paused=False)
 
 
-def test_the_radio_is_out_of_earshot_while_a_video_plays():
+def test_the_radio_is_out_of_earshot_while_a_video_with_sound_plays():
     radio, opened = a_radio()
 
-    ticked(radio, IMAGE, VIDEO)
+    ticked(radio, SILENT, SOUNDING)
 
     assert heard(opened) == [None, None, None]
 
 
-def test_an_image_after_a_video_tunes_the_next_station_in_and_the_last_comes_round_to_the_first():
+def test_something_silent_after_a_video_with_sound_tunes_the_next_station_in_and_the_last_comes_round_to_the_first():
     radio, opened = a_radio()
 
     tuned = []
     for _ in range(4):
-        ticked(radio, IMAGE)
+        ticked(radio, SILENT)
         tuned.append(heard(opened))
-        ticked(radio, VIDEO)
+        ticked(radio, SOUNDING)
 
     assert tuned == [[70, None, None], [None, 70, None], [None, None, 70], [70, None, None]]
 
 
-def test_images_one_after_another_stay_on_the_one_station_through_the_gap_between_them():
+def test_silent_items_one_after_another_stay_on_the_one_station_through_the_gap_between_them():
     radio, opened = a_radio()
-    ticked(radio, IMAGE, VIDEO)
+    ticked(radio, SILENT, SOUNDING)
 
-    for kind in (IMAGE, BETWEEN, IMAGE, BETWEEN, IMAGE):
+    for kind in (SILENT, BETWEEN, SILENT, BETWEEN, SILENT):
         ticked(radio, kind)
         assert heard(opened) == [None, 70, None]
+
+
+def test_an_app_that_still_tells_of_an_image_is_heard():
+    radio, opened = a_radio()
+
+    radio.tick(image=True, level=70, paused=False)
+
+    assert heard(opened) == [70, None, None]
 
 
 def test_a_muted_funestra_hears_no_station():
     radio, opened = a_radio()
 
-    ticked(radio, IMAGE, level=None)
+    ticked(radio, SILENT, level=None)
 
     assert heard(opened) == [None, None, None]
 
@@ -115,9 +123,9 @@ def test_a_muted_funestra_hears_no_station():
 def test_every_station_holds_still_with_the_room_and_goes_on_after():
     radio, opened = a_radio()
 
-    radio.tick(image=VIDEO, level=70, paused=True)
+    radio.tick(silent=SOUNDING, level=70, paused=True)
     assert [station.paused for station in opened] == [True, True, True]
-    radio.tick(image=VIDEO, level=70, paused=False)
+    radio.tick(silent=SOUNDING, level=70, paused=False)
     assert [station.paused for station in opened] == [False, False, False]
 
 
@@ -125,7 +133,7 @@ def test_stations_dealt_anew_take_the_old_ones_place():
     radio, opened = a_radio()
 
     radio.take([[Path("d.mp4")], [Path("e.mp4")], [Path("f.mp4")]])
-    ticked(radio, VIDEO)
+    ticked(radio, SOUNDING)
 
     assert [station.closed for station in opened] == [True, True, True, False, False, False]
     assert [station.videos for station in opened[3:]] == [[Path("d.mp4")], [Path("e.mp4")],
@@ -152,11 +160,11 @@ def test_stations_that_cannot_be_opened_yet_open_once_they_can():
 
     radio = Radio(open_station)
     radio.take([[Path("a.mp4")], [Path("b.mp4")]])
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
     assert opened == []
 
     sound["live"] = True
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
 
     assert heard(opened) == [70, None]
 
@@ -171,7 +179,7 @@ def test_a_station_that_will_not_open_leaves_the_radio_quiet_and_is_asked_for_on
     radio = Radio(open_station)
     radio.take([[Path("a.mp4")], [Path("b.mp4")]])
 
-    ticked(radio, IMAGE, VIDEO, IMAGE)
+    ticked(radio, SILENT, SOUNDING, SILENT)
 
     assert asked == [[Path("a.mp4")]]
     assert "could not be loaded" in caplog.text
@@ -227,7 +235,7 @@ def test_the_stations_that_did_open_beside_one_that_would_not_are_let_go():
     radio = Radio(open_station)
     radio.take([[Path("a.mp4")], [Path("b.mp4")]])
 
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
 
     assert [station.closed for station in opened] == [True]
 
@@ -263,10 +271,10 @@ def _a_radio_opened_later(*deal: str):
 def test_stations_are_opened_off_the_loop_and_tuned_in_once_they_are_handed_back():
     radio, later, opened = _a_radio_opened_later("a.mp4", "b.mp4")
 
-    ticked(radio, IMAGE, IMAGE, IMAGE)
+    ticked(radio, SILENT, SILENT, SILENT)
     opened_on_the_loop, asked = len(opened), len(later.jobs)
     later.run()
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
 
     assert (opened_on_the_loop, asked) == (0, 1)
     assert heard(opened) == [70, None]
@@ -274,13 +282,13 @@ def test_stations_are_opened_off_the_loop_and_tuned_in_once_they_are_handed_back
 
 def test_stations_handed_back_after_others_were_dealt_are_let_go():
     radio, later, opened = _a_radio_opened_later("a.mp4")
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
 
     radio.take([[Path("b.mp4")]])
     later.run()
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
     later.run()
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
 
     assert [(station.videos, station.closed) for station in opened] == [
         ([Path("a.mp4")], True), ([Path("b.mp4")], False)]
@@ -289,7 +297,7 @@ def test_stations_handed_back_after_others_were_dealt_are_let_go():
 
 def test_a_radio_closed_lets_its_stations_go_off_the_loop():
     radio, later, opened = _a_radio_opened_later("a.mp4")
-    ticked(radio, IMAGE)
+    ticked(radio, SILENT)
     later.run()
 
     radio.close()

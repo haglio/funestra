@@ -233,6 +233,13 @@ class Playback:
     def showing_image(self) -> bool:
         return self._lineup.an_image_was_put_up or self._engine.showing_image
 
+    @property
+    def silent(self) -> bool | None:
+        if self.showing_image:
+            return True
+        has_sound = self._engine.has_sound
+        return None if has_sound is None else not has_sound
+
     def step(self, delta: int, *, pressed_at: float | None = None) -> None:
         if self._moved_on_by_itself_since(pressed_at):
             logger.info("A step pressed at %.3f was already done: the video moved on by itself",

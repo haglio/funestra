@@ -20,10 +20,15 @@ class FunestraStatus:
     image: bool = False
     read_at: float = 0.0
     left_ms: int | None = None
+    silent: bool | None = None
 
 
 def _flag(on: bool) -> str:
     return "1" if on else "0"
+
+
+def flag_or_unknown(on: bool | None) -> str:
+    return "" if on is None else _flag(on)
 
 
 def status_fields(status: FunestraStatus) -> dict[str, str]:
@@ -37,6 +42,7 @@ def status_fields(status: FunestraStatus) -> dict[str, str]:
         "image": _flag(status.image),
         "read_at": f"{status.read_at:.3f}",
         "left_ms": "" if status.left_ms is None else str(int(status.left_ms)),
+        "silent": flag_or_unknown(status.silent),
     }
 
 
@@ -62,6 +68,10 @@ def _bool(text: str | None, default: bool) -> bool:
     return default if text is None else text.strip() == "1"
 
 
+def on_or_unknown(text: str) -> bool | None:
+    return {"1": True, "0": False}.get(text.strip())
+
+
 def parse_status(fields: Mapping[str, str], *, default: FunestraStatus | None = None) -> FunestraStatus:
     if default is None:
         default = FunestraStatus()
@@ -75,6 +85,7 @@ def parse_status(fields: Mapping[str, str], *, default: FunestraStatus | None = 
         image=_bool(fields.get("image"), default.image),
         read_at=_rate(fields.get("read_at"), default.read_at),
         left_ms=_int(fields["left_ms"], None) if "left_ms" in fields else default.left_ms,
+        silent=on_or_unknown(fields["silent"]) if "silent" in fields else default.silent,
     )
 
 

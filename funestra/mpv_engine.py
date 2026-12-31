@@ -265,6 +265,7 @@ class _MpvControl:
         self._zoom = zoom
         self._frame_rate = 0.0
         self._image_track: bool | None = None
+        self._has_sound: bool | None = None
         self._hand_over = OverlayHandOver(add=self._ask_mpv_to_put_up,
                                           remove=self._ask_mpv_to_take_down)
         # mpv leaves an image's playhead at 0, so a clock of our own times it.
@@ -299,6 +300,7 @@ class _MpvControl:
         self._mpv = handle
         handle.observe_property("container-fps", self._note_frame_rate)
         handle.observe_property("current-tracks/video/image", self._note_image_track)
+        handle.observe_property("track-list", self._note_tracks)
         handle.observe_property("path", self._note_file)
         # mpv's video-out-params, not dwidth and dheight, so both numbers land in one event; watched,
         # not read, since a property read waits on mpv's core lock, which a file being opened holds
@@ -323,6 +325,10 @@ class _MpvControl:
 
     def _note_image_track(self, _name: str, value) -> None:
         self._image_track = value
+
+    def _note_tracks(self, _name: str, tracks) -> None:
+        played = {track["type"] for track in tracks or () if track.get("selected")}
+        self._has_sound = "audio" in played if played else None
 
     def _note_file(self, _name: str, path) -> None:
         self._path = path
@@ -469,8 +475,8 @@ class _MpvControl:
         return self._image_track is True
 
     @property
-    def showing_video(self) -> bool:
-        return self._image_track is False
+    def has_sound(self) -> bool | None:
+        return self._has_sound
 
     # A command mpv is told to run at once waits for its core, which a file being opened holds for
     # tens of milliseconds; one it is asked to run when free returns at once, and mpv runs what it

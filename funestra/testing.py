@@ -99,7 +99,7 @@ class FakeEngine(RefusesSeeks):
         self.speed = 1.0
         self.clip_seconds: float | None = None
         self.showing_image = False
-        self.showing_video = True
+        self.has_sound: bool | None = True
         self.stations: list[FakeStation] = []
         self.image_time: tuple[float, float] | None = None
         self.image_seeks: list[float] = []

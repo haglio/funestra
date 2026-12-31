@@ -226,16 +226,33 @@ def test_between_files_there_is_no_frame_rate():
     assert control.frame_rate == 0.0
 
 
-def test_the_engine_shows_a_video_only_when_mpv_says_its_video_track_is_no_image():
+VIDEO_TRACK = {"type": "video", "selected": True}
+AUDIO_TRACK = {"type": "audio", "selected": True}
+
+
+def test_the_engine_says_whether_a_file_has_sound_by_the_tracks_mpv_plays_of_it():
     mpv = FakeMpv()
     control = Control(mpv)
 
-    shown = []
-    for image in (False, None, True):
-        mpv.report("current-tracks/video/image", image)
-        shown.append(control.showing_video)
+    said = []
+    for tracks in ([VIDEO_TRACK], [VIDEO_TRACK, AUDIO_TRACK]):
+        mpv.report("track-list", tracks)
+        said.append(control.has_sound)
 
-    assert shown == [True, False, False]
+    assert said == [False, True]
+
+
+def test_between_files_and_until_mpv_has_picked_a_files_tracks_nothing_says_whether_it_has_sound():
+    mpv = FakeMpv()
+    control = Control(mpv)
+    mpv.report("track-list", [VIDEO_TRACK, AUDIO_TRACK])
+
+    said = []
+    for tracks in ([], [{**VIDEO_TRACK, "selected": False}, {**AUDIO_TRACK, "selected": False}], None):
+        mpv.report("track-list", tracks)
+        said.append(control.has_sound)
+
+    assert said == [None, None, None]
 
 
 def moved_on(mpv: FakeMpv) -> int:
