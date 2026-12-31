@@ -5,7 +5,9 @@ from pathlib import Path
 
 from app_support.black_margins import ShownPart
 from app_support.measured_margins import RECORD_ENV, RECORD_NAME
+from app_support.video_probe import BEHIND_HIM, WHILE_HE_WAITS
 
+from funestra import zoom_to_fit
 from funestra.zoom_to_fit import ZOOMS_NOTHING, ZoomToFit, zoom_for_the_library
 
 PILLARBOXED = ShownPart(1440, 1080, 240, 0)
@@ -175,3 +177,29 @@ def test_a_video_redated_since_it_was_measured_is_measured_again(tmp_path):
 
     assert _zoom(tmp_path).shown_part(video) is None
 
+
+
+def test_a_flick_waited_on_is_measured_at_the_priority_of_something_he_waits_for_and_the_rest_behind_him(
+        tmp_path, monkeypatch):
+    asked: list[tuple[Path, object]] = []
+    monkeypatch.setattr(zoom_to_fit, "shown_part_of",
+                        lambda video, *, prober: asked.append((video, prober)))
+    zoom = ZoomToFit(tmp_path / RECORD_NAME, start_thread=_at_once)
+    waited_on, for_later = _video(tmp_path, "one.mp4"), _video(tmp_path, "two.mp4")
+
+    zoom.shown_part_now(waited_on)
+    zoom.measure_later(for_later)
+
+    assert asked == [(waited_on, WHILE_HE_WAITS), (for_later, BEHIND_HIM)]
+
+
+def test_a_video_measured_since_it_was_queued_is_not_measured_again(tmp_path):
+    measures, queued = _Measures(), []
+    zoom = _zoom(tmp_path, measures, start_thread=lambda *, target, name: queued.append(target))
+    video = _video(tmp_path)
+    zoom.measure_later(video)
+    zoom.shown_part_now(video)
+
+    queued[0]()
+
+    assert measures.measured == [video]

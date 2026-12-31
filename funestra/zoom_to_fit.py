@@ -9,6 +9,7 @@ from app_support.black_margins import ShownPart, shown_part_of
 from app_support.measured_margins import MeasuredMargins, record_in
 from app_support.threading_utils import start_daemon_thread
 from app_support.video_ids import VIDEO_SUFFIXES
+from app_support.video_probe import BEHIND_HIM, WHILE_HE_WAITS
 from app_support.vr_videos import is_vr_video
 
 
@@ -31,10 +32,12 @@ ZOOMS_NOTHING = ZoomsNothing()
 
 
 class ZoomToFit:
-    def __init__(self, record: Path, *, measure: Callable[[Path], ShownPart | None] = shown_part_of,
+    def __init__(self, record: Path, *, measure: Callable[[Path], ShownPart | None] | None = None,
                  leaves_alone: Callable[[Path], bool] = _leaves_nothing_alone,
                  start_thread: Callable = start_daemon_thread) -> None:
-        self._margins = MeasuredMargins(record, measure=measure)
+        self._margins, self._margins_waited_on = (
+            MeasuredMargins(record, measure=measure or partial(shown_part_of, prober=prober))
+            for prober in (BEHIND_HIM, WHILE_HE_WAITS))
         self._leaves_alone = leaves_alone
         self._start_thread = start_thread
         self._lock = threading.Lock()
@@ -48,7 +51,7 @@ class ZoomToFit:
         known, shown_part = self._recorded(video)
         if known or not self._worth_measuring(video):
             return shown_part
-        return self._margins.measure(video)
+        return self._margins_waited_on.measure(video)
 
     def measure_later(self, video: Path) -> None:
         if not self._worth_measuring(video) or self._recorded(video)[0]:
@@ -77,7 +80,8 @@ class ZoomToFit:
                     self._measuring = False
                     return
                 video = next(iter(self._waiting))
-            self._margins.measure(video)
+            if not self._recorded(video)[0]:
+                self._margins.measure(video)
             with self._lock:
                 del self._waiting[video]
 
