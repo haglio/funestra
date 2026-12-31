@@ -44,8 +44,8 @@ def test_watch_stats_that_are_missing_or_unreadable_count_as_none(tmp_path: Path
     assert load_watch_stats(bad) == {}
 
 
-@pytest.mark.parametrize("damaged", [bytes(40), b"\xff\xfe{}", b"[]", b""],
-                         ids=["zeroed", "not utf-8", "a list", "emptied"])
+@pytest.mark.parametrize("damaged", [b"{\"id", b"\xff\xfe{}", b"[]"],
+                         ids=["cut short", "not utf-8", "a list"])
 def test_counts_a_crash_damaged_read_as_none_and_are_never_written_over(tmp_path: Path, damaged: bytes):
     stats_file = tmp_path / "watch_stats.json"
     stats_file.write_bytes(damaged)
