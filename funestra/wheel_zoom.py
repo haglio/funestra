@@ -7,6 +7,8 @@ from .ken_burns import CLOSEST, Fit, View
 
 NOTCH = 1.25
 
+Placed = tuple[float, float, float, float]
+
 
 @dataclass(frozen=True)
 class WheelZoom:
@@ -35,6 +37,13 @@ class WheelZoom:
             return under
         return View(under.zoom * self.factor,
                     *(_align(room, size, start) for room, size, start in sides))
+
+    def placed(self, under: View, fit: Fit) -> Placed | None:
+        sides = self._sides(under, fit)
+        if sides is None or math.isclose(self.factor, 1.0):
+            return None
+        (_room_x, width, x), (_room_y, height, y) = sides
+        return x, y, width, height
 
     def kept_on_screen(self, under: View, fit: Fit) -> WheelZoom:
         sides = self._sides(under, fit)
@@ -76,6 +85,9 @@ class KeptZoom:
 
     def over(self, under: View, fit: Fit) -> View:
         return self._zoom.over(under, fit)
+
+    def placed(self, under: View, fit: Fit) -> Placed | None:
+        return self._zoom.placed(under, fit)
 
 
 def _start(room: float, size: float, align: float) -> float:

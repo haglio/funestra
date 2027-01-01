@@ -7,7 +7,7 @@ import pytest
 from funestra_fakes import ScalesOnHeldThreads
 from program_fakes import VIEWPORT, Standalone
 
-from funestra import flick_overlay
+from funestra import frame_scaling
 from funestra.flick_list import RELOAD_FLICKS
 from funestra.flick_overlay import FIRST_TILE_OVERLAY_ID
 from funestra.funestra_verbs import (
@@ -177,8 +177,8 @@ def test_each_time_round_the_flick_plays_its_whole_seconds(column):
 def test_kino_keeps_the_screen_until_the_flick_is_scaled_for_the_window_and_no_pass_scales_it(
         tmp_path, monkeypatch):
     scaled: list[tuple[int, int]] = []
-    real = flick_overlay.scaled_bgra
-    monkeypatch.setattr(flick_overlay, "scaled_bgra",
+    real = frame_scaling.scaled_bgra
+    monkeypatch.setattr(frame_scaling, "scaled_bgra",
                         lambda frame, size: scaled.append(size) or real(frame, size))
     off_the_loop = ScalesOnHeldThreads()
     column = LoopedColumn(tmp_path, off_the_loop=off_the_loop)

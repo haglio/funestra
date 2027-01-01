@@ -4,14 +4,17 @@ import logging
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from PIL import Image
 
 from .fill_height import cut_to_fill_height
+from .frame_scaling import Fitted, Zoomed, black_bgra
+from .ken_burns import AS_FRAMED, Fit
 from .off_the_loop import at_once
+from .wheel_zoom import KeptZoom
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +44,6 @@ class FlickFrame:
 NOTHING_UP = FlickFrame(frame=None)
 
 
-def black_bgra(width: int, height: int) -> np.ndarray:
-    frame = np.zeros((max(1, height), max(1, width), 4), dtype=np.uint8)
-    frame[:, :, 3] = 255
-    return frame
-
-
 def tile_rects(frame_size: tuple[int, int], viewport: tuple[int, int]) -> list[tuple[int, int, int, int]]:
     frame_w, frame_h = frame_size
     viewport_w, viewport_h = viewport
@@ -61,51 +58,29 @@ def tile_rects(frame_size: tuple[int, int], viewport: tuple[int, int]) -> list[t
     return [(margin + i * tile_w, y, tile_w, tile_h) for i in range(tiles)]
 
 
-def kept_columns(frame: np.ndarray, cut: tuple[int, int] | None) -> np.ndarray:
-    if cut is None:
-        return frame
-    left, kept = cut
-    return np.ascontiguousarray(frame[:, left:left + kept])
-
-
-def scaled_bgra(frame: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    image = Image.fromarray(frame, "RGB").resize(size, Image.Resampling.BILINEAR).convert("RGBA")
-    return np.frombuffer(image.tobytes("raw", "BGRA"), dtype=np.uint8).reshape(size[1], size[0], 4)
-
-
-class _Fit(NamedTuple):
-    size: tuple[int, int]
-    cut: tuple[int, int] | None = None
-
-    @property
-    def nbytes(self) -> int:
-        return self.size[0] * self.size[1] * 4
+def _size_of(frame: np.ndarray) -> tuple[int, int]:
+    return frame.shape[1], frame.shape[0]
 
 
 class _Window(NamedTuple):
     viewport: tuple[int, int]
     fills_height: bool
 
-    def rects_of(self, frame: np.ndarray) -> list[tuple[int, int, int, int]]:
-        if self._cut_of(frame) is not None:
-            return [(0, 0, *self.viewport)]
-        return tile_rects((frame.shape[1], frame.shape[0]), self.viewport)
+    def fitted(self, size: tuple[int, int]) -> tuple[Fitted, list[tuple[int, int, int, int]]]:
+        cut = cut_to_fill_height(size, self.viewport) if self.fills_height else None
+        rects = tile_rects(size, self.viewport) if cut is None else [(0, 0, *self.viewport)]
+        _x, _y, width, height = rects[0]
+        return Fitted((max(1, width), max(1, height)), cut), rects
 
-    def fit_of(self, frame: np.ndarray) -> _Fit:
-        _x, _y, width, height = self.rects_of(frame)[0]
-        return _Fit((max(1, width), max(1, height)), self._cut_of(frame))
-
-    def _cut_of(self, frame: np.ndarray) -> tuple[int, int] | None:
-        return (cut_to_fill_height((frame.shape[1], frame.shape[0]), self.viewport)
-                if self.fills_height else None)
+    def fit(self, size: tuple[int, int]) -> Fit:
+        fitted, rects = self.fitted(size)
+        return Fit(self.viewport, (size[0] * len(rects), size[1]), len(rects),
+                   fills=fitted.cut is not None)
 
 
 class _Wanted(NamedTuple):
     frame: np.ndarray
-    fit: _Fit
-
-    def scaled(self) -> np.ndarray:
-        return scaled_bgra(kept_columns(self.frame, self.fit.cut), self.fit.size)
+    look: Fitted | Zoomed
 
 
 def _nearest_the_one_up_first(up: FlickFrame) -> Sequence[np.ndarray]:
@@ -130,8 +105,8 @@ class _ScaledFrames:
     def __len__(self) -> int:
         return len(self._kept)
 
-    def want(self, *flicks: tuple[FlickFrame, _Fit]) -> None:
-        asked_for = tuple((id(up.frame), id(up.frames), fit) for up, fit in flicks)
+    def want(self, *flicks: tuple[FlickFrame, Fitted | Zoomed]) -> None:
+        asked_for = tuple((id(up.frame), id(up.frames), look) for up, look in flicks)
         if asked_for != self._asked_for:
             wanted = self._as_many_as_fit(flicks)
             stays = {key for key, was in self._wanted.items() if wanted.get(key) is was}
@@ -141,29 +116,29 @@ class _ScaledFrames:
                 self._begun &= stays
         self._have_the_missing_ones_scaled()
 
-    def get(self, frame: np.ndarray, fit: _Fit) -> np.ndarray | None:
-        return self._kept.get(id(frame)) if self._is_wanted(frame, fit) else None
+    def get(self, frame: np.ndarray, look: Fitted | Zoomed) -> np.ndarray | None:
+        return self._kept.get(id(frame)) if self._is_wanted(frame, look) else None
 
-    def has_all_there_is_room_for(self, up: FlickFrame, fit: _Fit) -> bool:
-        fits = [id(frame) for frame in _nearest_the_one_up_first(up) if self._is_wanted(frame, fit)]
-        return bool(fits) and all(key in self._kept for key in fits)
+    def has_all_there_is_room_for(self, up: FlickFrame, look: Fitted | Zoomed) -> bool:
+        keys = [id(frame) for frame in _nearest_the_one_up_first(up) if self._is_wanted(frame, look)]
+        return bool(keys) and all(key in self._kept for key in keys)
 
-    def _is_wanted(self, frame: np.ndarray, fit: _Fit) -> bool:
+    def _is_wanted(self, frame: np.ndarray, look: Fitted | Zoomed) -> bool:
         wanted = self._wanted.get(id(frame))
-        return wanted is not None and wanted.fit == fit
+        return wanted is not None and wanted.look == look
 
-    def _as_many_as_fit(self, flicks: Sequence[tuple[FlickFrame, _Fit]]) -> dict[int, _Wanted]:
+    def _as_many_as_fit(self, flicks: Sequence[tuple[FlickFrame, Fitted | Zoomed]]) -> dict[int, _Wanted]:
         wanted: dict[int, _Wanted] = {}
         room = self._limit
-        for up, fit in flicks:
+        for up, look in flicks:
             for frame in _nearest_the_one_up_first(up):
                 if id(frame) in wanted:
                     continue
-                room -= fit.nbytes
+                room -= look.nbytes
                 if room < 0:
                     return wanted
-                wanted[id(frame)] = (self._wanted[id(frame)] if self._is_wanted(frame, fit)
-                                     else _Wanted(frame, fit))
+                wanted[id(frame)] = (self._wanted[id(frame)] if self._is_wanted(frame, look)
+                                     else _Wanted(frame, look))
         return wanted
 
     def _have_the_missing_ones_scaled(self) -> None:
@@ -194,7 +169,7 @@ class _ScaledFrames:
 
     def _scaled_if_there_is_memory(self, wanted: _Wanted) -> np.ndarray | None:
         try:
-            scaled = wanted.scaled()
+            scaled = wanted.look.drawn(wanted.frame)
         except MemoryError:
             if not self._short_of_memory:
                 logger.warning("Out of memory scaling Genau's frames; scaling them again as memory comes free")
@@ -212,45 +187,91 @@ class FlickOverlay:
         self._scaled = _ScaledFrames(cache_bytes, side_by_side)
         self._window: _Window | None = None
         self._backdrop_at: tuple[int, int] | None = None
+        self._zoom = KeptZoom()
+        self._turns_of_the_wheel: list[Callable[[], None]] = []
+        self._zoom_is_up = True
+        self._up: tuple[Path | None, Fit] | None = None
         self._tiled: np.ndarray | None = None
-        self._tiled_for: _Window | None = None
+        self._tiled_as: tuple[_Window, Fitted | Zoomed] | None = None
         self._tiles_up = 0
 
     def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
-        if self._put_up(frame.frame, _Window(viewport, fills_height)) and self._backdrop_at != viewport:
+        if self._put_up(frame, _Window(viewport, fills_height)) and self._backdrop_at != viewport:
             self._engine.overlay(BACKDROP_OVERLAY_ID, 0, 0, black_bgra(*viewport))
             self._backdrop_at = viewport
 
     def get_ready(self, soonest_first: Sequence[FlickFrame], viewport: tuple[int, int], *,
                   fills_height: bool = False) -> None:
         self._window = window = _Window(viewport, fills_height)
-        flicks = [(flick, window.fit_of(flick.frame)) for flick in soonest_first if flick.frame is not None]
+        self._zoom_as_the_wheel_turned()
+        flicks = [(flick, self._look(flick, window)[0]) for flick in soonest_first if flick.frame is not None]
         if flicks:
             self._scaled.want(*flicks)
 
     def has_ready(self, coming: FlickFrame) -> bool:
         return (self._window is not None and coming.frame is not None
-                and self._scaled.has_all_there_is_room_for(coming, self._window.fit_of(coming.frame)))
+                and self._scaled.has_all_there_is_room_for(coming, self._look(coming, self._window)[0]))
+
+    def zoom_at(self, x: int, y: int, *, steps: int) -> None:
+        if self._up is not None:
+            flick, fit = self._up
+            self._turns_of_the_wheel.append(
+                partial(self._zoom.zoom_at, flick, AS_FRAMED, fit, (x, y), steps))
+
+    def pan_by(self, dx: int, dy: int) -> None:
+        if self._up is not None:
+            self._turns_of_the_wheel.append(
+                partial(self._zoom.pan_by, AS_FRAMED, self._up[1], (dx, dy)))
+
+    def _zoom_as_the_wheel_turned(self) -> None:
+        if not self._turns_of_the_wheel or not self._zoom_is_up:
+            return
+        for turn in self._turns_of_the_wheel:
+            turn()
+        self._turns_of_the_wheel, self._zoom_is_up = [], False
 
     @property
     def scaled_frames_kept(self) -> int:
         return len(self._scaled)
 
-    def _put_up(self, frame: np.ndarray | None, window: _Window) -> bool:
+    def _look(self, flick_frame: FlickFrame,
+              window: _Window) -> tuple[Fitted | Zoomed, list[tuple[int, int, int, int]]]:
+        size = _size_of(flick_frame.frame)
+        fitted, rects = window.fitted(size)
+        if self._up is None or self._up[0] != flick_frame.flick:
+            return fitted, rects
+        placed = self._zoom.placed(AS_FRAMED, window.fit(size))
+        if placed is None:
+            return fitted, rects
+        zoomed = Zoomed(placed, len(rects), window.viewport)
+        return zoomed, [zoomed.rect]
+
+    def _put_up(self, flick_frame: FlickFrame, window: _Window) -> bool:
+        frame = flick_frame.frame
         if frame is None:
             self._take_down_the_tiles_from(0)
+            self._now_up(None, None)
             return True
-        if frame is self._tiled and window == self._tiled_for:
+        look, rects = self._look(flick_frame, window)
+        if frame is self._tiled and (window, look) == self._tiled_as:
+            self._zoom_is_up = True
             return True
-        scaled = self._scaled.get(frame, window.fit_of(frame))
+        scaled = self._scaled.get(frame, look)
         if scaled is None:
             return False
-        rects = window.rects_of(frame)
         for index, (x, y, _w, _h) in enumerate(rects):
             self._engine.overlay(FIRST_TILE_OVERLAY_ID + index, x, y, scaled)
         self._take_down_the_tiles_from(len(rects))
-        self._tiled, self._tiled_for, self._tiles_up = frame, window, len(rects)
+        self._tiled, self._tiled_as, self._tiles_up = frame, (window, look), len(rects)
+        self._now_up(flick_frame.flick, window.fit(_size_of(frame)))
         return True
+
+    def _now_up(self, flick: Path | None, fit: Fit | None) -> None:
+        if self._up is not None and self._up[0] != flick:
+            self._turns_of_the_wheel = []
+        self._zoom.now_showing(flick)
+        self._up = None if fit is None else (flick, fit)
+        self._zoom_is_up = True
 
     def _take_down_the_tiles_from(self, first: int) -> None:
         for index in range(first, self._tiles_up):

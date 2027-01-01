@@ -189,7 +189,7 @@ class Funestra:
                                 item=self._press_on_the_item(channels),
                                 item_again=partial(self._off_the_loop.ask,
                                                    channels.dashboard_cmd, PRESSED_AGAIN),
-                                zoom=self._zoom_at, pan=engine.pan_by)
+                                zoom=self._zoom_at, pan=self._pan_by)
         self._runs_here = RunsHere(
             {name: make(self.playback) for name, make in (setup.users or {}).items()})
         self._whose_turn = WhoseTurn(self.playback, self._runs_here, self._users_frames.has_ready)
@@ -405,7 +405,13 @@ class Funestra:
         self._pointer.right_press(x, y)
 
     def _zoom_at(self, x: int, y: int, steps: int) -> None:
-        self._engine.zoom_at(x, y, steps=steps)
+        self._what_zooms().zoom_at(x, y, steps=steps)
+
+    def _pan_by(self, dx: int, dy: int) -> None:
+        self._what_zooms().pan_by(dx, dy)
+
+    def _what_zooms(self):
+        return self._engine if self._front.own_frame() is None else self._users_frames
 
     def wheel_press(self, x: int, y: int, *, viewport: tuple[int, int]) -> None:
         self._pointer.wheel_press(x, y)
