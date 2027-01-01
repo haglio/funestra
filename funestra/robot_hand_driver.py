@@ -76,9 +76,14 @@ class RobotHandTCodeDriver:
     def _position_at(self, then: float, now: float) -> int:
         if self._rise >= 1.0:
             return self._compute_position(then - now)
-        risen_at = (now if self._rise_started is None else self._rise_started) + _RISE_S
-        risen = min(1.0, 1.0 - (risen_at - then) / _RISE_S)
-        return round(self._compute_position(max(0.0, then - risen_at)) * risen)
+        past_the_rise = max(0.0, then - self._rise_start(now) - _RISE_S)
+        return round(self._compute_position(past_the_rise) * self._risen_by(then, now))
+
+    def _rise_start(self, now: float) -> float:
+        return now if self._rise_started is None else self._rise_started
+
+    def _risen_by(self, then: float, now: float) -> float:
+        return min(1.0, (then - self._rise_start(now)) / _RISE_S)
 
     def current_position(self) -> int:
         return round(self._compute_position() * self._rise)
@@ -104,9 +109,8 @@ class RobotHandTCodeDriver:
     def follow(self, phase: float, now: float) -> None:
         with self._one_thread_at_a_time:
             if self._rise < 1.0:
-                if self._rise_started is None:
-                    self._rise_started = now
-                self._rise = min(1.0, (now - self._rise_started) / _RISE_S)
+                self._rise_started = self._rise_start(now)
+                self._rise = self._risen_by(now, now)
                 if self._rise >= 1.0:
                     self._let_go_position = None
                 self._last_phase = phase
