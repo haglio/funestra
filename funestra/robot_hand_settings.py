@@ -29,6 +29,9 @@ class RobotHandSettings:
             settings = replace(settings, learned=status.learned_active, off=status.robot_hand_off)
         return settings
 
+    def with_waveform(self, waveform: object) -> RobotHandSettings:
+        return replace(self, waveform=waveform) if waveform in _SHAPES else self
+
 
 def lines_putting_back(settings: RobotHandSettings) -> list[str]:
     lines = [f"{keyword} {value}" for keyword, value, opens_at in (

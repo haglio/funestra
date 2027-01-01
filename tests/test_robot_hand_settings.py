@@ -27,6 +27,18 @@ def test_a_shape_genau_does_not_know_is_left_alone():
     assert lines_putting_back(RobotHandSettings(waveform="made_up")) == []
 
 
+def test_the_waveform_is_set_to_a_shape_the_robot_hand_has():
+    assert RobotHandSettings().with_waveform(WaveformShape.TRIANGLE.value) == (
+        RobotHandSettings(waveform=WaveformShape.TRIANGLE.value))
+
+
+def test_a_waveform_the_robot_hand_does_not_have_leaves_the_settings_as_they_were():
+    left = RobotHandSettings(waveform=WaveformShape.TRIANGLE.value)
+
+    assert left.with_waveform("made_up") == left
+    assert left.with_waveform(None) == left
+
+
 def test_human_inspired_is_turned_back_on():
     assert lines_putting_back(RobotHandSettings(learned=True)) == [LEARNED_ON]
 
