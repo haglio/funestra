@@ -104,14 +104,6 @@ def test_silent_items_one_after_another_stay_on_the_one_station_through_the_gap_
         assert heard(opened) == [None, 70, None]
 
 
-def test_an_app_that_still_tells_of_an_image_is_heard():
-    radio, opened = a_radio()
-
-    radio.tick(image=True, level=70, paused=False)
-
-    assert heard(opened) == [70, None, None]
-
-
 def test_a_muted_funestra_hears_no_station():
     radio, opened = a_radio()
 

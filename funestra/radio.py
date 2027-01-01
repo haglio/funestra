@@ -135,9 +135,7 @@ class Radio:
             self._behind(station.close)
         self._stations, self._dealt = [], []
 
-    def tick(self, *, silent: bool | None = None, level: int | None, paused: bool,
-             image: bool | None = None) -> None:
-        silent = image if silent is None else silent
+    def tick(self, *, silent: bool | None, level: int | None, paused: bool) -> None:
         dealt = None if self._dealt_in is None else self._dealt_in.changed()
         if dealt is not None:
             self.take(dealt)
