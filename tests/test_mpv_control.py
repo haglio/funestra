@@ -1916,6 +1916,20 @@ def test_a_video_starting_over_keeps_its_zoom():
     assert placing(mpv) == zoomed
 
 
+def test_a_video_filling_the_height_zooms_at_the_pointer_by_the_size_it_is_shown_at():
+    mpv = FakeMpv()
+    control = Control(mpv, viewport=(1080, 2160))
+    mpv.report("current-tracks/video/image", False)
+    mpv.report("video-dec-params", LANDSCAPE_SOURCE)
+    mpv.report("video-out-params", {"dw": 1920, "dh": 1080})
+    control.fill_height(1080, 2160, on=True)
+
+    control.zoom_at(0, 0, steps=1)
+    control.push_still()
+
+    assert placing(mpv) == pytest.approx((math.log2(1.25), 2 * 1725 / 3720 - 1.0, -1.0))
+
+
 START_FILE, FILE_LOADED = 6, 8
 
 
