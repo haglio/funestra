@@ -4,9 +4,6 @@ from bisect import bisect_right
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 
-from app_support import osr2_hold
-
-from funestra.main_hud import OSR2_DRIVING, hold_verb
 from funestra.said_to_either_app import PLAY, QUIT, RELIEF
 
 ENTER, LEAVE, TOGGLE = "enter", "leave", "toggle"
@@ -54,26 +51,24 @@ class VoiceHolds:
 @dataclass(frozen=True)
 class Turn:
     paused: bool
-    osr2_told: str
 
     @property
     def log_line(self) -> str:
         return "OmniPause: entering" if self.paused else "OmniPause: leaving"
 
 
-def turn(action: str, *, paused: bool, osr2_control: str = OSR2_DRIVING) -> Turn:
+def turn(action: str, *, paused: bool) -> Turn:
     if action == TOGGLE:
         action = LEAVE if paused else ENTER
     if action == ENTER:
-        return Turn(paused=True, osr2_told=osr2_hold.PARK)
+        return Turn(paused=True)
     if action == LEAVE:
-        return Turn(paused=False, osr2_told=hold_verb(osr2_control))
+        return Turn(paused=False)
     raise ValueError(f"Unsupported omnipause action: {action}")
 
 
-def turn_the_room(action: str, *, paused: bool, told: Iterable[Callable[[Turn], None]],
-                  osr2_control: str = OSR2_DRIVING) -> Turn:
-    the_turn = turn(action, paused=paused, osr2_control=osr2_control)
+def turn_the_room(action: str, *, paused: bool, told: Iterable[Callable[[Turn], None]]) -> Turn:
+    the_turn = turn(action, paused=paused)
     for tell in told:
         tell(the_turn)
     return the_turn
