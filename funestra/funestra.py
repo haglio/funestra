@@ -103,25 +103,10 @@ class UsersFrames(Protocol):
 
     def hide(self) -> None: ...
 
-
-class _ReadiesNothingAhead:
-    def __init__(self, surface: UsersFrames) -> None:
-        self._surface = surface
-        self.hide = surface.hide
-
-    def show(self, frame: FlickFrame, viewport: tuple[int, int], *, fills_height: bool = False) -> None:
-        self._surface.show(frame, viewport)
-
     def get_ready(self, soonest_first: Sequence[FlickFrame], viewport: tuple[int, int], *,
-                  fills_height: bool = False) -> None:
-        pass
+                  fills_height: bool = False) -> None: ...
 
-    def has_ready(self, _coming: FlickFrame) -> bool:
-        return True
-
-
-def _readying(surface: UsersFrames | None) -> UsersFrames | None:
-    return surface if surface is None or hasattr(surface, "has_ready") else _ReadiesNothingAhead(surface)
+    def has_ready(self, coming: FlickFrame) -> bool: ...
 
 
 Users = Mapping[str, Callable[[Playback], User]]
@@ -180,7 +165,7 @@ class Funestra:
         self._hud = self._hud_for(channels, setup.hud_surface or engine, setup.hud)
         self._name_flash = NameFlash(setup.clock)
         self._flash = ""
-        self._users_frames = _readying(setup.users_frames) or FlickOverlay(
+        self._users_frames = setup.users_frames or FlickOverlay(
             engine, side_by_side=self._off_the_loop.side_by_side)
         self._fills_height = False
         self._corners = None if self._hud is None or setup.hud_surface is not None else HudCorners(

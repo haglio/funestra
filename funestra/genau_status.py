@@ -22,8 +22,6 @@ class FlickOnScreen:
     flipped: bool = False
     portrait: bool | None = None
     up_at: float | None = None
-    whole: bool = False
-    unreadable: bool = False
     coming: Path | None = None
 
 
@@ -48,8 +46,6 @@ def build_status_text(
         f"flick={on_screen.path if on_screen.path is not None else ''}\n"
         f"coming={on_screen.coming if on_screen.coming is not None else ''}\n"
         f"up_at={_up_at(on_screen)}\n"
-        f"whole={'1' if on_screen.whole else '0'}\n"
-        f"unreadable={'1' if on_screen.unreadable else '0'}\n"
         f"flipped={'1' if on_screen.flipped else '0'}\n"
         f"portrait={flag_or_unknown(on_screen.portrait)}\n"
         f"shape={hand.shape.value}\n"
@@ -88,8 +84,6 @@ class GenauStatus:
     flipped: bool = False
     portrait: bool | None = None
     up_at: float | None = None
-    whole: bool = False
-    unreadable: bool = False
     coming: str = ""
     interval: int = DEFAULT_INTERVAL_S
 
@@ -120,8 +114,6 @@ def genau_status_from(values: dict[str, str]) -> GenauStatus:
         flipped=said_on(values, "flipped"),
         portrait=on_or_unknown(values.get("portrait", "")),
         up_at=_seconds_or_none(values, "up_at"),
-        whole=said_on(values, "whole"),
-        unreadable=said_on(values, "unreadable"),
         coming=values.get("coming", "").strip(),
         interval=_whole_seconds(values, "interval", DEFAULT_INTERVAL_S),
     )

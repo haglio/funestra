@@ -2068,29 +2068,7 @@ class _AFramesSurface:
         self.hidden += 1
 
 
-class _AFramesSurfaceThatSaysNothingOfReadiness:
-    def __init__(self) -> None:
-        self.shown: list[FlickFrame] = []
-
-    def show(self, frame: FlickFrame, _viewport: tuple[int, int]) -> None:
-        self.shown.append(frame)
-
-    def hide(self) -> None:
-        pass
-
-
 class TestAUsersOwnFrameElsewhere:
-    def test_a_surface_that_says_nothing_of_readiness_shows_a_flick_as_soon_as_it_is_asked_for(
-            self, tmp_path):
-        surface = _AFramesSurfaceThatSaysNothingOfReadiness()
-
-        funestra, _engine = TestAHudBesideTheItem()._main_beside(
-            tmp_path, _ASurface(), genau=True, commands="SHOW genau\n", users_frames=surface)
-        funestra.tick(viewport=WINDOW)
-
-        assert surface.shown
-        assert isinstance(surface, UsersFrames)
-
     def test_the_frame_is_handed_over_and_the_video_is_left_alone(self, tmp_path):
         surface = _AFramesSurface()
         funestra, engine = TestAHudBesideTheItem()._main_beside(
@@ -2103,6 +2081,7 @@ class TestAUsersOwnFrameElsewhere:
         assert (frame.frame, frame.played, frame.count, frame.flick, viewport) == (
             genau.frame, genau.played, genau.count, genau.flick, WINDOW)
         assert engine.overlays == {}
+        assert isinstance(surface, UsersFrames)
 
     def test_it_is_told_to_fill_the_height_when_the_funestra_is(self, tmp_path):
         surface = _AFramesSurface()

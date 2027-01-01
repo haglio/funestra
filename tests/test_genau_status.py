@@ -280,12 +280,3 @@ def test_a_genau_status_is_read_the_way_its_reader_is_handed(tmp_path: Path):
 
     assert published_genau_status(tmp_path / "status.txt", read=read) == GenauStatus(locked=True)
     assert asked == [tmp_path / "status.txt"]
-
-
-def test_what_genau_writes_reads_back_whether_the_flick_is_whole_or_could_not_be_read():
-    whole = _read_back(build_status_text(RobotHandState(), on_screen=FlickOnScreen(whole=True)))
-    unreadable = _read_back(build_status_text(RobotHandState(),
-                                              on_screen=FlickOnScreen(unreadable=True)))
-
-    assert (whole.whole, whole.unreadable) == (True, False)
-    assert (unreadable.whole, unreadable.unreadable) == (False, True)
