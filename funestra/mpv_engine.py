@@ -183,6 +183,13 @@ def _opening(start_ms: float | None, shown_part: ShownPart | None) -> dict[str, 
     return {"options": ",".join(options)} if options else {}
 
 
+_MOVING_IMAGE_SUFFIX = ".webp"
+
+
+def _moves(file: str | Path | None) -> bool:
+    return file is not None and Path(file).suffix.lower() == _MOVING_IMAGE_SUFFIX
+
+
 def _said_if_refused(error, _result) -> None:
     if error:
         logger.warning("mpv refused a command it was asked to run when free: %s", error)
@@ -260,6 +267,7 @@ class _MpvControl:
         self._frame_rate = 0.0
         self._image_track: bool | None = None
         self._has_sound: bool | None = None
+        self._told_to_loop = looping
         self._hand_over = OverlayHandOver(add=self._ask_mpv_to_put_up,
                                           remove=self._ask_mpv_to_take_down)
         # mpv leaves an image's playhead at 0, so a clock of our own times it.
@@ -403,7 +411,8 @@ class _MpvControl:
         an_image = getattr(self._mpv, "current-tracks/video/image")
         decoder, source, frames_a_second = (
             self._mpv.hwdec_current, self._mpv.video_dec_params, self._mpv.container_fps)
-        if an_image is not False or not decoder or not source or self._mpv.path != path:
+        still_or_gone = an_image is not False or _moves(path) or self._mpv.path != path
+        if still_or_gone or not decoder or not source:
             return
         self._decoder_said_for = path
         width, height = source["dw"], source["dh"]
@@ -465,7 +474,7 @@ class _MpvControl:
 
     @property
     def showing_image(self) -> bool:
-        return self._image_track is True
+        return self._image_track is True or self._a_moving_image_is_up
 
     @property
     def has_sound(self) -> bool | None:
@@ -474,6 +483,11 @@ class _MpvControl:
     @property
     def opening(self) -> bool:
         return self._asked_to_show is not None and not self._idle
+
+    # mpv calls a file of more than one frame a video, whatever kind of file it is.
+    @property
+    def _a_moving_image_is_up(self) -> bool:
+        return self._image_track is False and _moves(self._path)
 
     # A command mpv is told to run at once waits for its core, which a file being opened holds for
     # tens of milliseconds; one it is asked to run when free returns at once, and mpv runs what it
@@ -497,8 +511,10 @@ class _MpvControl:
 
     @mpv_call()
     def swap_image(self, path: Path) -> None:
+        reached_ms = self.position_ms if _moves(path) and self._a_moving_image_is_up else None
         self._on_the_clock = self._playable(path)
-        self._ask("loadfile", url=self._on_the_clock, **self._opening(path, None))
+        self._ask("loadfile", url=self._on_the_clock, **self._opening(path, reached_ms))
+        self._loop_as_the_file_needs()
         self._clear_the_playlist()
         if self._staged is not None:
             self._ask("loadfile", url=self._staged, flags="append",
@@ -553,6 +569,7 @@ class _MpvControl:
 
     def _begin_the_new_clip(self, path: str | None) -> None:
         self._on_the_clock = path
+        self._loop_as_the_file_needs()
         self._zoomed.now_showing(path)
         self._ken_burns.new_image(self._now())
 
@@ -600,7 +617,7 @@ class _MpvControl:
         holds_for_ms = self._ken_burns.holds_for_s * 1000.0
         self._image_time = (min(self._ken_burns.progress(now) * self._ken_burns.clip_seconds * 1000.0,
                                 holds_for_ms), holds_for_ms)
-        if self._image_track and self._path == self._on_the_clock and self._ken_burns.ran_out(now):
+        if self.showing_image and self._path == self._on_the_clock and self._ken_burns.ran_out(now):
             self._move_on_from_the_image()
 
     def _place(self, placed: tuple[float, float, float]) -> None:
@@ -612,7 +629,7 @@ class _MpvControl:
 
     @property
     def image_time(self) -> tuple[float, float] | None:
-        return self._image_time if self._image_track else None
+        return self._image_time if self.showing_image else None
 
     def hold_image_for(self, seconds: float | None) -> None:
         self._ken_burns.hold_for(seconds)
@@ -628,7 +645,7 @@ class _MpvControl:
         self._zoomed.pan_by(self._under_the_wheel(self._now()), self._fit_under_the_wheel(), (dx, dy))
 
     def _under_the_wheel(self, now: float) -> View:
-        return self._ken_burns.view(now) if self._image_track else View()
+        return self._ken_burns.view(now) if self.showing_image else View()
 
     def seek_image(self, ms: float) -> None:
         clip_seconds = self._ken_burns.clip_seconds
@@ -643,7 +660,12 @@ class _MpvControl:
     @mpv_call()
     def set_loop_file(self, loop: bool) -> None:
         self._ken_burns.set_looping(loop, self._now())
-        self._ask("set", "loop-file", "inf" if loop else "no")
+        self._told_to_loop = loop
+        self._loop_as_the_file_needs()
+
+    def _loop_as_the_file_needs(self) -> None:
+        loops = self._told_to_loop or _moves(self._on_the_clock)
+        self._ask("set", "loop-file", "inf" if loops else "no")
 
     @mpv_call()
     def set_speed(self, speed: float) -> None:

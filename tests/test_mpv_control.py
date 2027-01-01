@@ -2280,3 +2280,67 @@ def test_a_sound_output_closed_between_files_asks_for_no_seek():
     mpv.report("current-ao", None)
 
     assert mpv.calls == []
+
+
+def a_moving_frame_over_an_image(at: float = 102.0) -> tuple[FakeMpv, Control]:
+    mpv, control = an_image_with_the_next_staged(4.0)
+    swapped_in(mpv, control, at=at, name="made-up-loop.webp")
+    mpv.report("current-tracks/video/image", False)
+    return mpv, control
+
+
+def test_a_moving_frame_put_up_over_an_image_plays_over_and_over_for_as_long_as_the_image_had_left():
+    mpv, control = a_moving_frame_over_an_image(at=102.0)
+
+    assert control.showing_image
+    assert mpv.loop_file == math.inf
+    pushed_at(control, 103.9)
+    assert moved_on(mpv) == 0
+    pushed_at(control, 104.05)
+    assert moved_on(mpv) == 1
+
+
+def test_a_moving_frame_put_up_over_another_goes_on_from_where_that_one_was():
+    mpv, control = a_moving_frame_over_an_image()
+    mpv.report("time-pos", 2.5)
+
+    control.swap_image(Path("made-up-later-loop.webp"))
+
+    assert mpv.places == [("made-up-later-loop.webp", "start=2.5")]
+
+
+def test_a_video_after_a_moving_frame_plays_once():
+    mpv, control = a_moving_frame_over_an_image()
+
+    control.load(Path("made-up-one.mp4"))
+
+    assert mpv.loop_file == "no"
+
+
+def test_a_video_the_engine_rolled_onto_from_a_moving_frame_plays_once():
+    mpv, control = a_moving_frame_over_an_image()
+    control.stage_next(Path("made-up-one.mp4"))
+
+    control.settle_on_the_next()
+
+    assert mpv.loop_file == "no"
+
+
+def test_letting_go_of_the_lock_leaves_a_moving_frame_playing_over_and_over():
+    mpv, control = a_moving_frame_over_an_image()
+    control.set_loop_file(True)
+
+    control.set_loop_file(False)
+    assert mpv.loop_file == math.inf
+
+    control.load(Path("made-up-one.mp4"))
+    assert mpv.loop_file == "no"
+
+
+def test_a_lock_still_holds_the_video_after_a_moving_frame():
+    mpv, control = a_moving_frame_over_an_image()
+    control.set_loop_file(True)
+
+    control.swap_image(Path("made-up-one.mp4"))
+
+    assert mpv.loop_file == math.inf
