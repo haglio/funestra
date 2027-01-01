@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .status import FunestraStatus
+from .status import FunestraStatus, flag_or_unknown
 from .status import status_fields as leading_fields
 from .volume import VolumeHud
 
@@ -26,7 +26,7 @@ def status_fields(playback, handoff_touch_ms: int | None, *,
         "funscript_resting": "1" if playback.funscript_resting else "0",
         "funscript_driving": "1" if getattr(playback, "funscript_driving", False) else "0",
         "handoff_touch_ms": "" if handoff_touch_ms is None else str(int(handoff_touch_ms)),
-        "portrait": "" if playback.portrait is None else "1" if playback.portrait else "0",
+        "portrait": flag_or_unknown(playback.portrait),
         "loads": str(playback.loads),
         "asked_load": str(playback.asked_load),
         "asked_step": str(playback.asked_step),
