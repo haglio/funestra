@@ -888,6 +888,15 @@ class TestPlaylistReplacement:
         assert playback.current_video == x
         assert engine.opened[-1] == x
 
+    def test_a_list_handed_over_as_files_beside_their_funscripts_is_taken_the_same_way(self, tmp_path):
+        playback, _engine = _make_playback(tmp_path, entries=2)
+        video, script = tmp_path / "v0.mp4", tmp_path / "v0.funscript"
+
+        playback.replace_playlist([tmp_path / "v1.mp4", video], {video: script})
+
+        assert (playback.playlist, playback.current_video, playback.funscript_of(video)) == (
+            [tmp_path / "v1.mp4", video], video, script)
+
 
 class TestPlaybackClock:
     def test_position_and_duration_delegate_to_the_engine(self, tmp_path):
