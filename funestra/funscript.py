@@ -42,6 +42,10 @@ _LOOP_REACH_MS = 300_000
 _MS_MAX = 1 << 62
 
 
+def up_the_ramp(since: float, ramp: float) -> float:
+    return min(1.0, max(0.0, since / ramp))
+
+
 @dataclass
 class Funscript:
     actions: list[tuple[int, int]]
