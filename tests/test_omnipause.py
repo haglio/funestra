@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from app_support import osr2_hold
 
-from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.omnipause import (
     DURING_OMNIPAUSE,
     ENTER,
@@ -67,22 +65,15 @@ def test_only_esc_shift_esc_and_quit_stay_live_on_the_keys_during_omnipause():
 
 
 def test_a_toggle_pauses_a_room_that_is_playing():
-    assert turn(TOGGLE, paused=False) == Turn(paused=True, osr2_told=osr2_hold.PARK)
+    assert turn(TOGGLE, paused=False) == Turn(paused=True)
 
 
 def test_a_toggle_plays_a_room_that_is_paused():
     assert turn(TOGGLE, paused=True).paused is False
 
 
-def test_pausing_again_keeps_the_room_paused_and_the_osr2_parked():
-    assert turn(ENTER, paused=True) == Turn(paused=True, osr2_told=osr2_hold.PARK)
-
-
-def test_playing_hands_the_osr2_back_unless_a_hold_is_keeping_it():
-    told = {control: turn(LEAVE, paused=True, osr2_control=control).osr2_told
-            for control in (OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED)}
-    assert told == {OSR2_DRIVING: osr2_hold.RESUME, OSR2_PARKED: osr2_hold.PARK,
-                    OSR2_RETRACTED: osr2_hold.RETRACT}
+def test_pausing_again_keeps_the_room_paused():
+    assert turn(ENTER, paused=True) == Turn(paused=True)
 
 
 def test_a_turn_names_itself_in_the_log():
