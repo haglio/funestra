@@ -31,7 +31,7 @@ class WheelZoom:
 
     def over(self, under: View, fit: Fit) -> View:
         sides = self._sides(under, fit)
-        if sides is None:
+        if sides is None or math.isclose(self.factor, 1.0):
             return under
         return View(under.zoom * self.factor,
                     *(_align(room, size, start) for room, size, start in sides))
@@ -55,6 +55,27 @@ class WheelZoom:
             sides.append((room, size * self.factor,
                           _start(room, size, align) * self.factor + by))
         return sides
+
+
+class KeptZoom:
+    def __init__(self) -> None:
+        self._zoom = WheelZoom()
+        self._item: object = None
+
+    def now_showing(self, item: object) -> None:
+        if item != self._item:
+            self._zoom = WheelZoom()
+
+    def zoom_at(self, item: object, under: View, fit: Fit, point: tuple[float, float],
+                steps: int) -> None:
+        self._item = item
+        self._zoom = self._zoom.zoomed_at(under, fit, point, steps)
+
+    def pan_by(self, under: View, fit: Fit, moved: tuple[float, float]) -> None:
+        self._zoom = self._zoom.panned_by(under, fit, moved)
+
+    def over(self, under: View, fit: Fit) -> View:
+        return self._zoom.over(under, fit)
 
 
 def _start(room: float, size: float, align: float) -> float:
