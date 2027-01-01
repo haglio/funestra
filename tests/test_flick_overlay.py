@@ -79,6 +79,25 @@ def test_a_portrait_frame_is_tiled_across_the_window_as_a_portrait_video_is():
     assert FIRST_TILE_OVERLAY_ID + 4 not in engine.overlays
 
 
+def test_a_window_taller_than_it_is_wide_shows_one_portrait_frame_as_it_does_one_portrait_video():
+    engine = FakeEngine()
+
+    _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(4, 16)), viewport=(24, 32))
+
+    assert engine.overlays[FIRST_TILE_OVERLAY_ID][:2] == (8, 0)
+    assert FIRST_TILE_OVERLAY_ID + 1 not in engine.overlays
+
+
+def test_a_frame_as_wide_as_the_window_reaches_both_its_sides():
+    engine = FakeEngine()
+
+    for width in range(40, 200, 7):
+        _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(width, 10)), viewport=(1283, 1000))
+
+        x, _y, tile = engine.overlays[FIRST_TILE_OVERLAY_ID]
+        assert (x, tile.shape[1]) == (0, 1283)
+
+
 def test_a_frame_wider_than_the_window_fits_its_width_and_sits_in_the_middle():
     engine = FakeEngine()
 
@@ -103,7 +122,7 @@ def test_fewer_tiles_than_before_take_the_stale_ones_down():
     overlay = FlickOverlay(engine)
     _put_up(overlay, FlickFrame(frame=_frame(8, 16)), viewport=(64, 32))
 
-    _put_up(overlay, FlickFrame(frame=_frame(8, 16)), viewport=(32, 32))
+    _put_up(overlay, FlickFrame(frame=_frame(8, 16)), viewport=(40, 32))
 
     assert sorted(engine.overlays) == [BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 1]
 
@@ -121,7 +140,7 @@ class SpyEngine(FakeEngine):
 def test_a_flick_coming_up_is_up_before_its_backdrop_so_mpv_never_draws_the_backdrop_alone():
     engine = SpyEngine()
 
-    _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(8, 16)), viewport=(32, 32))
+    _put_up(FlickOverlay(engine), FlickFrame(frame=_frame(8, 16)), viewport=(40, 32))
 
     assert engine.put_up == [FIRST_TILE_OVERLAY_ID, FIRST_TILE_OVERLAY_ID + 1, BACKDROP_OVERLAY_ID]
 
