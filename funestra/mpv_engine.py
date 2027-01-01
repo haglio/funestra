@@ -26,6 +26,7 @@ from .lost_gpu import LostGpu, says_the_gpu_is_gone
 from .mpv_gate import CallGate, mpv_call
 from .output_colors import OutputColors
 from .overlay_hand_over import Answered, Handed, OverlayHandOver
+from .tiles_across import tiles_across
 from .wheel_zoom import KeptZoom
 from .zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 
@@ -157,14 +158,6 @@ TILES_SHADER = Path(__file__).with_name("tiles.glsl")
 
 # mpv's video/out/aspect.c places an overhanging image from -1 (flush with one edge) to +1.
 _PLACING = ("video-zoom", "video-align-x", "video-align-y")
-
-
-def tiles_across(source: tuple[int, int], viewport: tuple[int, int]) -> int:
-    source_width, source_height = source
-    viewport_width, viewport_height = viewport
-    if source_width >= source_height or viewport_width <= viewport_height:
-        return 1
-    return viewport_width * source_height // (viewport_height * source_width)
 
 
 # A property read can wait on mpv's core lock for hundreds of milliseconds while a file opens.

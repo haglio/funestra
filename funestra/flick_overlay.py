@@ -14,6 +14,7 @@ from .fill_height import cut_to_fill_height
 from .frame_scaling import Fitted, Zoomed, black_bgra
 from .ken_burns import AS_FRAMED, Fit
 from .off_the_loop import at_once
+from .tiles_across import tiles_across
 from .wheel_zoom import KeptZoom
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,7 @@ BACKDROP_OVERLAY_ID = 1
 FIRST_TILE_OVERLAY_ID = 2
 
 SCALED_FRAMES_BYTES = 3 * 1024 * 1024 * 1024
+_A_ROUNDING_ERROR = 1e-6
 
 
 def _nothing(_value: float) -> None:
@@ -45,16 +47,11 @@ NOTHING_UP = FlickFrame(frame=None)
 
 
 def tile_rects(frame_size: tuple[int, int], viewport: tuple[int, int]) -> list[tuple[int, int, int, int]]:
-    frame_w, frame_h = frame_size
-    viewport_w, viewport_h = viewport
-    tile_h = viewport_h
-    tile_w = int(frame_w * (viewport_h / frame_h))
-    if tile_w > viewport_w:
-        tile_w = viewport_w
-        tile_h = int(frame_h * (viewport_w / frame_w))
-    tiles = max(1, viewport_w // max(1, tile_w)) if frame_h > frame_w else 1
-    margin = (viewport_w - tile_w * tiles) // 2
-    y = (viewport_h - tile_h) // 2
+    tile_w, tile_h = (int(side + _A_ROUNDING_ERROR)
+                      for side in Fit(viewport, frame_size).fitted() or (0.0, 0.0))
+    tiles = tiles_across(frame_size, viewport)
+    margin = (viewport[0] - tile_w * tiles) // 2
+    y = (viewport[1] - tile_h) // 2
     return [(margin + i * tile_w, y, tile_w, tile_h) for i in range(tiles)]
 
 

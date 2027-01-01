@@ -22,8 +22,8 @@ from funestra.mpv_engine import (
     _client_size,
     _MpvControl,
     _shared_options,
-    tiles_across,
 )
+from funestra.tiles_across import tiles_across
 
 
 class FakeMpv:
