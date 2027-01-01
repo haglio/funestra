@@ -25,7 +25,7 @@ from .lost_gpu import LostGpu, says_the_gpu_is_gone
 from .mpv_gate import CallGate, mpv_call
 from .output_colors import OutputColors
 from .overlay_hand_over import Answered, Handed, OverlayHandOver
-from .wheel_zoom import WheelZoom
+from .wheel_zoom import KeptZoom
 from .zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 
 logger = logging.getLogger(__name__)
@@ -286,8 +286,7 @@ class _MpvControl:
         self._tiling = (1, "no")
         self._panscan = 0.0
         self._decoder_said_for: str | None = None
-        self._zoomed: WheelZoom | None = None
-        self._zoomed_on: str | None = None
+        self._zoomed = KeptZoom()
         self._position_s = 0.0
         self._duration_s = 0.0
         self._playlist_pos: int | None = None
@@ -560,8 +559,7 @@ class _MpvControl:
 
     def _begin_the_new_clip(self, path: str | None) -> None:
         self._on_the_clock = path
-        if path != self._zoomed_on:
-            self._zoomed = None
+        self._zoomed.now_showing(path)
         self._ken_burns.new_image(self._now())
 
     @property
@@ -599,9 +597,7 @@ class _MpvControl:
         if self._image_track is None:
             return
         now = self._now()
-        view = self._under_the_wheel(now)
-        if self._zoomed is not None:
-            view = self._zoomed.over(view, self._fit())
+        view = self._zoomed.over(self._under_the_wheel(now), self._fit())
         if not self._placing.any:
             self._place(view.placement())
         holds_for_ms = self._ken_burns.holds_for_s * 1000.0
@@ -628,15 +624,11 @@ class _MpvControl:
         self._ken_burns.step_fix(steps, self._now())
 
     def zoom_at(self, x: int, y: int, *, steps: int) -> None:
-        zoomed = self._zoomed or WheelZoom()
-        self._zoomed = zoomed.zoomed_at(self._under_the_wheel(self._now()), self._fit(), (x, y),
-                                        steps)
-        self._zoomed_on = self._on_the_clock
+        self._zoomed.zoom_at(self._on_the_clock, self._under_the_wheel(self._now()), self._fit(),
+                             (x, y), steps)
 
     def pan_by(self, dx: int, dy: int) -> None:
-        if self._zoomed is not None:
-            self._zoomed = self._zoomed.panned_by(self._under_the_wheel(self._now()), self._fit(),
-                                                  (dx, dy))
+        self._zoomed.pan_by(self._under_the_wheel(self._now()), self._fit(), (dx, dy))
 
     def _under_the_wheel(self, now: float) -> View:
         return self._ken_burns.view(now) if self._image_track else View()
