@@ -254,3 +254,17 @@ class TestAStatusThatSaysWhatTheLastOneSaid:
             clock["t"] += 1.0
 
         assert len(tried) == 2
+
+
+def test_what_shows_reads_back_as_who_shows_it_and_the_item_on_screen():
+    heard = parse_status({"video": "C:/made/up/one.mp4", "shown_by": "genau",
+                          "on_screen": "C:/made/up/two.mp4"})
+
+    assert (heard.shown_by, heard.on_screen) == ("genau", "C:/made/up/two.mp4")
+
+
+def test_the_lists_own_item_is_on_screen_when_it_is_the_file_named_however_its_path_is_spelled():
+    shows = [parse_status({"video": "C:/made/up/one.mp4", "on_screen": on_screen}).shows_its_lists_item
+             for on_screen in ("c:/Made/up/ONE.mp4", "C:/made/up/two.mp4", "")]
+
+    assert shows == [True, False, False]
