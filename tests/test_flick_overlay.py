@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from funestra_fakes import HeldThreads
 
-import funestra.flick_overlay as module
+import funestra.frame_scaling as module
 from funestra.flick_overlay import (
     BACKDROP_OVERLAY_ID,
     FIRST_TILE_OVERLAY_ID,
@@ -427,3 +427,163 @@ def test_hidden_with_nothing_up_it_asks_mpv_to_take_nothing_down_since_each_remo
         overlay.hide()
 
     assert engine.overlays_removed == []
+
+
+RED, BLUE = [0, 0, 255, 255], [255, 0, 0, 255]
+
+
+def _red_then_blue(width: int, height: int, *, red: int) -> np.ndarray:
+    frame = _frame(width, height, rgb=(0, 0, 255))
+    frame[:, :red] = (255, 0, 0)
+    return frame
+
+
+def _across_the_middle(engine: FakeEngine) -> list[list[int]]:
+    _x, _y, shown = engine.overlays[FIRST_TILE_OVERLAY_ID]
+    return shown[shown.shape[0] // 2].tolist()
+
+
+class _OnAFlick:
+    def __init__(self, frame: np.ndarray, *, window: tuple[int, int] = (64, 32),
+                 fills_height: bool = False, **overlay) -> None:
+        self.engine = FakeEngine()
+        self.overlay = FlickOverlay(self.engine, **overlay)
+        self.window, self.fills_height = window, fills_height
+        self.show(frame)
+
+    def show(self, frame: np.ndarray, flick: Path = _ALPHA, **playing) -> None:
+        _put_up(self.overlay, FlickFrame(frame=frame, flick=flick, **playing), viewport=self.window,
+                fills_height=self.fills_height)
+
+
+def test_the_wheel_zooms_a_flick_in_keeping_the_point_under_the_pointer_where_it_was():
+    frame = _red_then_blue(64, 32, red=32)
+    up = _OnAFlick(frame)
+
+    up.overlay.zoom_at(0, 0, steps=3)
+    up.show(frame)
+
+    x, y, shown = up.engine.overlays[FIRST_TILE_OVERLAY_ID]
+    assert (x, y, shown.shape) == (0, 0, (32, 64, 4))
+    assert _across_the_middle(up.engine)[:61] == [RED] * 61
+
+
+def test_a_drag_moves_a_zoomed_flick_and_stops_at_its_edge():
+    frame = _red_then_blue(64, 32, red=32)
+    up = _OnAFlick(frame)
+    up.overlay.zoom_at(0, 0, steps=3)
+
+    up.overlay.pan_by(-1000, 0)
+    up.show(frame)
+
+    assert _across_the_middle(up.engine)[4:] == [BLUE] * 60
+
+
+def test_the_next_frame_of_a_zoomed_flick_is_zoomed_too_and_the_next_flick_comes_on_at_normal_size():
+    up = _OnAFlick(_red_then_blue(64, 32, red=32))
+    up.overlay.zoom_at(0, 0, steps=3)
+
+    up.show(_red_then_blue(64, 32, red=32))
+    zoomed = _across_the_middle(up.engine)
+    up.show(_red_then_blue(64, 32, red=32), flick=Path("beta.mp4"))
+
+    assert zoomed[40] == RED
+    assert _across_the_middle(up.engine)[40] == BLUE
+
+
+def test_a_flick_zoomed_back_out_is_put_up_as_it_was_before():
+    frame = _red_then_blue(8, 16, red=4)
+    up = _OnAFlick(frame)
+    before = dict(up.engine.overlays)
+    up.overlay.zoom_at(10, 10, steps=2)
+    up.show(frame)
+
+    up.overlay.zoom_at(50, 20, steps=-5)
+    up.show(frame)
+
+    assert sorted(up.engine.overlays) == sorted(before)
+    for ident, (x, y, bgra) in before.items():
+        assert up.engine.overlays[ident][:2] == (x, y)
+        assert np.array_equal(up.engine.overlays[ident][2], bgra)
+
+
+def test_portrait_tiles_zoom_together_as_one_row():
+    frame = _red_then_blue(8, 16, red=4)
+    up = _OnAFlick(frame)
+
+    up.overlay.zoom_at(32, 16, steps=1)
+    up.show(frame)
+
+    assert sorted(up.engine.overlays) == [BACKDROP_OVERLAY_ID, FIRST_TILE_OVERLAY_ID]
+    across = _across_the_middle(up.engine)
+    assert len(across) == 64
+    assert [across[x] for x in (15, 28, 35, 48)] == [RED, BLUE, RED, BLUE]
+
+
+def test_a_flick_filling_the_height_zooms_as_it_is_shown_and_a_drag_reaches_the_sides_cut_off():
+    frame = _red_then_blue(40, 10, red=17)
+    up = _OnAFlick(frame, window=(20, 40), fills_height=True)
+    up.overlay.zoom_at(10, 20, steps=1)
+    up.show(frame)
+    zoomed = _across_the_middle(up.engine)
+
+    up.overlay.pan_by(1000, 0)
+    up.show(frame)
+
+    assert zoomed == [BLUE] * 20
+    x, y, shown = up.engine.overlays[FIRST_TILE_OVERLAY_ID]
+    assert (x, y, shown.shape) == (0, 0, (40, 20, 4))
+    assert _across_the_middle(up.engine) == [RED] * 20
+
+
+def test_a_flick_narrower_than_the_window_stays_in_the_middle_as_it_zooms():
+    frame = _red_then_blue(32, 32, red=32)
+    up = _OnAFlick(frame)
+
+    up.overlay.zoom_at(0, 16, steps=1)
+    up.show(frame)
+
+    x, y, shown = up.engine.overlays[FIRST_TILE_OVERLAY_ID]
+    assert (x, y, shown.shape) == (12, 0, (32, 40, 4))
+
+
+def test_the_wheel_before_a_flick_is_up_zooms_nothing():
+    engine = FakeEngine()
+    overlay = FlickOverlay(engine)
+    frame = _red_then_blue(64, 32, red=32)
+
+    overlay.zoom_at(0, 0, steps=3)
+    overlay.pan_by(5, 5)
+    _put_up(overlay, FlickFrame(frame=frame, flick=_ALPHA), viewport=(64, 32))
+
+    assert _across_the_middle(engine)[40] == BLUE
+
+
+def test_a_drag_goes_on_being_shown_though_each_pass_finds_the_last_ones_frame_only_just_scaled():
+    threads = HeldThreads()
+    frame = _red_then_blue(64, 32, red=32)
+    up = _OnAFlick(frame, side_by_side=threads)
+    threads.do()
+    up.show(frame)
+    up.overlay.zoom_at(0, 0, steps=3)
+    edges = []
+
+    for _ in range(6):
+        up.show(frame)
+        edges.append(_across_the_middle(up.engine).count(RED))
+        up.overlay.pan_by(-5, 0)
+        threads.do()
+
+    assert edges[0] == 32
+    assert len(set(edges)) >= 4
+
+
+def test_a_wheel_turned_as_one_flick_gives_way_to_the_next_zooms_neither():
+    up = _OnAFlick(_red_then_blue(64, 32, red=32))
+    beta = _red_then_blue(64, 32, red=32)
+    up.overlay.zoom_at(0, 0, steps=3)
+    up.show(beta, flick=_BETA)
+
+    up.show(beta, flick=_BETA)
+
+    assert _across_the_middle(up.engine)[40] == BLUE

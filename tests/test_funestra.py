@@ -28,8 +28,8 @@ from funestra.flick_overlay import (
     BACKDROP_OVERLAY_ID,
     FIRST_TILE_OVERLAY_ID,
     FlickFrame,
-    scaled_bgra,
 )
+from funestra.frame_scaling import scaled_bgra
 from funestra.funestra import Channels, Funestra, User, UsersFrames, osr2_line
 from funestra.funestra_setup import FunestraSetup
 from funestra.funestra_verbs import LOCK_PRESSED, set_fill_height
@@ -2357,6 +2357,28 @@ class TestZoomingTheItem:
         assert engine.pans == [(10, 5)]
 
 
+    def test_genaus_frame_is_what_zooms_and_moves_while_it_is_up_and_the_video_under_it_stays(self, tmp_path):
+        funestra, engine, _kino = _main(tmp_path, genau=True, commands="SHOW genau\n")
+        genau = funestra.runs_here["genau"]
+        genau.frame[:, 8:] = 255
+        funestra.tick(viewport=WINDOW)
+        _x, _y, before = engine.overlays[FIRST_TILE_OVERLAY_ID]
+
+        funestra.wheel(2, 2, 2, viewport=WINDOW)
+        funestra.tick(viewport=WINDOW)
+        _x, _y, zoomed = engine.overlays[FIRST_TILE_OVERLAY_ID]
+        funestra.wheel_press(2, 2, viewport=WINDOW)
+        funestra.motion(-400, 2, held=False, viewport=WINDOW)
+        funestra.tick(viewport=WINDOW)
+        _x, _y, moved = engine.overlays[FIRST_TILE_OVERLAY_ID]
+
+        def white(shown) -> int:
+            return int((shown[:, :, 0] > 127).sum())
+
+        assert white(zoomed) < white(before) < white(moved)
+        assert (engine.zooms, engine.pans) == ([], [])
+
+
 class _Opened:
     def __init__(self, monkeypatch) -> None:
         self.names: list[str] = []
@@ -2527,7 +2549,7 @@ class TestWhatAFunestraHandsOffItsLoop:
             def own_frame(self) -> FlickFrame:
                 return replace(super().own_frame(), frame=frames[0], frames=frames)
 
-        monkeypatch.setattr("funestra.flick_overlay.scaled_bgra", noting_its_thread)
+        monkeypatch.setattr("funestra.frame_scaling.scaled_bgra", noting_its_thread)
         channels = _channels(tmp_path, [str(video) for video in _videos(tmp_path, "v0")])
         append_command(channels.command, "SHOW genau")
         with patch("funestra.funestra.MpvEngine", return_value=FakeEngine()):
