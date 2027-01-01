@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 from shared_ui.geometry import PORTRAIT, geometry_of_size
@@ -472,11 +472,6 @@ class Playback:
             return
         self._lineup.put_next(video)
         self._stage_next()
-
-    def replace_playlist(self, playlist: Sequence[Path],
-                         funscripts: Mapping[Path, Path] | None = None) -> None:
-        scripts = funscripts or {}
-        self.take_the_list([PlaylistItem(video, scripts.get(video)) for video in playlist])
 
     def take_the_list(self, items: Sequence[PlaylistItem]) -> None:
         self._loop = loop_of(items)
