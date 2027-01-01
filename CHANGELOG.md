@@ -14,8 +14,8 @@ baseline with: **0.7692** over 3,661 SLOC, with 28 of 29 files above 0.25.
 An engine answers `has_sound` in place of `showing_video`, read off the tracks
 mpv is playing, and None until mpv has picked them. `Playback.silent` and a
 Funestra's status carry the answer, and the radio plays under anything silent,
-an image or a video. `Radio.tick` takes `silent`; it still takes `image` from
-Origenerator until Origenerator has moved.
+an image or a video. `Radio.tick` takes `silent` in place of
+`image`.
 
 ## 2026-12-15 — The geometry presses say geometry
 
