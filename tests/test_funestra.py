@@ -28,6 +28,7 @@ from funestra.flick_overlay import (
     BACKDROP_OVERLAY_ID,
     FIRST_TILE_OVERLAY_ID,
     FlickFrame,
+    scaled_bgra,
 )
 from funestra.funestra import Channels, Funestra, User, UsersFrames, osr2_line
 from funestra.funestra_setup import FunestraSetup
@@ -2512,6 +2513,32 @@ class TestWhatAFunestraHandsOffItsLoop:
         assert "loads=1" in _status(tmp_path)
         assert not [thread for thread in threading.enumerate()
                     if thread.name in ("funestra-off-the-loop", "funestra-listening")]
+
+    def test_on_a_window_genaus_frames_are_scaled_ahead_on_threads_that_never_draw_the_window(
+            self, tmp_path, monkeypatch):
+        frames = [np.full((8, 16, 3), shade, dtype=np.uint8) for shade in (10, 20, 30)]
+        scaled_on: dict[int, str] = {}
+
+        def noting_its_thread(frame, size):
+            scaled_on[int(frame[0, 0, 0])] = threading.current_thread().name
+            return scaled_bgra(frame, size)
+
+        class _GenauWithFrames(Genau):
+            def own_frame(self) -> FlickFrame:
+                return replace(super().own_frame(), frame=frames[0], frames=frames)
+
+        monkeypatch.setattr("funestra.flick_overlay.scaled_bgra", noting_its_thread)
+        channels = _channels(tmp_path, [str(video) for video in _videos(tmp_path, "v0")])
+        append_command(channels.command, "SHOW genau")
+        with patch("funestra.funestra.MpvEngine", return_value=FakeEngine()):
+            funestra = Funestra.on_window(4242, FunestraSetup(
+                channels=channels, playlist=read_playlist(channels.playlist),
+                users={"kino": Kino, "genau": _GenauWithFrames}))
+
+        wait_until(lambda: {20, 30} <= set(scaled_on), pump=lambda: funestra.tick(viewport=WINDOW))
+        funestra.close()
+
+        assert {scaled_on[20], scaled_on[30]}.isdisjoint({threading.current_thread().name})
 
     def test_its_status_is_written_by_the_worker(self, tmp_path):
         funestra, _engine, worker = self._handing_off(tmp_path)
