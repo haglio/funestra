@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import NamedTuple
 
-from funestra.funscript import HANDOFF_RAMP_MS, PARK_TOUCH_WAIT_CAP_MS
+from funestra.funscript import HANDOFF_RAMP_MS, PARK_TOUCH_WAIT_CAP_MS, up_the_ramp
 from funestra.osr2_visualizer import (
     DRIVEN_BY_FUNSCRIPT,
     DRIVEN_BY_NEUTRAL,
@@ -171,7 +171,7 @@ def _resting_at(r: _Reading, sample_ms: int) -> tuple[float, str]:
         since = sample_ms - began
         if since < r.climb_ms:
             top = _motion_at(r, r.resume_base)
-            return top * max(0, since) / r.climb_ms, DRIVEN_BY_NEUTRAL
+            return top * up_the_ramp(since, r.climb_ms), DRIVEN_BY_NEUTRAL
     value = _genau_height(r, sample_ms, began)
     if ends_at is not None and ends_at - sample_ms < _feather_ms(r):
         seam_top, seam_touch = _descent_entry(r, ends_at)
@@ -186,7 +186,7 @@ def _coming_down_at(r: _Reading, sample_ms: int, turn_start: int) -> tuple[float
     if touch is None:
         since = sample_ms - turn_start
         if since < r.ramp_ms:
-            return top * (1 - max(0, since) / r.ramp_ms), DRIVEN_BY_NEUTRAL
+            return top * (1 - up_the_ramp(since, r.ramp_ms)), DRIVEN_BY_NEUTRAL
         return None
     if sample_ms <= touch and r.base.let_go is None:
         prev_began, _ = r.script.turn_bounds_at(max(turn_start - 1, 0))

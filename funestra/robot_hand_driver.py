@@ -5,7 +5,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from .flick_flip import HALF_A_LOOP
-from .funscript import HANDOFF_RAMP_MS
+from .funscript import HANDOFF_RAMP_MS, up_the_ramp
 from .hand_motion import HandMotion, ways_the_hand_moves
 from .osr2_moves import Osr2Moves
 from .robot_hand import ON_THE_PARK_WITHIN, POSITION_MAX
@@ -83,7 +83,7 @@ class RobotHandTCodeDriver:
         return now if self._rise_started is None else self._rise_started
 
     def _risen_by(self, then: float, now: float) -> float:
-        return min(1.0, (then - self._rise_start(now)) / _RISE_S)
+        return up_the_ramp(then - self._rise_start(now), _RISE_S)
 
     def current_position(self) -> int:
         return round(self._compute_position() * self._rise)

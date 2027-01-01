@@ -14,6 +14,7 @@ from funestra.funscript import (
     Funscript,
     load,
     snap_loop,
+    up_the_ramp,
 )
 from funestra.max_intensity import depth
 
@@ -620,3 +621,7 @@ class TestFollowedByTheNextVideosScript:
         bridged = self._ends_dense().followed_by(follower, 5_000, horizon_ms=15_000)
 
         assert bridged.actions[-1] == (17_000, 0)
+
+
+def test_the_ramp_is_climbed_evenly_and_goes_no_further_than_its_ends():
+    assert [up_the_ramp(since, 2000) for since in (-500, 0, 500, 2000, 3000)] == [0.0, 0.0, 0.25, 1.0, 1.0]
