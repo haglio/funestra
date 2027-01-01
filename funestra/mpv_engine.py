@@ -11,6 +11,7 @@ import os
 import threading
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -589,6 +590,9 @@ class _MpvControl:
     def _fit(self) -> Fit:
         return Fit(self._viewport_size(), self._video_dims, self._tiling[0])
 
+    def _fit_under_the_wheel(self) -> Fit:
+        return replace(self._fit(), fills=self._panscan > 0)
+
     def _viewport_size(self) -> tuple[int, int]:
         return self._viewport
 
@@ -597,7 +601,7 @@ class _MpvControl:
         if self._image_track is None:
             return
         now = self._now()
-        view = self._zoomed.over(self._under_the_wheel(now), self._fit())
+        view = self._zoomed.over(self._under_the_wheel(now), self._fit_under_the_wheel())
         if not self._placing.any:
             self._place(view.placement())
         holds_for_ms = self._ken_burns.holds_for_s * 1000.0
@@ -624,11 +628,11 @@ class _MpvControl:
         self._ken_burns.step_fix(steps, self._now())
 
     def zoom_at(self, x: int, y: int, *, steps: int) -> None:
-        self._zoomed.zoom_at(self._on_the_clock, self._under_the_wheel(self._now()), self._fit(),
-                             (x, y), steps)
+        self._zoomed.zoom_at(self._on_the_clock, self._under_the_wheel(self._now()),
+                             self._fit_under_the_wheel(), (x, y), steps)
 
     def pan_by(self, dx: int, dy: int) -> None:
-        self._zoomed.pan_by(self._under_the_wheel(self._now()), self._fit(), (dx, dy))
+        self._zoomed.pan_by(self._under_the_wheel(self._now()), self._fit_under_the_wheel(), (dx, dy))
 
     def _under_the_wheel(self, now: float) -> View:
         return self._ken_burns.view(now) if self._image_track else View()

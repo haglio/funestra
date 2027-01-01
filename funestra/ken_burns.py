@@ -92,6 +92,7 @@ class Fit:
     viewport: tuple[int, int]
     shown: tuple[int, int]
     tiles: int = 1
+    fills: bool = False
 
     def framing(self, place: Place, view: View = AS_FRAMED) -> View:
         x0, y0, x1, y1 = (min(max(edge, 0.0), 1.0) for edge in place)
@@ -113,7 +114,7 @@ class Fit:
         (viewport_w, viewport_h), (shown_w, shown_h) = self.viewport, self.shown
         if not (viewport_w and viewport_h and shown_w and shown_h):
             return None
-        scale = min(viewport_w / shown_w, viewport_h / shown_h)
+        scale = (max if self.fills else min)(viewport_w / shown_w, viewport_h / shown_h)
         return shown_w * scale, shown_h * scale
 
 
