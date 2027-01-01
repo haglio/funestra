@@ -16,8 +16,8 @@ from funestra.funestra_verbs import (
     NEXT,
     PREV,
     play_file,
+    show,
     show_genau,
-    show_kino,
 )
 from funestra.genau_controls import PLAY_WITHOUT_THE_OSR2, RESUME
 from funestra.modes import MainMode
@@ -481,7 +481,7 @@ class TestGenauShownByItself:
         column.standalone.send(show_genau(), NEXT)
         column.pass_by(3 * A_FLICKS_SECONDS)
         by_itself = column.up
-        column.standalone.send(show_kino())
+        column.standalone.send(show(MainMode.KINO))
         column.pass_by()
 
         assert (by_itself[0], column.up) == (MainMode.GENAU, VIDEO_UP)
@@ -583,7 +583,7 @@ class TestGenauShownByItself:
 def test_kino_asked_for_during_the_flick_goes_on_to_the_next_item_kino_plays(column):
     column.reach_the_flick()
 
-    column.standalone.send(show_kino())
+    column.standalone.send(show(MainMode.KINO))
     column.pass_by()
 
     assert column.up == IMAGE_UP

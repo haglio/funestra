@@ -69,12 +69,12 @@ def play_next(item: PlaylistItem) -> str:
     return f"{PLAY_NEXT} {item_line(item)}"
 
 
+def show(mode: MainMode) -> str:
+    return f"{SHOW} {mode}"
+
+
 def show_genau(flick: Path | None = None) -> str:
-    return " ".join([SHOW, MainMode.GENAU, *([] if flick is None else [str(flick)])])
-
-
-def show_kino() -> str:
-    return f"{SHOW} {MainMode.KINO}"
+    return " ".join([show(MainMode.GENAU), *([] if flick is None else [str(flick)])])
 
 
 def set_fill_height(on: bool) -> str:

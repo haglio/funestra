@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .file_channel import publish_whole
 from .playback_rate import NORMAL_RATE
+from .video_groups import same_file
 
 
 @dataclass(frozen=True)
@@ -20,6 +21,12 @@ class FunestraStatus:
     image: bool = False
     read_at: float = 0.0
     silent: bool | None = None
+    shown_by: str = ""
+    on_screen: str = ""
+
+    @property
+    def shows_its_lists_item(self) -> bool:
+        return bool(self.on_screen) and same_file(self.video, self.on_screen)
 
 
 SHOWN_BY = "shown_by"
@@ -87,6 +94,8 @@ def parse_status(fields: Mapping[str, str], *, default: FunestraStatus | None = 
         image=_bool(fields.get("image"), default.image),
         read_at=_rate(fields.get("read_at"), default.read_at),
         silent=on_or_unknown(fields["silent"]) if "silent" in fields else default.silent,
+        shown_by=fields.get(SHOWN_BY, default.shown_by).strip(),
+        on_screen=fields.get(ON_SCREEN, default.on_screen).strip(),
     )
 
 
